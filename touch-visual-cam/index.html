@@ -76,7 +76,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 h1{display:none}
 .top{padding-bottom:18px;gap:6px}
 .top .chip{min-height:34px;padding:6px 12px;font-size:13px}
-.bar{padding:6px 0 calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(transparent,rgba(0,0,0,.6));border-top:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.bar{position:absolute;padding:6px 0 calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(transparent,rgba(0,0,0,.6));border-top:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 .bar .fx.pre{margin:0;padding:0 max(12px,env(safe-area-inset-left,0px)) 2px}
 .pre .chip{min-height:34px;padding:6px 13px;font-size:13px;background:rgba(10,10,14,.45)}
 .rail{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:3}
@@ -101,6 +101,13 @@ h1{display:none}
 #panel .sl{flex:none}
 #panel .tg{justify-content:space-between;font-size:13px}
 #hint{top:44%}
+/* v9: the preset row is a snap carousel; the one in the middle is live */
+.bar{padding-top:14px}
+.bar::before{content:"";position:absolute;left:50%;top:4px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#ffd60a}
+.bar .fx.pre{scroll-snap-type:x mandatory;padding:4px 50% 6px;gap:8px;scroll-behavior:auto}
+.pre .chip{scroll-snap-align:center;transition:transform .15s,background .15s;min-height:38px;padding:8px 16px;font-size:14px}
+.pre .chip[aria-pressed=true]{transform:scale(1.08);background:#fff;color:#000}
+
 #sheet{z-index:6}
 </style>
 </head>
@@ -508,7 +515,17 @@ $('fx').innerHTML = '<button class="chip" id="allOff">모두 끄기</button>' + 
 $('presets').innerHTML = PRESETS.map((pr, i) => `<button class="chip" data-i="${i}" aria-pressed="false">${pr.name}</button>`).join('');
 const syncFx = () => $('fx').querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', String(on[x.dataset.k])));
 const setSlider = (id, v) => { const el = $(id); el.value = Math.round(v * 100); $(id + 'V').textContent = el.value; el.style.setProperty('--p', el.value + '%'); };
-const markPreset = (i) => $('presets').querySelectorAll('[data-i]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.i === i)));
+// swipe strip of presets, like a camera app's filter row: whatever stops in the middle is applied
+function carousel(el, pick) {
+  let t = 0, prog = false;
+  const mid = (b) => { const r = el.getBoundingClientRect(), br = b.getBoundingClientRect(); return br.left + br.width / 2 - (r.left + r.width / 2); };
+  const centre = () => { let best = null, bd = 1e9; el.querySelectorAll('[data-i]').forEach((b) => { const d = Math.abs(mid(b)); if (d < bd) { bd = d; best = b; } }); return best; };
+  el.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { if (prog) { prog = false; return; } const b = centre(); if (b) pick(+b.dataset.i); }, 120); }, { passive: true });
+  el.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) pick(+b.dataset.i); });
+  return (i) => { const b = el.querySelector(`[data-i="${i}"]`); if (!b) return; const d = mid(b); if (Math.abs(d) < 2) return; prog = true; el.scrollTo({ left: el.scrollLeft + d, behavior: 'smooth' }); };
+}
+let centreOn = () => {};
+const markPreset = (i) => { $('presets').querySelectorAll('[data-i]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.i === i))); if (i >= 0) centreOn(i); };
 function applyPreset(i) {
   const pr = PRESETS[i]; current = i;
   EFFECTS.forEach(([k]) => on[k] = pr.fx.includes(k));
@@ -527,7 +544,7 @@ function randomize() {
     scan: Math.random() < 0.3 ? r(0.3, 0.8) : 0, poster: Math.random() < 0.2 ? 4 : 0, bloom: r(0, 0.7), mirror: Math.random() < 0.2 ? 1 + (Math.random() * 2 | 0) : 0 };
   baseAmt = r(0.15, 0.8); setSlider('base', baseAmt); syncFx(); markPreset(-1);
 }
-$('presets').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) applyPreset(+b.dataset.i); });
+centreOn = carousel($('presets'), (i) => { if (i !== current || $('presets').querySelector('[aria-pressed=true]') == null) applyPreset(i); });
 $('rand').onclick = randomize;
 $('edit').onclick = () => { const open = $('panel').hidden; $('panel').hidden = !open; $('edit').setAttribute('aria-pressed', String(open)); $('rail').hidden = open; };
 $('panelClose').onclick = () => $('edit').click();

@@ -77,6 +77,13 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 #result video{width:100%;border-radius:8px;background:#000;margin-top:8px}
 .kbd{font:500 11px ui-monospace,Menlo,monospace;border:1px solid var(--line2);border-radius:4px;padding:0 4px;color:var(--soft)}
 #file{display:none}
+.strip{position:relative;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 50% 10px;background:var(--panel);border-top:1px solid var(--line);scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.left{position:relative}
+.strip .chip{flex:0 0 auto;scroll-snap-align:center;border-radius:999px;padding:8px 16px;font-size:14px;transition:transform .15s}
+.strip .chip[aria-pressed=true]{transform:scale(1.08);background:#fff;color:#000}
+.strip .kbd{margin-left:4px}
+
 
 .zoombar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .zoombar button{border:0;background:transparent;color:#fff;border-radius:999px;padding:6px 10px;cursor:pointer;font:600 12px "Red Hat Text",sans-serif}
@@ -113,16 +120,9 @@ main.wide aside{display:none}
       <div id="drop" hidden>놓으면 영상을 불러와요</div>
       <div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5">0.5×</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2">2×</button><span class="zv" id="zoomV">1.0×</span></div>
     </div>
+    <div class="strip" id="presets" aria-label="효과 프리셋 (옆으로 넘기면 가운데 효과가 적용돼요)"></div>
     <div class="transport" id="tCam">
-      <label class="note" for="camRes" style="margin:0">웹캠 화질</label>
-      <select id="camRes">
-        <option value="720">720p (1280×720)</option>
-        <option value="1080" selected>1080p (1920×1080)</option>
-        <option value="1440">1440p (2560×1440)</option>
-        <option value="2160">4K (3840×2160)</option>
-      </select>
-      <button class="btn" id="mirror" aria-pressed="true">좌우 반전 켬</button>
-      <span class="time" id="camInfo"></span>
+      <span class="note" style="margin:0">녹화하면 웹캠 원본과 마우스 조작이 같이 저장되고, 끝나면 원본 화질로 내보낼 수 있어요.</span>
       <span class="grow"></span>
       <button class="btn rec" id="camRec" aria-pressed="false">● 녹화</button>
     </div>
@@ -136,9 +136,18 @@ main.wide aside{display:none}
     <div class="takeinfo" id="takeInfo" hidden><span class="dot"></span><span id="takeText"></span><button class="linkbtn" id="takeClear">지우기</button><span class="grow"></span><button class="linkbtn" id="saveRaw" hidden>웹캠 원본 영상 저장</button></div>
   </section>
   <aside id="side">
-    <h2>프리셋<span class="sp"></span><button class="btn" id="rand" style="padding:3px 10px;font-size:12px;text-transform:none;letter-spacing:0">랜덤</button></h2>
-    <div class="grid" id="presets"></div>
-    <h2>효과 <span class="note" style="text-transform:none;letter-spacing:0;font-weight:400;margin:0">겹쳐서 적용돼요</span></h2>
+    <div id="camSec">
+    <h2>웹캠</h2>
+    <div class="row"><span style="width:64px;color:var(--soft)">화질</span><select id="camRes" style="flex:1">
+        <option value="720">720p (1280×720)</option>
+        <option value="1080" selected>1080p (1920×1080)</option>
+        <option value="1440">1440p (2560×1440)</option>
+        <option value="2160">4K (3840×2160)</option>
+      </select></div>
+    <div class="row"><span style="flex:1;color:var(--soft)">좌우 반전</span><button class="sw" id="mirror" role="switch" aria-checked="true" aria-label="좌우 반전"></button></div>
+    <p class="note time" id="camInfo"></p>
+    </div>
+    <h2>효과 <span class="note" style="text-transform:none;letter-spacing:0;font-weight:400;margin:0">겹쳐서 적용돼요</span><span class="sp"></span><button class="btn" id="rand" style="padding:3px 10px;font-size:12px;text-transform:none;letter-spacing:0">랜덤</button></h2>
     <div class="wrap" id="fx"></div>
     <h2>조절</h2>
     <div class="row"><label for="dist"><span>강도</span><input id="dist" type="range" min="0" max="100" value="60"><span class="val" id="distV">60</span></label></div>
@@ -555,7 +564,7 @@ let mode = 'cam', camStream = null, mirrorCam = true, clip = null;
 const RES = { 720: [1280, 720], 1080: [1920, 1080], 1440: [2560, 1440], 2160: [3840, 2160] };
 function setMode(m) {
   mode = m; $('mCam').setAttribute('aria-pressed', String(m === 'cam')); $('mClip').setAttribute('aria-pressed', String(m === 'clip'));
-  $('tCam').hidden = m !== 'cam'; $('tClip').hidden = m !== 'clip'; $('empty').hidden = !(m === 'clip' && !clip);
+  $('tCam').hidden = m !== 'cam'; $('tClip').hidden = m !== 'clip'; $('camSec').hidden = m !== 'cam'; $('empty').hidden = !(m === 'clip' && !clip);
   updateTakeInfo(); updateExport();
 }
 function stopCam() { if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null; if (micNode) { micNode.disconnect(); micNode = null; } }
@@ -577,7 +586,7 @@ async function startCam() {
 }
 $('mCam').onclick = startCam;
 $('camRes').onchange = startCam;
-$('mirror').onclick = () => { mirrorCam = !mirrorCam; $('mirror').setAttribute('aria-pressed', String(mirrorCam)); $('mirror').textContent = mirrorCam ? '좌우 반전 켬' : '좌우 반전 끔'; };
+$('mirror').onclick = () => { mirrorCam = !mirrorCam; $('mirror').setAttribute('aria-checked', String(mirrorCam)); };
 $('mClip').onclick = () => { if (taking) stopTake(); stopCam(); if (clip) { setMode('clip'); } else { setMode('clip'); $('file').click(); } };
 $('open').onclick = () => $('file').click();
 $('file').onchange = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) loadClip(f); };
@@ -701,7 +710,7 @@ cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up)
 
 // ---- controls
 $('fx').innerHTML = '<button class="chip" id="allOff">모두 끄기</button>' + EFFECTS.map(([k, label, , isNew]) => `<button class="chip${isNew ? ' new' : ''}" data-k="${k}" aria-pressed="false">${label}</button>`).join('');
-$('presets').innerHTML = PRESETS.map((pr, i) => `<button class="chip" data-i="${i}" aria-pressed="false">${i < 9 ? `<span class="kbd">${i + 1}</span> ` : ''}${pr.name}</button>`).join('');
+$('presets').innerHTML = PRESETS.map((pr, i) => `<button class="chip" data-i="${i}" aria-pressed="false">${pr.name}${i < 9 ? ` <span class="kbd">${i + 1}</span>` : ''}</button>`).join('');
 let presetIdx = 0;
 function syncUI() {
   $('fx').querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', String(!!S.on[x.dataset.k])));
@@ -712,7 +721,7 @@ function syncUI() {
   if ($('zoomV')) showZoom();
 }
 const changed = () => { syncUI(); logEv({ k: 's', s: snap() }); };
-function applyPreset(i) { const pr = PRESETS[i]; if (!pr) return; presetIdx = i; EFFECTS.forEach(([k]) => S.on[k] = pr.fx.includes(k)); S.grade = { ...G0, ...pr.g }; S.base = pr.base; changed(); }
+function applyPreset(i) { const pr = PRESETS[i]; if (!pr) return; presetIdx = i; EFFECTS.forEach(([k]) => S.on[k] = pr.fx.includes(k)); S.grade = { ...G0, ...pr.g }; S.base = pr.base; changed(); centreOn(i); }
 function randomize() {
   const pick = (arr, n) => arr.slice().sort(() => Math.random() - 0.5).slice(0, n), r = (a, b) => a + Math.random() * (b - a);
   const geo = ['liquid', 'smear', 'swirl', 'lens', 'shatter', 'particles', 'drip', 'tunnel', 'kaleido', 'mosaic', 'glitch', 'vhs', 'breathe', 'drift'];
@@ -722,7 +731,16 @@ function randomize() {
   S.grade = { ...G0, hue: r(0, 6.28), hueSpeed: Math.random() < 0.4 ? r(0.05, 0.3) : 0, sat: r(0.6, 1.8), con: r(0.95, 1.3), tint: Math.random() < 0.5 ? [r(0.6, 1.2), r(0.6, 1.2), r(0.6, 1.2), r(0.2, 0.6)] : [1, 1, 1, 0], vig: r(0.2, 0.8), grain: r(0, 0.12), scan: Math.random() < 0.3 ? r(0.3, 0.8) : 0, poster: Math.random() < 0.2 ? 4 : 0, bloom: r(0, 0.7), mirror: Math.random() < 0.2 ? 1 + (Math.random() * 2 | 0) : 0 };
   S.base = r(0.15, 0.8); presetIdx = -1; changed();
 }
-$('presets').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) applyPreset(+b.dataset.i); });
+// swipe strip of presets, like a camera app's filter row: whatever stops in the middle is applied
+function carousel(el, pick) {
+  let t = 0, prog = false;
+  const mid = (b) => { const r = el.getBoundingClientRect(), br = b.getBoundingClientRect(); return br.left + br.width / 2 - (r.left + r.width / 2); };
+  const centre = () => { let best = null, bd = 1e9; el.querySelectorAll('[data-i]').forEach((b) => { const d = Math.abs(mid(b)); if (d < bd) { bd = d; best = b; } }); return best; };
+  el.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { if (prog) { prog = false; return; } const b = centre(); if (b) pick(+b.dataset.i); }, 120); }, { passive: true });
+  el.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) pick(+b.dataset.i); });
+  return (i) => { const b = el.querySelector(`[data-i="${i}"]`); if (!b) return; const d = mid(b); if (Math.abs(d) < 2) return; prog = true; el.scrollTo({ left: el.scrollLeft + d, behavior: 'smooth' }); };
+}
+const centreOn = carousel($('presets'), (i) => { if (i !== presetIdx) applyPreset(i); });
 $('rand').onclick = randomize;
 $('fx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; presetIdx = -1; if (b.id === 'allOff') EFFECTS.forEach(([k]) => S.on[k] = false); else S.on[b.dataset.k] = !S.on[b.dataset.k]; changed(); });
 $('dist').oninput = (e) => { S.amount = e.target.value / 100; changed(); };
