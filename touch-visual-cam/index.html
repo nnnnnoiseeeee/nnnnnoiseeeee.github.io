@@ -101,6 +101,8 @@ h1{display:none}
 #panel .sl{flex:none}
 #panel .tg{justify-content:space-between;font-size:13px}
 #hint{top:44%}
+.top,.rail,.zoombar,.bar{transition:opacity .25s}
+.phone.clean .top,.phone.clean .rail,.phone.clean .zoombar,.phone.clean .bar,.phone.clean #hint{opacity:0;pointer-events:none}
 /* v9: the preset row is a snap carousel; the one in the middle is live */
 .bar{padding-top:14px}
 .bar::before{content:"";position:absolute;left:50%;top:4px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#ffd60a}
@@ -548,6 +550,19 @@ centreOn = carousel($('presets'), (i) => { if (i !== current || $('presets').que
 $('rand').onclick = randomize;
 $('edit').onclick = () => { const open = $('panel').hidden; $('panel').hidden = !open; $('edit').setAttribute('aria-pressed', String(open)); $('rail').hidden = open; };
 $('panelClose').onclick = () => $('edit').click();
+// clean view: with the panel open, tapping the picture closes it and hides every control; a quick tap brings them back
+const phone = document.querySelector('.phone'); let tapAt = null;
+function setClean(on) { phone.classList.toggle('clean', on); if (on) { say('화면을 톡 누르면 메뉴가 다시 나와요'); setTimeout(() => { if (status.textContent.startsWith('화면을 톡')) say(''); }, 1800); } }
+document.addEventListener('pointerdown', (e) => {
+  if (e.target !== cvs) return;
+  if (!$('panel').hidden) { e.stopPropagation(); e.preventDefault(); $('edit').click(); setClean(true); return; }
+  if (phone.classList.contains('clean')) tapAt = { x: e.clientX, y: e.clientY, t: performance.now() };
+}, true);
+document.addEventListener('pointerup', (e) => {
+  if (!tapAt || e.target !== cvs) { tapAt = null; return; }
+  if (performance.now() - tapAt.t < 250 && Math.hypot(e.clientX - tapAt.x, e.clientY - tapAt.y) < 12) setClean(false);
+  tapAt = null;
+}, true);
 $('fx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; markPreset(-1); if (b.id === 'allOff') { EFFECTS.forEach(([k]) => on[k] = false); syncFx(); return; } const k = b.dataset.k; on[k] = !on[k]; b.setAttribute('aria-pressed', String(on[k])); });
 $('soundOn').onclick = () => { soundOn = !soundOn; $('soundOn').setAttribute('aria-checked', String(soundOn)); if (soundOn && !micOn && !(src === 'file' && !img)) startMic(); };
 $('dist').oninput = (e) => { amount = e.target.value / 100; setSlider('dist', amount); };

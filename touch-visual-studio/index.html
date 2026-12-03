@@ -769,6 +769,8 @@ const narrow = () => window.matchMedia('(max-width:900px)').matches;
 function setPanel(open) { mainEl.classList.toggle('wide', !open); $('panelBtn').setAttribute('aria-pressed', String(open)); $('panelBtn').textContent = open ? '패널 숨기기' : '패널 보기'; }
 $('panelBtn').onclick = () => setPanel(mainEl.classList.contains('wide'));
 if (narrow()) setPanel(false);
+// on a narrow window the panel floats over the picture: clicking the picture closes it
+document.addEventListener('pointerdown', (e) => { if (narrow() && !mainEl.classList.contains('wide') && e.target.closest('#stage')) { e.stopPropagation(); e.preventDefault(); setPanel(false); } }, true);
 
 // ---- export: decode every frame at full size, replay the take, encode video + the original sound
 let exporting = false, cancelExport = false, resultBlob = null, resultName = '';
