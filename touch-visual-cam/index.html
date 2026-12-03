@@ -295,6 +295,14 @@ h1{display:none}
 .phone.manual #panel,.phone.manual #builder{bottom:calc(var(--dockH,240px) + 150px)!important}
 .phone.clean #dock,.phone.clean #menu{opacity:0;pointer-events:none}
 #dock{transition:opacity .25s}
+#dockUp{position:relative;overflow:clip}
+#dockTop{display:flex;flex-direction:column;align-items:stretch;gap:6px;transition:transform .32s cubic-bezier(.3,.7,.2,1),opacity .32s}
+#dockUp.tucked #dockTop{transform:translateX(100%);opacity:0;pointer-events:none}
+#dockTop .qa{width:min(380px,calc(100% - 64px))!important}
+#dockTab{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:2;width:26px;height:58px;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);border-right:0;border-radius:14px 0 0 14px;background:rgba(10,10,14,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;cursor:pointer}
+#dockTab svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .32s}
+#dockUp.tucked #dockTab svg{transform:rotate(180deg)}
+#dockUp.tucked #dockTab{background:rgba(255,210,63,.9);color:#000;border-color:#ffd23f}
 .phone>.top{z-index:2}
 #torch[aria-pressed=true]{background:#ffd23f;color:#000;border-color:#ffd23f}
 #torch[aria-pressed=true] .off{display:none}
@@ -400,11 +408,13 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 </div>
 <div id="manual" hidden></div>
 <div id="dock">
+  <div id="dockUp"><div id="dockTop">
   <div id="lensRow" hidden><div class="lch" role="group" aria-label="렌즈"><button data-lz="0.5"><i>.5</i><small>초광각</small></button><button data-lz="1"><i>1×</i><small>기본</small></button><button data-lz="2"><i>2×</i><small>망원</small></button><span class="sep"></span><button data-lf="1"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3c-4 4-4 14 0 18M12 3c4 4 4 14 0 18M3 12h18"/></svg></i><small>어안</small></button><button data-lf="2"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14c-4 0-6-3-6-7 2 0 4 1 6 3 2-2 4-3 6-3 0 4-2 7-6 7zM12 10V5"/></svg></i><small>매크로</small></button><button data-lf="3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="8" rx="2"/><rect x="5" y="13" width="14" height="8" rx="2"/></svg></i><small>듀얼</small></button></div><div class="lamt" id="lensAmtRow" hidden><span>렌즈 세기</span><input type="range" id="lensAmt" min="0" max="100" value="70" aria-label="렌즈 세기"><span class="val" id="lensAmtV">70</span></div></div>
   <div class="qa"><div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5" aria-pressed="false">.5</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2" aria-pressed="false">2</button><button id="lensBtn" class="lb" aria-pressed="false" aria-label="렌즈 패널"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg><b id="lensBtnL" hidden></b></button></div><span>강도</span><input type="range" id="quickAmt" min="0" max="100" value="60" aria-label="효과 강도"><span class="val" id="quickAmtV">60</span></div>
   <div class="bar">
     <div class="fx pre" id="presets"></div>
   </div>
+  </div><button id="dockTab" aria-expanded="true" aria-label="위 패널 숨기기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div class="shrow">
     <button class="side" id="edit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>효과</span></button>
     <button class="shutter" id="shot" aria-label="사진 찍기"><i></i></button>
@@ -1199,6 +1209,11 @@ longPress(document.querySelector('#menu .mt'), () => { setMaster(!MASTER); $('ma
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const STANDALONE = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   if (IOS && !STANDALONE) ph.classList.add('iosweb'); }
+{ // hide / show everything above the shutter: the arrow tab on the right slides it in and out
+  const up = $('dockUp'), tab = $('dockTab');
+  const setTuck = (on) => { up.classList.toggle('tucked', on); tab.setAttribute('aria-expanded', String(!on)); tab.setAttribute('aria-label', on ? '위 패널 보이기' : '위 패널 숨기기'); try { localStorage.setItem('touchVisual.tuck', on ? '1' : ''); } catch (e) {} };
+  tab.onclick = () => setTuck(!up.classList.contains('tucked'));
+  try { if (localStorage.getItem('touchVisual.tuck') === '1') setTuck(true); } catch (e) {} }
 { const ph = document.querySelector('.phone'), d = $('dock'); const upd = () => ph.style.setProperty('--dockH', d.offsetHeight + 'px'); upd(); if (window.ResizeObserver) new ResizeObserver(upd).observe(d); }
 const syncChain = (() => { const s = chainUI($('chainBox'), () => chain, (c) => { chain = c; $('buildDot').hidden = !chainActive(chain); markPreset(-1); }, () => openSave()); return () => { s(); $('buildDot').hidden = !chainActive(chain); }; })();
 $('build').onclick = () => { const open = $('builder').hidden; if (open) tuckManual(); if (open && !$('panel').hidden) $('edit').click(); $('builder').hidden = !open; $('build').setAttribute('aria-pressed', String(open)); if (open) syncChain(); };
