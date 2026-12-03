@@ -1,5 +1,8 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes">
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Touch Visual Cam</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,12 +76,12 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 </head>
 <body>
 
+
 <div class="phone">
 <canvas id="gl"></canvas>
 <div class="top">
   <h1>Touch Visual Cam</h1>
-  <button class="chip" id="srcCam" aria-pressed="false">카메라</button>
-  <button class="chip" id="srcDemo" aria-pressed="true">데모 장면</button>
+  <button class="chip" id="srcCam" aria-pressed="true">카메라</button>
   <button class="chip" id="srcFile" aria-pressed="false">사진·영상</button>
   <button class="chip" id="flip" hidden>전환</button>
   <button class="chip" id="play" hidden>일시정지</button>
@@ -306,31 +309,19 @@ function resize(w, h, ptsW, ptsH) {
   frames = [target(W, H), target(W, H)];
 }
 
-// ---- sources: demo scene, camera, picked file
-const demo = document.createElement('canvas'); demo.width = 720; demo.height = 1280;
-const dc = demo.getContext('2d');
-function drawDemo(t) {
-  const w = demo.width, h = demo.height, g = dc.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#1b2a6b'); g.addColorStop(0.55, '#e85d75'); g.addColorStop(1, '#ffc46b');
-  dc.fillStyle = g; dc.fillRect(0, 0, w, h);
-  dc.fillStyle = '#fff4d6'; dc.beginPath(); dc.arc(w * 0.5, h * 0.52, 150, 0, 7); dc.fill();
-  for (let i = 0; i < 9; i++) { dc.fillStyle = i % 2 ? '#13183a' : '#2b2f6e'; const y = h * 0.62 + i * 46; dc.fillRect(0, y + Math.sin(t * 0.8 + i) * 8, w, 24); }
-  dc.fillStyle = 'rgba(255,255,255,.85)';
-  for (let i = 0; i < 40; i++) { const x = (i * 97.3 + t * 30 * (1 + i % 3)) % w, y = (i * 53.7) % (h * 0.45); dc.fillRect(x, y, 3, 3); }
-  dc.fillStyle = '#0d0f24'; dc.font = '700 120px "Red Hat Display",sans-serif'; dc.textAlign = 'center'; dc.fillText('TOUCH', w / 2, h * 0.3);
-}
+// ---- sources: camera or picked file (black until the camera starts)
+const blank = document.createElement('canvas'); blank.width = blank.height = 4;
 const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.loop = true;
-let img = null, src = 'demo', facing = 'user', camStream = null;
-function setSrc(s) { src = s; if (micGain) micGain.gain.value = s === 'file' && !img ? 0 : 1; $('play').hidden = !(s === 'file' && !img); $('fit').hidden = s !== 'file'; ['Cam', 'Demo', 'File'].forEach((k) => $('src' + k).setAttribute('aria-pressed', String(s === k.toLowerCase()))); $('flip').hidden = s !== 'cam'; }
+let img = null, src = 'cam', facing = 'user', camStream = null;
+function setSrc(s) { src = s; if (micGain) micGain.gain.value = s === 'file' && !img ? 0 : 1; $('play').hidden = !(s === 'file' && !img); $('fit').hidden = s !== 'file'; ['Cam', 'File'].forEach((k) => $('src' + k).setAttribute('aria-pressed', String(s === k.toLowerCase()))); $('flip').hidden = s !== 'cam'; }
 async function startCam() {
   try {
     if (camStream) camStream.getTracks().forEach((t) => t.stop());
     camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     video.removeAttribute('src'); video.srcObject = camStream; video.muted = true; await video.play(); img = null; setSrc('cam'); say(''); if (soundOn) startMic();
-  } catch (e) { setSrc('demo'); say('이 화면에서는 카메라를 쓸 수 없어요. 데모 장면이나 사진·영상으로 시험해 보세요. (브라우저 설정에서 카메라 권한을 허용해 주세요.)'); }
+  } catch (e) { setSrc('cam'); $('flip').hidden = true; say('카메라를 켤 수 없어요. 카메라 권한을 허용한 뒤 아래 \'카메라\' 버튼을 눌러 주세요. 사진·영상 불러오기는 바로 쓸 수 있어요. (브라우저 설정에서 카메라 권한을 허용해 주세요.)'); }
 }
 $('srcCam').onclick = startCam;
-$('srcDemo').onclick = () => { if (!video.paused && !video.srcObject) video.pause(); setSrc('demo'); say(''); };
 $('fit').onclick = () => { fitAll = !fitAll; $('fit').textContent = fitAll ? '꽉 채우기' : '전체 보기'; };
 $('play').onclick = () => { ensureAudio(); if (video.paused) video.play().catch(() => {}); else video.pause(); };
 video.addEventListener('loadedmetadata', () => { if (src === 'file') { fitAll = video.videoWidth > video.videoHeight; $('fit').textContent = fitAll ? '꽉 채우기' : '전체 보기'; } });
@@ -427,6 +418,8 @@ $('dist').oninput = (e) => { amount = e.target.value / 100; setSlider('dist', am
 $('base').oninput = (e) => { baseAmt = e.target.value / 100; setSlider('base', baseAmt); };
 $('motionOn').onclick = () => { motion = !motion; $('motionOn').setAttribute('aria-checked', String(motion)); };
 applyPreset(0);
+setSrc('cam'); startCam();
+document.addEventListener('pointerdown', () => { if (ac) ensureAudio(); }, true);
 
 // ---- recording: the effect canvas + sound (video sound, or the mic with the camera) → mp4 where supported
 let recorder = null, chunks = [], recBlob = null, recExt = 'mp4', recStart = 0, recTimer = 0, wholeClip = false;
@@ -536,11 +529,11 @@ function frame(now) {
   ripples.forEach((r, i) => { uRip.set([r.x, r.y, (now - r.born) / 1000, r.s], i * 4); uRipD.set([r.dx, r.dy, r.el, 0], i * 4); });
 
   // 1) source upload (two textures so the field pass can compare this frame with the last one)
-  let fresh = true, srcEl = demo, sw = demo.width, sh = demo.height, mirror = 0;
+  let fresh = true, srcEl = blank, sw = blank.width, sh = blank.height, mirror = 0;
   if (src === 'cam' && video.readyState >= 2) { srcEl = video; sw = video.videoWidth; sh = video.videoHeight; mirror = facing === 'user' ? 1 : 0; fresh = video.currentTime !== lastVT; lastVT = video.currentTime; }
   else if (src === 'file' && img) { srcEl = img; sw = img.naturalWidth; sh = img.naturalHeight; fresh = false; }
   else if (src === 'file' && video.readyState >= 2) { srcEl = video; sw = video.videoWidth; sh = video.videoHeight; fresh = video.currentTime !== lastVT; lastVT = video.currentTime; }
-  else drawDemo(time);
+  else fresh = false;
   if (fresh || srcW !== sw || srcH !== sh) { srcTex.reverse(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); }
   if (srcW !== sw || srcH !== sh) { gl.bindTexture(gl.TEXTURE_2D, srcTex[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); srcW = sw; srcH = sh; }
   const motionOn = motion && (src === 'cam' || (src === 'file' && !img)) && fresh;
