@@ -107,6 +107,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 #manual .mfoot .mauto[aria-pressed=true]{background:#fff;color:#000}
 #stage>.seg.am{position:absolute;left:12px;top:10px;z-index:3}
 #stage>#manual{bottom:62px}
+.seg.am.folded button[data-am="1"]::after{content:" ▴";font-size:10px}
 .ptabs{display:flex;margin:14px 0 4px}.ptabs button{flex:1;position:relative}
 .ptabs button.dot::after{content:"";position:absolute;top:4px;right:6px;width:6px;height:6px;border-radius:50%;background:#ffd23f}
 .pt[hidden]{display:none!important}
@@ -1101,7 +1102,7 @@ $('saveRaw').onclick = () => { if (clip && clip.fromCam) saveBlob(clip.file, cli
 // ---- pointer → points; live fingers use the page clock, the take log uses the video clock
 const ptsOf = (e) => { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * PW, (e.clientY - r.top) / r.height * PH]; };
 const nowS = () => performance.now() / 1000;
-cvs.addEventListener('pointerdown', (e) => { if (exporting) return; ensureAudio(); try { cvs.setPointerCapture(e.pointerId); } catch (_) {} const [x, y] = ptsOf(e); fDown(e.pointerId, x, y, nowS()); logEv({ k: 'd', id: e.pointerId, x, y }); });
+cvs.addEventListener('pointerdown', (e) => { if (exporting) return; if (!$('manual').hidden) { manShow = false; syncUI(); } ensureAudio(); try { cvs.setPointerCapture(e.pointerId); } catch (_) {} const [x, y] = ptsOf(e); fDown(e.pointerId, x, y, nowS()); logEv({ k: 'd', id: e.pointerId, x, y }); });
 cvs.addEventListener('pointermove', (e) => { if (exporting || !sim.fingers.has(e.pointerId)) return; const [x, y] = ptsOf(e); fMove(e.pointerId, x, y, nowS()); logEv({ k: 'm', id: e.pointerId, x, y }); });
 const up = (e) => { if (!sim.fingers.has(e.pointerId)) return; fUp(e.pointerId, nowS()); logEv({ k: 'u', id: e.pointerId }); };
 cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
@@ -1147,7 +1148,7 @@ function syncUI() {
   if ($('zoomV')) showZoom();
   const cm = S.colorMode || 0, c = S.cam;
   $('colorSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.c === cm)));
-  $('camMode').querySelectorAll('[data-am]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.am === (c.on ? 1 : 0)))); $('manual').hidden = !c.on; syncMan();
+  $('camMode').querySelectorAll('[data-am]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.am === (c.on ? 1 : 0)))); $('manual').hidden = !(c.on && manShow); $('camMode').classList.toggle('folded', c.on && !manShow); syncMan();
   syncAdj(); $('ptabs').querySelector('[data-t=adj]').classList.toggle('dot', adjIsSet(S.adj)); syncChain(); $('ptabs').querySelector('[data-t=chain]').classList.toggle('dot', chainActive(S.chain));
 }
 const changed = () => { syncUI(); logEv({ k: 's', s: snap() }); };
@@ -1177,7 +1178,8 @@ $('dist').oninput = (e) => { S.amount = e.target.value / 100; changed(); };
 $('base').oninput = (e) => { S.base = e.target.value / 100; changed(); };
 $('motionOn').onclick = () => { S.motion = !S.motion; changed(); };
 $('colorSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) { S.colorMode = +b.dataset.c; changed(); } });
-$('camMode').addEventListener('click', (e) => { const b = e.target.closest('[data-am]'); if (!b) return; S.cam = { ...S.cam, on: b.dataset.am === '1' }; changed(); });
+let manShow = true;
+$('camMode').addEventListener('click', (e) => { const b = e.target.closest('[data-am]'); if (!b) return; const man = b.dataset.am === '1'; if (man && S.cam.on) { manShow = !manShow; syncUI(); return; } manShow = true; S.cam = { ...S.cam, on: man }; changed(); });
 $('soundOn').onclick = () => { S.sound = !S.sound; ensureAudio(); changed(); };
 $('adjReset').onclick = () => { S.adj = { ...A0 }; changed(); };
 $('ptabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return;

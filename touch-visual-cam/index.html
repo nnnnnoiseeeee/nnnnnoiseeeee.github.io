@@ -114,6 +114,11 @@ h1{display:none}
 #manual{bottom:calc(env(safe-area-inset-bottom,0px) + 104px)}
 .phone.manual #panel{bottom:calc(env(safe-area-inset-bottom,0px) + 232px)}
 .phone.clean #manual{opacity:0;pointer-events:none}
+.seg.am.folded button[data-am="1"]::after{content:" ▴";font-size:10px}
+.phone.manual .rail{top:calc(env(safe-area-inset-top,0px) + 112px);transform:none;gap:6px}
+.phone.manual .rb:not(.shutter){min-height:42px;width:46px;padding:4px 0}
+.phone.manual .rb:not(.shutter)>span{display:none}
+.phone.manual .rb.shutter{width:50px;height:50px;min-height:50px}.phone.manual .rb.shutter i{width:38px;height:38px}
 .rb.shutter{width:58px;min-height:58px;height:58px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.12);padding:0;align-self:center}
 .rb.shutter i{display:block;width:44px;height:44px;border-radius:50%;background:#fff;transition:transform .12s}
 .rb.shutter:active i,.rb.shutter.busy i{transform:scale(.86)}
@@ -908,12 +913,12 @@ function manualUI(box, get, set) {
   return sync;
 }
 // @ADJ-END
-let colorMode = 0, focusPt = null, hwExp = false, syncMan = null;
+let colorMode = 0, focusPt = null, hwExp = false, syncMan = null, manShow = true;
 const camS = { on: false, s: 4, iso: 2, f: 2, auto: true };
 function syncDslr() {
   $('colorSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.c === colorMode))); $('cmodeL').textContent = COLOR_MODES[colorMode];
   $('camMode').querySelectorAll('[data-am]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.am === (camS.on ? 1 : 0))));
-  $('manual').hidden = !camS.on; document.querySelector('.phone').classList.toggle('manual', camS.on); if (syncMan) syncMan();
+  const mv = camS.on && manShow; $('manual').hidden = !mv; document.querySelector('.phone').classList.toggle('manual', mv); $('camMode').classList.toggle('folded', camS.on && !manShow); if (syncMan) syncMan();
   applyHwExposure();
 }
 // real sensor control where the browser allows it (Chrome on Android): exposure time + ISO. Aperture on phones is fixed, so it stays simulated.
@@ -933,7 +938,8 @@ function applyHwExposure() {
 }
 $('colorSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) { colorMode = +b.dataset.c; syncDslr(); } });
 $('cmode').onclick = () => { colorMode = (colorMode + 1) % 3; syncDslr(); say('색: ' + COLOR_MODES[colorMode]); setTimeout(() => { if (status.textContent.startsWith('색: ')) say(''); }, 1200); };
-$('camMode').addEventListener('click', (e) => { const b = e.target.closest('[data-am]'); if (!b) return; camS.on = b.dataset.am === '1'; syncDslr(); });
+// 수동 again while already manual: show / hide the panel (values stay)
+$('camMode').addEventListener('click', (e) => { const b = e.target.closest('[data-am]'); if (!b) return; const man = b.dataset.am === '1'; if (man && camS.on) manShow = !manShow; else { camS.on = man; manShow = true; } syncDslr(); });
 let adj = { ...A0 }, chain = null;
 const markTabs = () => $('ptabs').querySelector('[data-t=adj]').classList.toggle('dot', adjIsSet(adj));
 const syncAdj = adjUI($('adj'), () => adj, (k, v) => { adj = { ...adj, [k]: v }; syncAdj(); markTabs(); if (syncMan) syncMan(); });
@@ -1013,6 +1019,7 @@ const phone = document.querySelector('.phone'); let tapAt = null;
 function setClean(on) { phone.classList.toggle('clean', on); if (on) { say('화면을 톡 누르면 메뉴가 다시 나와요'); setTimeout(() => { if (status.textContent.startsWith('화면을 톡')) say(''); }, 1800); } }
 document.addEventListener('pointerdown', (e) => {
   if (e.target !== cvs) return;
+  if (!$('manual').hidden && $('panel').hidden) { manShow = false; syncDslr(); say('‘수동’을 다시 누르면 패널이 나와요'); setTimeout(() => { if (status.textContent.startsWith('‘수동’')) say(''); }, 1800); }
   if (!$('panel').hidden) { e.stopPropagation(); e.preventDefault(); $('edit').click(); setClean(true); return; }
   if (phone.classList.contains('clean')) tapAt = { x: e.clientX, y: e.clientY, t: performance.now() };
 }, true);
