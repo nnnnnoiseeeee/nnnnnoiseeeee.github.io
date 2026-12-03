@@ -44,6 +44,12 @@ input[type=range]::-moz-range-progress{height:4px;background:#fff}
 input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff}
 .val{width:32px;text-align:right;font-variant-numeric:tabular-nums}
 #file{display:none}
+.chip.rec{color:#ff6b8f;border-color:rgba(255,107,143,.6)}
+.chip.rec[aria-pressed=true]{background:#ff2d55;border-color:#ff2d55;color:#fff}
+#sheet{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:5;background:rgba(14,14,18,.92);border:1px solid var(--line);border-radius:20px;padding:14px;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+#sheet p{margin:0 0 10px;font-weight:600}
+#review{width:100%;max-height:46vh;border-radius:12px;background:#000;display:block}
+.chip.save{background:var(--acc);border-color:var(--acc);color:#fff}
 .phone{position:relative;width:100%;height:100%;overflow:hidden;background:#000}
 .note{display:none}
 @media(min-width:640px) and (min-height:560px){body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#15151b}.phone{height:min(860px,calc(100% - 72px));width:auto;aspect-ratio:9/19.5;border-radius:42px;border:10px solid #2a2a33;box-shadow:0 0 0 1px #3a3a46}.note{display:block;font-size:13px;color:var(--soft)}.top{padding-top:22px}}
@@ -75,9 +81,13 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
   <button class="chip" id="srcDemo" aria-pressed="true">데모 장면</button>
   <button class="chip" id="srcFile" aria-pressed="false">사진·영상</button>
   <button class="chip" id="flip" hidden>전환</button>
+  <button class="chip" id="play" hidden>일시정지</button>
+  <button class="chip" id="fit" hidden>전체 보기</button>
+  <button class="chip rec" id="rec">● 녹화</button>
   <input type="file" id="file" accept="image/*,video/*">
 </div>
 <div id="status" hidden></div>
+<div id="sheet" hidden><p id="sheetMsg">녹화가 끝났어요</p><video id="review" playsinline controls loop></video><div class="row"><button class="chip save" id="save">저장하기</button><button class="chip" id="discard">닫기</button></div></div>
 <div id="hint">빠르게 긁고, 꾹 누르고, 두 손가락으로 벌려 보세요<br><small>누른 채 좌우로 움직이면 색, 위아래는 세기가 바뀌어요</small></div>
 <div class="bar">
   <div class="fx pre" id="presets"></div>
@@ -91,6 +101,9 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
     <div class="fx" id="fx"></div>
     <div class="row">
       <label class="sl" for="dist"><span>강도</span><input id="dist" type="range" min="0" max="100" value="60"><span class="val" id="distV">60</span></label>
+    </div>
+    <div class="row">
+      <div class="tg"><span>영상 속 움직임에 반응</span><button class="sw" id="motionOn" role="switch" aria-checked="true" aria-label="움직임 반응"></button></div>
     </div>
     <div class="row">
       <label class="sl" for="base"><span>전체</span><input id="base" type="range" min="0" max="100" value="0"><span class="val" id="baseV">0</span></label>
@@ -125,6 +138,9 @@ const ENC = `vec2 dec(vec4 s){return (s.rg*255.0-128.0)/127.0;}`;
 // Pass 1: wet-paint field. rg = push vector, b = energy. Fingers drag it, it drifts with itself and slowly heals.
 const FIELD_FS = COMMON + ENC + `
 uniform sampler2D uPrev;uniform vec2 uRes;uniform vec2 uViewPts;uniform vec4 uF[${MAXF}];uniform vec4 uFV[${MAXF}];uniform float uDt;
+uniform sampler2D uCur;uniform sampler2D uOld;uniform vec2 uSrc;uniform float uMirror;uniform float uMotion;uniform float uFit;
+vec2 suv(vec2 q){float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 uv=clamp((q-off)/(uSrc*s),0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;return uv;}
+float L(sampler2D t,vec2 q){return dot(texture2D(t,suv(q)).rgb,vec3(0.299,0.587,0.114));}
 void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 q=vec2(uv.x,1.0-uv.y)*uViewPts;
  vec4 s=texture2D(uPrev,uv);vec2 d=dec(s);
  vec4 s2=texture2D(uPrev,uv+vec2(-d.x,d.y)*7.0/uViewPts);
@@ -136,6 +152,10 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 q=vec2(uv.x,1.0-uv.y)*uViewPts;
   vec2 dir=sp>1.0?v.xy/sp:vec2(0.0);
   d+=dir*w*min(sp/600.0,1.4)*uDt*10.0;
   e+=w*(min(sp/450.0,1.0)*uDt*6.0+f.z*uDt*2.0);}}
+ if(uMotion>0.0){float c0=L(uCur,q);float df=c0-L(uOld,q);float a=abs(df);
+  vec2 g=vec2(L(uCur,q+vec2(3.0,0.0))-L(uCur,q-vec2(3.0,0.0)),L(uCur,q+vec2(0.0,3.0))-L(uCur,q-vec2(0.0,3.0)));
+  float gl2=dot(g,g)+0.002;vec2 flow=-df*g/gl2;float m=smoothstep(0.03,0.2,a)*uMotion;
+  d+=clamp(flow,-1.0,1.0)*m*uDt*6.0;e+=m*uDt*7.0;}
  d=clamp(d,-1.0,1.0);e=clamp(e,0.0,1.0);
  gl_FragColor=vec4((d*127.0+128.0)/255.0,e,1.0);}`;
 
@@ -146,7 +166,8 @@ uniform vec2 uView;uniform vec2 uViewPts;uniform vec2 uSrc;uniform float uMirror
 uniform vec4 uRipples[${MAXR}];uniform vec4 uRipD[${MAXR}];uniform vec4 uF[${MAXF}];
 uniform float e_liquid;uniform float e_smear;uniform float e_swirl;uniform float e_lens;uniform float e_chroma;uniform float e_echo;uniform float e_glitch;uniform float e_mosaic;uniform float e_thermal;uniform float e_kaleido;uniform float e_shatter;uniform float e_particles;uniform float e_drip;uniform float e_halftone;uniform float e_ascii;uniform float e_neon;uniform float e_chrome;uniform float e_tunnel;uniform vec4 uTC;uniform float e_vhs;uniform float e_rgbsplit;
 uniform float uBase;uniform float uPunch;uniform float uMirrorMode;uniform float uHue;uniform float uSat;uniform float uCon;uniform vec4 uTint;uniform float uVig;uniform float uGrain;uniform float uScan;uniform float uPoster;uniform float uBloom;uniform float uBass;uniform float uMid;uniform float uHigh;
-vec4 srcAt(vec2 q){float s=max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 uv=clamp((q-off)/(uSrc*s),0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;return texture2D(uTex,uv);}
+uniform float uFit;
+vec4 srcAt(vec2 q){float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 raw=(q-off)/(uSrc*s);vec2 uv=clamp(raw,0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;vec4 c=texture2D(uTex,uv);if(uFit>0.5&&(raw.x<0.0||raw.x>1.0||raw.y<0.0||raw.y>1.0))c=vec4(0.0,0.0,0.0,1.0);return c;}
 vec4 waveField(vec2 q){
  float n=fbm(q*0.011+vec2(uTime*0.13,-uTime*0.09));float n2=fbm(q*0.023+vec2(-uTime*0.07,uTime*0.11)+31.7);
  vec2 disp=vec2(0.0);float inten=0.0;float crest=0.0;
@@ -275,7 +296,7 @@ function texture(w, h, data) {
   return t;
 }
 function target(w, h, data) { const tex = texture(w, h, data); const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { tex, fb, w, h }; }
-const srcTex = texture();
+const srcTex = [texture(), texture()];let lastVT = -1, srcW = 720, srcH = 1280, srcMirror = 0;
 let field = [], frames = [], fw = 0, fh = 0, W = 0, H = 0;
 function resize(w, h, ptsW, ptsH) {
   W = w; H = h; fw = Math.max(8, Math.round(ptsW / FIELD_DIV)); fh = Math.max(8, Math.round(ptsH / FIELD_DIV));
@@ -300,40 +321,59 @@ function drawDemo(t) {
 }
 const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.loop = true;
 let img = null, src = 'demo', facing = 'user', camStream = null;
-function setSrc(s) { src = s; ['Cam', 'Demo', 'File'].forEach((k) => $('src' + k).setAttribute('aria-pressed', String(s === k.toLowerCase()))); $('flip').hidden = s !== 'cam'; }
+function setSrc(s) { src = s; if (micGain) micGain.gain.value = s === 'file' && !img ? 0 : 1; $('play').hidden = !(s === 'file' && !img); $('fit').hidden = s !== 'file'; ['Cam', 'Demo', 'File'].forEach((k) => $('src' + k).setAttribute('aria-pressed', String(s === k.toLowerCase()))); $('flip').hidden = s !== 'cam'; }
 async function startCam() {
   try {
     if (camStream) camStream.getTracks().forEach((t) => t.stop());
     camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-    video.srcObject = camStream; await video.play(); img = null; setSrc('cam'); say('');
+    video.removeAttribute('src'); video.srcObject = camStream; video.muted = true; await video.play(); img = null; setSrc('cam'); say(''); if (soundOn) startMic();
   } catch (e) { setSrc('demo'); say('이 화면에서는 카메라를 쓸 수 없어요. 데모 장면이나 사진·영상으로 시험해 보세요. (브라우저 설정에서 카메라 권한을 허용해 주세요.)'); }
 }
 $('srcCam').onclick = startCam;
-$('srcDemo').onclick = () => { setSrc('demo'); say(''); };
+$('srcDemo').onclick = () => { if (!video.paused && !video.srcObject) video.pause(); setSrc('demo'); say(''); };
+$('fit').onclick = () => { fitAll = !fitAll; $('fit').textContent = fitAll ? '꽉 채우기' : '전체 보기'; };
+$('play').onclick = () => { ensureAudio(); if (video.paused) video.play().catch(() => {}); else video.pause(); };
+video.addEventListener('loadedmetadata', () => { if (src === 'file') { fitAll = video.videoWidth > video.videoHeight; $('fit').textContent = fitAll ? '꽉 채우기' : '전체 보기'; } });
+video.addEventListener('play', () => $('play').textContent = '일시정지'); video.addEventListener('pause', () => $('play').textContent = '재생');
 $('srcFile').onclick = () => $('file').click();
 $('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCam(); };
 $('file').onchange = (e) => {
-  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const f = e.target.files && e.target.files[0]; if (!f) return; hint.style.opacity = 0;
   const url = URL.createObjectURL(f);
-  if (f.type.startsWith('video')) { if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null; video.srcObject = null; video.src = url; video.play().catch(() => {}); img = null; setSrc('file'); }
-  else { const im = new Image(); im.onload = () => { img = im; setSrc('file'); }; im.src = url; }
+  if (f.type.startsWith('video')) { if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null; video.srcObject = null; video.src = url; video.loop = true; video.muted = false; img = null; setSrc('file'); routeVideoAudio(); video.play().catch(() => {}); }
+  else { const im = new Image(); im.onload = () => { img = im; setSrc('file'); fitAll = im.naturalWidth > im.naturalHeight; $('fit').textContent = fitAll ? '꽉 채우기' : '전체 보기'; }; im.src = url; }
   say('');
 };
 
 // ---- microphone: loudness + bass / mid / high bands (falls back to the clap button)
 let micTarget = 0, level = 0, clapUntil = 0, analyser = null, abuf = null, fbuf = null, lastBurst = 0, binHz = 46.9;
 const band = { b: { v: 0, s: 0, pk: 0.05, prev: 0 }, m: { v: 0, s: 0, pk: 0.05 }, h: { v: 0, s: 0, pk: 0.05 } };
-async function startMic() {
-  try {
-    const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
+let ac = null, micGain = null, vidSrc = null, recDest = null;
+function ensureAudio() {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
     analyser = ac.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = 0.5;
     abuf = new Float32Array(analyser.fftSize); fbuf = new Uint8Array(analyser.frequencyBinCount); binHz = ac.sampleRate / analyser.fftSize;
-    ac.createMediaStreamSource(s).connect(analyser);
-  } catch (e) { analyser = null; }
+    recDest = ac.createMediaStreamDestination(); micGain = ac.createGain(); micGain.connect(analyser); micGain.connect(recDest);
+  }
+  if (ac.state === 'suspended') ac.resume().catch(() => {});
+  return ac;
+}
+function routeVideoAudio() {
+  ensureAudio();
+  if (!vidSrc) { try { vidSrc = ac.createMediaElementSource(video); vidSrc.connect(analyser); vidSrc.connect(ac.destination); vidSrc.connect(recDest); } catch (e) { vidSrc = null; } }
+  micGain.gain.value = src === 'file' && !img ? 0 : 1;
+}
+let micOn = false;
+async function startMic() {
+  ensureAudio(); routeVideoAudio(); if (micOn) return;
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    ac.createMediaStreamSource(st).connect(micGain); micOn = true;
+  } catch (e) { micOn = false; }
 }
 const bandAvg = (lo, hi) => { let s = 0, n = 0; for (let i = Math.max(1, Math.floor(lo / binHz)); i <= Math.min(fbuf.length - 1, Math.ceil(hi / binHz)); i++) { s += fbuf[i]; n++; } return n ? s / n / 255 : 0; };
-$('clap').addEventListener('pointerdown', () => { clapUntil = performance.now() + 160; if (!analyser) startMic(); });
+$('clap').addEventListener('pointerdown', () => { clapUntil = performance.now() + 160; if (!micOn) startMic(); });
 
 // ---- presets: curated effect chains with their own colour grade (like the filter libraries of glitch camera apps)
 const G0 = { hue: 0, hueSpeed: 0, sat: 1.05, con: 1.05, tint: [1, 1, 1, 0], vig: 0.35, grain: 0.03, scan: 0, poster: 0, bloom: 0, mirror: 0 };
@@ -354,7 +394,7 @@ const PRESETS = [
   { name: '터널 트립', fx: ['tunnel', 'swirl', 'echo', 'chroma'], base: 0.25, g: { hueSpeed: 0.25, sat: 1.5, bloom: 0.4 } },
 ];
 const on = {}; EFFECTS.forEach(([k]) => on[k] = false);
-let grade = { ...G0 }, baseAmt = 0, amount = 0.6, soundOn = true, current = 0;
+let fitAll = false, motion = true, grade = { ...G0 }, baseAmt = 0, amount = 0.6, soundOn = true, current = 0;
 $('fx').innerHTML = '<button class="chip" id="allOff">모두 끄기</button>' + EFFECTS.map(([k, label, , isNew]) => `<button class="chip${isNew ? ' new' : ''}" data-k="${k}" aria-pressed="false">${label}</button>`).join('');
 $('presets').innerHTML = PRESETS.map((pr, i) => `<button class="chip" data-i="${i}" aria-pressed="false">${pr.name}</button>`).join('');
 const syncFx = () => $('fx').querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', String(on[x.dataset.k])));
@@ -382,10 +422,44 @@ $('presets').addEventListener('click', (e) => { const b = e.target.closest('[dat
 $('rand').onclick = randomize;
 $('edit').onclick = () => { const open = $('panel').hidden; $('panel').hidden = !open; $('edit').setAttribute('aria-pressed', String(open)); };
 $('fx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; markPreset(-1); if (b.id === 'allOff') { EFFECTS.forEach(([k]) => on[k] = false); syncFx(); return; } const k = b.dataset.k; on[k] = !on[k]; b.setAttribute('aria-pressed', String(on[k])); });
-$('soundOn').onclick = () => { soundOn = !soundOn; $('soundOn').setAttribute('aria-checked', String(soundOn)); if (soundOn && !analyser) startMic(); };
+$('soundOn').onclick = () => { soundOn = !soundOn; $('soundOn').setAttribute('aria-checked', String(soundOn)); if (soundOn && !micOn && !(src === 'file' && !img)) startMic(); };
 $('dist').oninput = (e) => { amount = e.target.value / 100; setSlider('dist', amount); };
 $('base').oninput = (e) => { baseAmt = e.target.value / 100; setSlider('base', baseAmt); };
+$('motionOn').onclick = () => { motion = !motion; $('motionOn').setAttribute('aria-checked', String(motion)); };
 applyPreset(0);
+
+// ---- recording: the effect canvas + sound (video sound, or the mic with the camera) → mp4 where supported
+let recorder = null, chunks = [], recBlob = null, recExt = 'mp4', recStart = 0, recTimer = 0, wholeClip = false;
+const pickType = () => ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+function startRec() {
+  if (!window.MediaRecorder || !cvs.captureStream) { say('이 브라우저는 화면 녹화를 지원하지 않아요.'); return; }
+  ensureAudio(); if (src === 'file' && !img) routeVideoAudio(); else if (soundOn && !micOn) startMic();
+  const type = pickType(); recExt = type.includes('mp4') ? 'mp4' : 'webm';
+  const stream = new MediaStream([...cvs.captureStream(30).getVideoTracks(), ...recDest.stream.getAudioTracks()]);
+  chunks = []; const rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : undefined); recorder = rec;
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = () => { recBlob = new Blob(chunks, { type: rec.mimeType || type || 'video/mp4' }); $('review').src = URL.createObjectURL(recBlob); $('sheetMsg').textContent = '녹화가 끝났어요 (' + Math.round((performance.now() - recStart) / 1000) + '초)'; $('sheet').hidden = false; video.loop = true; };
+  wholeClip = src === 'file' && !img;
+  if (wholeClip) { video.loop = false; video.currentTime = 0; video.play().catch(() => {}); }
+  rec.start(500); recStart = performance.now();
+  $('rec').setAttribute('aria-pressed', 'true');
+  recTimer = setInterval(() => { $('rec').textContent = '■ ' + Math.round((performance.now() - recStart) / 1000) + '초'; }, 250);
+}
+function stopRec() { if (!recorder) return; clearInterval(recTimer); $('rec').textContent = '● 녹화'; $('rec').setAttribute('aria-pressed', 'false'); if (recorder.state !== 'inactive') recorder.stop(); recorder = null; }
+$('rec').onclick = () => (recorder ? stopRec() : startRec());
+video.addEventListener('ended', () => { if (wholeClip && recorder) stopRec(); });
+$('discard').onclick = () => { $('sheet').hidden = true; $('review').pause(); };
+$('save').onclick = async () => {
+  if (!recBlob) return;
+  const name = 'touch-visual-cam-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + recExt;
+  try {
+    const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+    if (dl) { await dl.save({ filename: name, data: recBlob }); $('sheetMsg').textContent = '저장했어요'; return; }
+  } catch (e) { if (e && e.code === 'declined') return; }
+  const file = new File([recBlob], name, { type: recBlob.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(recBlob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+};
 
 // ---- fingers: position, smoothed velocity, hold charge
 const fingers = new Map(); let ripples = [];
@@ -394,7 +468,7 @@ function addRipple(x, y, s, dx = 0, dy = 0, el = 0) { ripples.push({ x, y, born:
 cvs.addEventListener('pointerdown', (e) => {
   try { cvs.setPointerCapture(e.pointerId); } catch (_) {} const p = pos(e), now = performance.now();
   fingers.set(e.pointerId, { x: p.x, y: p.y, vx: 0, vy: 0, hold: 0, t: now, moveT: now, ex: p.x, ey: p.y });
-  addRipple(p.x, p.y, 0.8); hint.style.opacity = 0; if (soundOn && !analyser) startMic();
+  addRipple(p.x, p.y, 0.8); hint.style.opacity = 0; if (soundOn && !micOn && !(src === 'file' && !img)) startMic();
 });
 cvs.addEventListener('pointermove', (e) => {
   const f = fingers.get(e.pointerId); if (!f) return;
@@ -461,27 +535,33 @@ function frame(now) {
   uRip.fill(0); uRipD.fill(0);
   ripples.forEach((r, i) => { uRip.set([r.x, r.y, (now - r.born) / 1000, r.s], i * 4); uRipD.set([r.dx, r.dy, r.el, 0], i * 4); });
 
-  // 1) field pass
+  // 1) source upload (two textures so the field pass can compare this frame with the last one)
+  let fresh = true, srcEl = demo, sw = demo.width, sh = demo.height, mirror = 0;
+  if (src === 'cam' && video.readyState >= 2) { srcEl = video; sw = video.videoWidth; sh = video.videoHeight; mirror = facing === 'user' ? 1 : 0; fresh = video.currentTime !== lastVT; lastVT = video.currentTime; }
+  else if (src === 'file' && img) { srcEl = img; sw = img.naturalWidth; sh = img.naturalHeight; fresh = false; }
+  else if (src === 'file' && video.readyState >= 2) { srcEl = video; sw = video.videoWidth; sh = video.videoHeight; fresh = video.currentTime !== lastVT; lastVT = video.currentTime; }
+  else drawDemo(time);
+  if (fresh || srcW !== sw || srcH !== sh) { srcTex.reverse(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); }
+  if (srcW !== sw || srcH !== sh) { gl.bindTexture(gl.TEXTURE_2D, srcTex[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); srcW = sw; srcH = sh; }
+  const motionOn = motion && (src === 'cam' || (src === 'file' && !img)) && fresh;
+
+  // 2) field pass
   gl.useProgram(P.field.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, field[1].fb); gl.viewport(0, 0, fw, fh);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, field[0].tex);
-  let u = P.field.u; gl.uniform1i(u.uPrev, 0); gl.uniform2f(u.uRes, fw, fh); gl.uniform2f(u.uViewPts, cw, ch);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, srcTex[1]);
+  let u = P.field.u; gl.uniform1i(u.uPrev, 0); gl.uniform1i(u.uCur, 1); gl.uniform1i(u.uOld, 2); gl.uniform2f(u.uRes, fw, fh); gl.uniform2f(u.uViewPts, cw, ch);
+  gl.uniform1f(u.uFit, fitAll && src === 'file' ? 1 : 0); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uMotion, motionOn ? (0.5 + amount) : 0);
   gl.uniform4fv(u.uF, uF); gl.uniform4fv(u.uFV, uFV); gl.uniform1f(u.uDt, dt);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); field.reverse();
-
-  // 2) source upload
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex);
-  let sw = demo.width, sh = demo.height, mirror = 0;
-  if (src === 'cam' && video.readyState >= 2) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); sw = video.videoWidth; sh = video.videoHeight; mirror = facing === 'user' ? 1 : 0; }
-  else if (src === 'file' && img) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); sw = img.naturalWidth; sh = img.naturalHeight; }
-  else if (src === 'file' && video.readyState >= 2) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); sw = video.videoWidth; sh = video.videoHeight; }
-  else { drawDemo(time); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, demo); }
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]);
 
   // 3) main pass into frames[1], reading frames[0] for the echo
   gl.useProgram(P.main.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, frames[1].fb); gl.viewport(0, 0, w, h);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, field[0].tex);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, frames[0].tex);
   u = P.main.u; gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uField, 1); gl.uniform1i(u.uPrevFrame, 2);
-  gl.uniform2f(u.uView, w, h); gl.uniform2f(u.uViewPts, cw, ch); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror);
+  gl.uniform2f(u.uView, w, h); gl.uniform2f(u.uViewPts, cw, ch); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uFit, fitAll && src === 'file' ? 1 : 0);
   gl.uniform1f(u.uTime, time); gl.uniform1f(u.uUnit, w / cw); gl.uniform1f(u.uGain, 1 + level * BOOST); gl.uniform1f(u.uAmt, Math.min(1.3, amount * xyAmt)); gl.uniform1f(u.uLevel, level); gl.uniform1f(u.uNF, nf);
   gl.uniform4fv(u.uRipples, uRip); gl.uniform4fv(u.uRipD, uRipD); gl.uniform4fv(u.uF, uF);
   EFFECTS.forEach(([k]) => gl.uniform1f(u['e_' + k], on[k] ? 1 : 0));
