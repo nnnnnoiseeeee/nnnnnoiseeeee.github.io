@@ -77,6 +77,22 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 #result video{width:100%;border-radius:8px;background:#000;margin-top:8px}
 .kbd{font:500 11px ui-monospace,Menlo,monospace;border:1px solid var(--line2);border-radius:4px;padding:0 4px;color:var(--soft)}
 #file{display:none}
+#saveBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100% - 32px));max-height:80%;overflow-y:auto;z-index:8;background:rgba(18,18,24,.94);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px;color:#fff;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#saveBox b{display:block;font:600 16px "Red Hat Display",system-ui,sans-serif;margin-bottom:4px}
+#saveBox p{margin:0 0 10px;font-size:12.5px;color:rgba(255,255,255,.66)}
+#saveBox input[type=text]{width:100%;font:500 15px "Red Hat Text",system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:10px 12px;outline:none}
+#saveBox input[type=text]:focus{border-color:#ff3d8b}
+#saveBox .acts{display:flex;gap:8px;margin-top:10px}
+#saveBox .acts button{flex:1;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font:600 14px "Red Hat Text",system-ui,sans-serif;cursor:pointer}
+#saveBox .acts .go{background:#ff3d8b;border-color:#ff3d8b}
+#saveBox ul{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid rgba(255,255,255,.1)}
+#saveBox li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
+#saveBox li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#saveBox li button{border:0;background:transparent;color:rgba(255,255,255,.66);cursor:pointer;font-size:13px;padding:4px 6px}
+#saveBox li button:hover{color:#ff6b8f}
+#saveBox[hidden],#saveBox ul:empty{display:none}
+.strip .chip.mine{border-color:rgba(255,214,10,.6)}
+
 .strip{position:relative;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 50% 10px;background:var(--panel);border-top:1px solid var(--line);scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
 .left{position:relative}
@@ -106,6 +122,7 @@ main.wide aside{display:none}
     <button id="mClip" aria-pressed="false">영상 파일</button>
   </div>
   <button class="btn" id="open">영상 열기…</button>
+  <button class="btn" id="savePreset">☆ 설정 저장</button>
   <input type="file" id="file" accept="video/*">
   <a href="../touch-visual-cam/">휴대폰 버전 →</a>
   <button class="btn" id="panelBtn" aria-pressed="true" aria-controls="side">패널 숨기기</button>
@@ -118,6 +135,7 @@ main.wide aside{display:none}
       <div id="hud"></div>
       <div id="status" hidden></div>
       <div id="drop" hidden>놓으면 영상을 불러와요</div>
+      <div id="saveBox" hidden role="dialog" aria-label="효과 저장"><b>지금 효과 저장</b><p>켜진 효과, 강도, 색 설정을 내 프리셋으로 저장해요. 아래 효과 줄 맨 앞에 ★로 나와요.</p><input type="text" id="saveName" maxlength="24" aria-label="프리셋 이름"><div class="acts"><button id="saveCancel">취소</button><button class="go" id="saveGo">저장</button></div><ul id="myList"></ul></div>
       <div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5">0.5×</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2">2×</button><span class="zv" id="zoomV">1.0×</span></div>
     </div>
     <div class="strip" id="presets" aria-label="효과 프리셋 (옆으로 넘기면 가운데 효과가 적용돼요)"></div>
@@ -710,7 +728,31 @@ cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up)
 
 // ---- controls
 $('fx').innerHTML = '<button class="chip" id="allOff">모두 끄기</button>' + EFFECTS.map(([k, label, , isNew]) => `<button class="chip${isNew ? ' new' : ''}" data-k="${k}" aria-pressed="false">${label}</button>`).join('');
-$('presets').innerHTML = PRESETS.map((pr, i) => `<button class="chip" data-i="${i}" aria-pressed="false">${pr.name}${i < 9 ? ` <span class="kbd">${i + 1}</span>` : ''}</button>`).join('');
+const grab = () => ({ fx: EFFECTS.map(([k]) => k).filter((k) => S.on[k]), base: S.base, g: { ...S.grade }, amount: S.amount });
+// ---- my presets: saved on this device (shared by the phone and computer pages on the same site)
+const MY_KEY = 'touchVisual.myPresets';
+const loadMine = () => { try { const a = JSON.parse(localStorage.getItem(MY_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const storeMine = (a) => { try { localStorage.setItem(MY_KEY, JSON.stringify(a)); return true; } catch (e) { return false; } };
+const BUILTIN = PRESETS.slice(); let mineN = 0;
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function rebuildPresets() {
+  const mine = loadMine(); mineN = mine.length; PRESETS.length = 0;
+  mine.forEach((m) => PRESETS.push({ ...m, mine: true })); BUILTIN.forEach((p) => PRESETS.push(p));
+  $('presets').innerHTML = PRESETS.map((pr, i) => `<button class="chip${pr.mine ? ' mine' : ''}" data-i="${i}" aria-pressed="false">${pr.mine ? '★ ' : ''}${esc(pr.name)}${!pr.mine && i - mineN < 9 ? ` <span class="kbd">${i - mineN + 1}</span>` : ''}</button>`).join('');
+  $('myList').innerHTML = mine.length ? mine.map((m, i) => `<li><span>★ ${esc(m.name)}</span><button data-del="${i}" aria-label="${esc(m.name)} 삭제">삭제</button></li>`).join('') : '';
+}
+function openSave() { $('saveName').value = '내 효과 ' + (loadMine().length + 1); $('saveBox').hidden = false; setTimeout(() => { $('saveName').focus(); $('saveName').select(); }, 30); }
+$('savePreset').onclick = openSave;
+$('saveCancel').onclick = () => { $('saveBox').hidden = true; };
+$('saveName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('saveGo').click(); if (e.key === 'Escape') $('saveCancel').click(); e.stopPropagation(); });
+$('saveGo').onclick = () => {
+  const name = $('saveName').value.trim() || ('내 효과 ' + (loadMine().length + 1));
+  const mine = loadMine(); mine.unshift({ name, ...grab() });
+  if (!storeMine(mine)) { say('이 브라우저에서는 저장할 수 없어요 (개인정보 보호 모드인지 확인해 주세요).'); return; }
+  $('saveBox').hidden = true; rebuildPresets(); applyPreset(0); say('‘' + name + '’ 저장했어요'); setTimeout(() => say(''), 1800);
+};
+$('myList').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (!b) return; const mine = loadMine(); const keep = PRESETS[presetIdx]; mine.splice(+b.dataset.del, 1); storeMine(mine); rebuildPresets(); ((i) => { presetIdx = i; syncUI(); if (i >= 0) centreOn(i); })(PRESETS.indexOf(keep)); });
+
 let presetIdx = 0;
 function syncUI() {
   $('fx').querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', String(!!S.on[x.dataset.k])));
@@ -721,7 +763,7 @@ function syncUI() {
   if ($('zoomV')) showZoom();
 }
 const changed = () => { syncUI(); logEv({ k: 's', s: snap() }); };
-function applyPreset(i) { const pr = PRESETS[i]; if (!pr) return; presetIdx = i; EFFECTS.forEach(([k]) => S.on[k] = pr.fx.includes(k)); S.grade = { ...G0, ...pr.g }; S.base = pr.base; changed(); centreOn(i); }
+function applyPreset(i) { const pr = PRESETS[i]; if (!pr) return; presetIdx = i; if (pr.amount != null) S.amount = pr.amount; EFFECTS.forEach(([k]) => S.on[k] = pr.fx.includes(k)); S.grade = { ...G0, ...pr.g }; S.base = pr.base; changed(); centreOn(i); }
 function randomize() {
   const pick = (arr, n) => arr.slice().sort(() => Math.random() - 0.5).slice(0, n), r = (a, b) => a + Math.random() * (b - a);
   const geo = ['liquid', 'smear', 'swirl', 'lens', 'shatter', 'particles', 'drip', 'tunnel', 'kaleido', 'mosaic', 'glitch', 'vhs', 'breathe', 'drift'];
@@ -751,7 +793,7 @@ document.addEventListener('keydown', (e) => {
   if (e.target.closest('input,select,textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'Space' && mode === 'clip') { e.preventDefault(); $('play').click(); }
   else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); (mode === 'clip' ? $('take') : $('camRec')).click(); }
-  else if (/^[1-9]$/.test(e.key)) applyPreset(+e.key - 1);
+  else if (/^[1-9]$/.test(e.key)) applyPreset(mineN + +e.key - 1);
   else if (e.key === '-' || e.key === '_') setZoom((S.zoom || 1) / 1.15);
   else if (e.key === '=' || e.key === '+') setZoom((S.zoom || 1) * 1.15);
   else if (e.key === '0') setZoom(1);
@@ -916,7 +958,7 @@ function loop(ts) {
   $('hud').textContent = srcEl ? `원본 ${sw}×${sh} · 미리보기 ${w}×${h} · ${fpsShow}fps` : '';
   if (mode === 'clip' && clip) { $('tcur').textContent = fmt(video.currentTime - clip.start, 1); if (document.activeElement !== $('seek')) $('seek').value = String(video.currentTime); }
 }
-syncUI(); applyPreset(0); setMode('cam'); startCam();
+rebuildPresets(); syncUI(); applyPreset(mineN); setMode('cam'); startCam();
 requestAnimationFrame(loop);
 })();
 </script>
