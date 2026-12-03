@@ -387,10 +387,10 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 <div id="panel" hidden>
   <div class="ph"><div class="seg tabs" id="ptabs" role="group" aria-label="패널"><button data-t="fx" aria-pressed="true">효과</button><button data-t="adj" aria-pressed="false">보정</button><button data-t="cam" aria-pressed="false">카메라</button></div><button class="chip" id="panelClose">닫기</button></div>
   <div class="pt" data-p="fx">
-  <p id="tip">켜진 효과가 겹쳐서 적용돼요. 파란 테두리는 손댄 곳에 주로 나타나요.</p>
-  <div class="fx" id="fx"></div>
   <label class="sl" for="dist"><span>강도</span><input id="dist" type="range" min="0" max="100" value="60"><span class="val" id="distV">60</span></label>
   <label class="sl" for="base"><span>전체</span><input id="base" type="range" min="0" max="100" value="0"><span class="val" id="baseV">0</span></label>
+  <p id="tip">켜진 효과가 겹쳐서 적용돼요. 파란 테두리는 손댄 곳에 주로 나타나요.</p>
+  <div class="fx" id="fx"></div>
   <div class="tg"><span>영상 움직임 반응</span><button class="sw" id="motionOn" role="switch" aria-checked="true" aria-label="움직임 반응"></button></div>
   </div>
   <div class="pt" data-p="adj" hidden>
