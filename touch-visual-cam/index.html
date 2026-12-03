@@ -89,6 +89,31 @@ h1{display:none}
 .rb:focus-visible,.zoombar button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .rb .bands{height:12px;gap:2px}
 .rb .bands i{width:4px}
+.seg.am{display:flex;background:rgba(10,10,14,.5);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:2px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.seg.am button{border:0;background:transparent;color:rgba(255,255,255,.72);font:600 12.5px "Red Hat Text",system-ui,sans-serif;padding:6px 13px;border-radius:999px;cursor:pointer;min-height:30px}
+.seg.am button[aria-pressed=true]{background:#fff;color:#000}
+.seg.am button[data-am="1"][aria-pressed=true]{background:#ffd23f}
+#manual{position:absolute;left:12px;right:12px;margin:0 auto;max-width:440px;z-index:3;padding:8px 10px 7px;border-radius:18px;border:1px solid rgba(255,255,255,.12);background:rgba(10,10,14,.58);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff}
+#manual[hidden]{display:none}
+#manual .mtabs{display:flex;gap:3px}
+#manual .mtabs button{flex:1;min-width:0;border:0;background:transparent;color:rgba(255,255,255,.62);border-radius:10px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;font:500 10px "Red Hat Text",system-ui,sans-serif;white-space:nowrap}
+#manual .mtabs b{font:600 13px "Red Hat Text",system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+#manual .mtabs button[aria-pressed=true]{background:rgba(255,210,63,.16)}
+#manual .mtabs button[aria-pressed=true] b,#manual .mtabs button[aria-pressed=true] small{color:#ffd23f}
+#manual input[type=range]{width:100%;display:block;margin:4px 0;-webkit-appearance:none;appearance:none;height:28px;background:transparent}
+#manual input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,255,255,.3)}
+#manual input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:#ffd23f;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#manual input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.3)}
+#manual input[type=range]::-moz-range-progress{background:transparent}
+#manual input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#ffd23f}
+#manual .mfoot{display:flex;align-items:center;gap:8px;font-size:11px;color:rgba(255,255,255,.6)}
+#manual .mfoot span{flex:1;text-align:center;line-height:1.3}
+#manual .mfoot button{border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;border-radius:999px;padding:4px 10px;font:500 11.5px "Red Hat Text",system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#manual .mfoot .mauto[aria-pressed=true]{background:#fff;color:#000}
+.top .seg.am{margin-left:auto}
+#manual{bottom:calc(env(safe-area-inset-bottom,0px) + 104px)}
+.phone.manual #panel{bottom:calc(env(safe-area-inset-bottom,0px) + 232px)}
+.phone.clean #manual{opacity:0;pointer-events:none}
 .rb.shutter{width:58px;min-height:58px;height:58px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.12);padding:0;align-self:center}
 .rb.shutter i{display:block;width:44px;height:44px;border-radius:50%;background:#fff;transition:transform .12s}
 .rb.shutter:active i,.rb.shutter.busy i{transform:scale(.86)}
@@ -181,6 +206,7 @@ h1{display:none}
   <button class="chip" id="fit" hidden>전체 보기</button>
   <button class="chip" id="savePreset">☆ 저장</button>
   <button class="chip rec" id="rec">● 녹화</button>
+  <div class="seg am" id="camMode" role="group" aria-label="카메라 모드"><button data-am="0" aria-pressed="true">자동</button><button data-am="1" aria-pressed="false">수동</button></div>
   <input type="file" id="file" accept="image/*,video/*">
 </div>
 <div id="status" hidden></div>
@@ -215,17 +241,11 @@ h1{display:none}
   <div class="dslr">
     <div class="tg"><span>색</span><div class="seg" id="colorSeg" role="group" aria-label="색 모드"><button data-c="0" aria-pressed="true">컬러</button><button data-c="1" aria-pressed="false">자연색</button><button data-c="2" aria-pressed="false">원본</button></div></div>
     <p class="note2">자연색: 카메라 색 그대로 왜곡·번짐·잔상만 · 원본: 효과 없이 일반 카메라</p>
-    <div class="tg"><span>수동 카메라 (셔터·ISO·조리개)</span><button class="sw" id="dslrOn" role="switch" aria-checked="false" aria-label="수동 카메라"></button></div>
-    <div id="dslrBox" hidden>
-      <label class="sl" for="dS"><span>셔터</span><input id="dS" type="range" min="0" max="12" step="1" value="4"><span class="val w" id="dSV">1/60</span></label>
-      <label class="sl" for="dI"><span>ISO</span><input id="dI" type="range" min="0" max="7" step="1" value="2"><span class="val w" id="dIV">400</span></label>
-      <label class="sl" for="dF"><span>조리개</span><input id="dF" type="range" min="0" max="8" step="1" value="2"><span class="val w" id="dFV">f/2.8</span></label>
-      <div class="tg"><span>자동 밝기 (잔상만)</span><button class="sw" id="dAuto" role="switch" aria-checked="true" aria-label="자동 밝기"></button></div>
-      <p class="note2" id="dslrNote">화면을 누른 곳에 초점이 맞아요. 셔터를 느리게 하면 움직이는 것에 잔상이 남아요.</p>
-    </div>
+    <p class="note2">셔터·ISO·조리개는 화면 위 <b>수동</b>을 누르면 따로 열리는 패널에서 조절해요.</p>
   </div>
   </div>
 </div>
+<div id="manual" hidden></div>
 <div class="bar">
   <div class="fx pre" id="presets"></div>
 </div>
@@ -656,14 +676,38 @@ function adjUI(box, get, set) {
   box.addEventListener('dblclick', (e) => { const l = e.target.closest('.sl'); if (!l) return; e.preventDefault(); const k = l.querySelector('[data-a]').dataset.a; set(k, A0[k]); });
   return sync;
 }
+// manual camera panel (shown only in 수동): one value strip like a pro camera app, one slider for the picked value
+const MAN = [['s', '셔터'], ['iso', 'ISO'], ['f', '조리개'], ['ex', '노출'], ['k', '화이트밸런스']];
+const MAN_R = { s: [0, 12, 1], iso: [0, 7, 1], f: [0, 8, 1], ex: [-100, 100, 5], k: [2000, 10000, 100] };
+const MAN_NOTE = '누른 곳에 초점 · 셔터를 느리게 하면 잔상';
+function manualUI(box, get, set) {
+  let cur = 's';
+  box.innerHTML = `<div class="mtabs" role="group" aria-label="수동 조절">${MAN.map(([k, l]) => `<button data-m="${k}" aria-pressed="${k === cur}"><small>${l}</small><b id="mv_${k}"></b></button>`).join('')}</div>`
+    + '<input type="range" id="mSl" aria-label="값"><div class="mfoot"><button class="mauto" id="mAuto" aria-pressed="true" title="켜면 셔터·ISO·조리개를 바꿔도 밝기는 그대로예요">밝기 자동</button><span id="mNote">' + MAN_NOTE + '</span><button id="mReset">초기화</button></div>';
+  const val = (k, st) => (k === 'ex' || k === 'k' ? (st.adj && st.adj[k] != null ? st.adj[k] : A0[k]) : st.cam[k]);
+  const lab = (k, v) => (k === 's' ? shutLabel(SHUTTERS[v]) : k === 'iso' ? String(ISOS[v]) : k === 'f' ? 'f/' + FSTOPS[v] : k === 'ex' ? (v > 0 ? '+' : '') + (v / 50).toFixed(1) : v + 'K');
+  const sl = box.querySelector('#mSl');
+  const sync = () => {
+    const st = get(); MAN.forEach(([k]) => { box.querySelector('#mv_' + k).textContent = lab(k, val(k, st)); });
+    box.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === cur)));
+    const r = MAN_R[cur]; sl.min = r[0]; sl.max = r[1]; sl.step = r[2]; sl.value = val(cur, st);
+    box.querySelector('#mAuto').setAttribute('aria-pressed', String(!!st.cam.auto));
+  };
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-m]'); if (b) { cur = b.dataset.m; sync(); return; }
+    if (e.target.closest('#mAuto')) set({ cam: { auto: !get().cam.auto } });
+    if (e.target.closest('#mReset')) set({ cam: { s: 4, iso: 2, f: 2, auto: true }, adj: { ex: 0, k: 6500 } });
+  });
+  sl.addEventListener('input', () => { const v = +sl.value; set(cur === 'ex' || cur === 'k' ? { adj: { [cur]: v } } : { cam: { [cur]: v } }); });
+  return sync;
+}
 // @ADJ-END
-let colorMode = 0, focusPt = null, hwExp = false;
+let colorMode = 0, focusPt = null, hwExp = false, syncMan = null;
 const camS = { on: false, s: 4, iso: 2, f: 2, auto: true };
 function syncDslr() {
   $('colorSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.c === colorMode))); $('cmodeL').textContent = COLOR_MODES[colorMode];
-  $('dslrOn').setAttribute('aria-checked', String(camS.on)); $('dslrBox').hidden = !camS.on; $('dAuto').setAttribute('aria-checked', String(camS.auto));
-  $('dS').value = camS.s; $('dI').value = camS.iso; $('dF').value = camS.f;
-  $('dSV').textContent = shutLabel(SHUTTERS[camS.s]); $('dIV').textContent = ISOS[camS.iso]; $('dFV').textContent = 'f/' + FSTOPS[camS.f];
+  $('camMode').querySelectorAll('[data-am]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.am === (camS.on ? 1 : 0))));
+  $('manual').hidden = !camS.on; document.querySelector('.phone').classList.toggle('manual', camS.on); if (syncMan) syncMan();
   applyHwExposure();
 }
 // real sensor control where the browser allows it (Chrome on Android): exposure time + ISO. Aperture on phones is fixed, so it stays simulated.
@@ -678,18 +722,17 @@ function applyHwExposure() {
         await tr.applyConstraints({ advanced: [{ exposureMode: 'manual', exposureTime: et, iso: is }] }); hwExp = true;
       } else if (hwExp) { await tr.applyConstraints({ advanced: [{ exposureMode: 'continuous' }] }); hwExp = false; }
     } catch (e) { hwExp = false; }
-    camS.hw = hwExp; $('dslrNote').textContent = hwExp ? '이 폰은 실제 센서에도 셔터·ISO를 적용 중이에요. 조리개는 흉내예요.' : '화면을 누른 곳에 초점이 맞아요. 셔터를 느리게 하면 움직이는 것에 잔상이 남아요.';
+    camS.hw = hwExp; $('mNote').textContent = hwExp ? '실제 센서에 셔터·ISO 적용 중 · 조리개는 흉내' : MAN_NOTE;
   }, 120);
 }
 $('colorSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) { colorMode = +b.dataset.c; syncDslr(); } });
 $('cmode').onclick = () => { colorMode = (colorMode + 1) % 3; syncDslr(); say('색: ' + COLOR_MODES[colorMode]); setTimeout(() => { if (status.textContent.startsWith('색: ')) say(''); }, 1200); };
-$('dslrOn').onclick = () => { camS.on = !camS.on; syncDslr(); };
-$('dAuto').onclick = () => { camS.auto = !camS.auto; syncDslr(); };
-[['dS', 's'], ['dI', 'iso'], ['dF', 'f']].forEach(([id, k]) => { $(id).oninput = (e) => { camS[k] = +e.target.value; syncDslr(); }; });
+$('camMode').addEventListener('click', (e) => { const b = e.target.closest('[data-am]'); if (!b) return; camS.on = b.dataset.am === '1'; syncDslr(); });
 let adj = { ...A0 };
 const markTabs = () => $('ptabs').querySelector('[data-t=adj]').classList.toggle('dot', adjIsSet(adj));
-const syncAdj = adjUI($('adj'), () => adj, (k, v) => { adj = { ...adj, [k]: v }; syncAdj(); markTabs(); });
-$('adjReset').onclick = () => { adj = { ...A0 }; syncAdj(); markTabs(); };
+const syncAdj = adjUI($('adj'), () => adj, (k, v) => { adj = { ...adj, [k]: v }; syncAdj(); markTabs(); if (syncMan) syncMan(); });
+syncMan = manualUI($('manual'), () => ({ cam: camS, adj }), (p) => { if (p.cam) Object.assign(camS, p.cam); if (p.adj) { adj = { ...adj, ...p.adj }; syncAdj(); markTabs(); } syncDslr(); });
+$('adjReset').onclick = () => { adj = { ...A0 }; syncAdj(); markTabs(); if (syncMan) syncMan(); };
 $('ptabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return;
   $('ptabs').querySelectorAll('[data-t]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   document.querySelectorAll('#panel .pt').forEach((p) => { p.hidden = p.dataset.p !== b.dataset.t; }); $('panel').scrollTop = 0; });
@@ -736,7 +779,7 @@ function applyPreset(i) {
   EFFECTS.forEach(([k]) => on[k] = pr.fx.includes(k));
   grade = { ...G0, ...pr.g }; baseAmt = pr.base; setSlider('base', baseAmt);
   if (pr.colorMode != null) colorMode = pr.colorMode; if (pr.cam) Object.assign(camS, pr.cam); if (pr.mine || pr.colorMode != null) syncDslr();
-  if (pr.adj) { adj = { ...A0, ...pr.adj }; syncAdj(); markTabs(); }
+  if (pr.adj) { adj = { ...A0, ...pr.adj }; syncAdj(); markTabs(); if (syncMan) syncMan(); }
   syncFx(); markPreset(i);
 }
 function randomize() {
