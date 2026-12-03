@@ -114,6 +114,7 @@ h1{display:none}
   <button class="chip" id="srcCam" aria-pressed="true">카메라</button>
   <button class="chip" id="srcFile" aria-pressed="false">사진·영상</button>
   <button class="chip" id="flip" hidden>전환</button>
+  <button class="chip" id="lens" hidden>렌즈</button>
   <button class="chip" id="play" hidden>일시정지</button>
   <button class="chip" id="fit" hidden>전체 보기</button>
   <button class="chip rec" id="rec">● 녹화</button>
@@ -370,43 +371,77 @@ function resize(w, h, ptsW, ptsH) {
 const blank = document.createElement('canvas'); blank.width = blank.height = 4;
 const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.loop = true;
 let img = null, src = 'cam', facing = 'user', camStream = null;
-function setSrc(s) { src = s; if (micGain) micGain.gain.value = s === 'file' && !img ? 0 : 1; $('play').hidden = !(s === 'file' && !img); $('fit').hidden = s !== 'file'; ['Cam', 'File'].forEach((k) => $('src' + k).setAttribute('aria-pressed', String(s === k.toLowerCase()))); $('flip').hidden = s !== 'cam'; }
-// ---- zoom: logical zoom (what the pills show) = lens factor × digital zoom. Uses the phone's ultra-wide lens or hardware zoom when the browser exposes them.
-let lz = 1, zoom = 1, lensK = 1, hwZoom = null, ultraId = null, onUltra = false, pinch = null;
+function setSrc(s) { src = s; if (micGain) micGain.gain.value = s === 'file' && !img ? 0 : 1; $('play').hidden = !(s === 'file' && !img); $('fit').hidden = s !== 'file'; ['Cam', 'File'].forEach((k) => $('src' + k).setAttribute('aria-pressed', String(s === k.toLowerCase()))); $('flip').hidden = s !== 'cam'; $('lens').hidden = s !== 'cam' || facing !== 'environment' || cams.length < 2; }
+// ---- zoom: logical zoom (what the pills show) = lens factor × digital zoom.
+// 0.5× uses the real ultra-wide lens: after permission the camera list is read again (labels only appear then),
+// the ultra-wide back camera is found by name (iOS: "Back Ultra Wide Camera" / "후면 초광각 카메라"), and opened by its id.
+// Hardware zoom below 1 (some Android phones) is used when offered. Otherwise the picture is shrunk digitally.
+let lz = 1, zoom = 1, lensK = 1, hwZoom = null, pinch = null, camId = null, cams = [], ultraId = null, warnedUltra = false;
+const ULTRA_RE = /ultra\s*-?\s*wide|ultrawide|초광각|ultra\s*grand|ultra\s*gran|超広角|超广角|0[.,]5\s*x/i;
+const FRONT_RE = /front|전면|user|facetime|前面|前置/i;
 const clampZ = (z) => Math.min(4, Math.max(0.5, z));
 function showZoom() {
   const bs = $('zoomBar').querySelectorAll('button'); const near = [0.5, 1, 2].reduce((a, b) => (Math.abs(b - lz) < Math.abs(a - lz) ? b : a));
   bs.forEach((b) => { const z = +b.dataset.z, act = z === near; b.setAttribute('aria-pressed', String(act)); b.textContent = act ? (Math.round(lz * 10) / 10) + '×' : (z === 0.5 ? '.5' : String(z)); });
 }
 function setDigital() { zoom = clampZ(lz / lensK); showZoom(); }
+async function listCams() {
+  try {
+    const ds = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput' && d.deviceId);
+    cams = ds.filter((d) => !FRONT_RE.test(d.label || ''));
+    const u = cams.find((d) => ULTRA_RE.test(d.label || '')); ultraId = u ? u.deviceId : null;
+  } catch (e) { cams = []; ultraId = null; }
+  $('lens').hidden = !(src === 'cam' && facing === 'environment' && cams.length > 1);
+}
+const isUltra = () => !!camId && camId === ultraId;
+async function useCam(id) { camId = id; if (id) facing = 'environment'; await startCam(); }
 async function setZoom(z) {
   lz = clampZ(z); const tr = camStream && camStream.getVideoTracks()[0];
   if (src === 'cam' && tr) {
-    if (lz < 0.95 && !hwZoom && ultraId && facing === 'environment' && !onUltra) { onUltra = true; await startCam(); return; }
-    if (lz >= 0.95 && onUltra) { onUltra = false; await startCam(); return; }
-    if (hwZoom && !onUltra) { const hz = Math.min(hwZoom.max, Math.max(hwZoom.min, lz)); try { await tr.applyConstraints({ advanced: [{ zoom: hz }] }); lensK = hz; } catch (e) { lensK = 1; } }
-    else lensK = onUltra ? 0.5 : 1;
+    if (lz < 0.95) {
+      if (hwZoom && hwZoom.min <= 0.6 && !isUltra()) { /* hardware zoom reaches 0.5 on this camera */ }
+      else {
+        if (!ultraId) await listCams();
+        if (ultraId && !isUltra()) { await useCam(ultraId); return; }
+        if (!ultraId && !warnedUltra) { warnedUltra = true; say('이 브라우저가 초광각 렌즈를 알려 주지 않아서 화면을 줄여서 보여 줘요. 위의 ‘렌즈’ 버튼으로 다른 후면 카메라를 골라 보세요.'); setTimeout(() => say(''), 5000); }
+      }
+    } else if (isUltra()) { await useCam(null); return; }
+    if (hwZoom && !isUltra()) { const hz = Math.min(hwZoom.max, Math.max(hwZoom.min, lz)); try { await tr.applyConstraints({ advanced: [{ zoom: hz }] }); lensK = hz; } catch (e) { lensK = 1; } }
+    else lensK = isUltra() ? 0.5 : 1;
   } else lensK = 1;
   setDigital();
 }
 $('zoomBar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setZoom(+b.dataset.z); });
-async function findUltra() { try { const ds = await navigator.mediaDevices.enumerateDevices(); const u = ds.find((d) => d.kind === 'videoinput' && /ultra|초광각/i.test(d.label)); ultraId = u ? u.deviceId : null; } catch (e) { ultraId = null; } }
 async function startCam() {
   try {
     if (camStream) camStream.getTracks().forEach((t) => t.stop());
-    const vc = onUltra && ultraId ? { deviceId: { exact: ultraId }, width: { ideal: 1280 }, height: { ideal: 720 } } : { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } };
-    camStream = await navigator.mediaDevices.getUserMedia({ video: vc, audio: false });
-    { const tr = camStream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {}; hwZoom = caps.zoom && caps.zoom.max > caps.zoom.min ? caps.zoom : null; lensK = onUltra ? 0.5 : (hwZoom ? (tr.getSettings().zoom || 1) : 1); if (!ultraId) findUltra(); setDigital(); }
+    const size = { width: { ideal: 1280 }, height: { ideal: 720 } };
+    const vc = camId ? { deviceId: { exact: camId }, ...size } : { facingMode: facing, ...size };
+    try { camStream = await navigator.mediaDevices.getUserMedia({ video: vc, audio: false }); }
+    catch (e) { if (!camId) throw e; camId = null; camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, ...size }, audio: false }); }
+    const tr = camStream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
+    hwZoom = caps.zoom && caps.zoom.max > caps.zoom.min ? caps.zoom : null;
+    await listCams();
+    lensK = isUltra() ? 0.5 : (hwZoom ? (tr.getSettings().zoom || 1) : 1); setDigital();
     video.removeAttribute('src'); video.srcObject = camStream; video.muted = true; await video.play(); img = null; setSrc('cam'); say(''); if (soundOn) startMic();
+    $('lens').hidden = !(facing === 'environment' && cams.length > 1);
   } catch (e) { setSrc('cam'); $('flip').hidden = true; say('카메라를 켤 수 없어요. 카메라 권한을 허용한 뒤 아래 \'카메라\' 버튼을 눌러 주세요. 사진·영상 불러오기는 바로 쓸 수 있어요. (브라우저 설정에서 카메라 권한을 허용해 주세요.)'); }
 }
+// manual lens picker: cycles through every back camera the browser lists (for phones whose labels don't say "ultra wide")
+$('lens').onclick = async () => {
+  if (!cams.length) await listCams(); if (!cams.length) return;
+  const i = cams.findIndex((d) => d.deviceId === camId), next = cams[(i + 1) % cams.length];
+  const ultra = ULTRA_RE.test(next.label || ''); if (ultra) ultraId = next.deviceId;
+  lz = ultra ? 0.5 : 1; await useCam(next.deviceId);
+  say('렌즈: ' + (next.label || '후면 카메라 ' + ((i + 1) % cams.length + 1))); setTimeout(() => say(''), 2500);
+};
 $('srcCam').onclick = startCam;
 $('fit').onclick = () => { fitAll = !fitAll; $('fit').textContent = fitAll ? '꽉 채우기' : '전체 보기'; };
 $('play').onclick = () => { ensureAudio(); if (video.paused) video.play().catch(() => {}); else video.pause(); };
 video.addEventListener('loadedmetadata', () => { if (src === 'file') { fitAll = video.videoWidth > video.videoHeight; $('fit').textContent = fitAll ? '꽉 채우기' : '전체 보기'; } });
 video.addEventListener('play', () => $('play').textContent = '일시정지'); video.addEventListener('pause', () => $('play').textContent = '재생');
 $('srcFile').onclick = () => $('file').click();
-$('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; onUltra = false; lz = 1; startCam(); };
+$('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; camId = null; lz = 1; startCam(); };
 $('file').onchange = (e) => {
   const f = e.target.files && e.target.files[0]; if (!f) return; hint.style.opacity = 0;
   const url = URL.createObjectURL(f);
@@ -561,7 +596,7 @@ function release(e) {
   const sp = Math.hypot(f.vx, f.vy);
   if (f.hold > 0.15) addRipple(f.x, f.y, 0.6 + f.hold * 1.6);
   if (sp > 500) addRipple(f.x, f.y, Math.min(sp / 1200, 1.6), f.vx / sp, f.vy / sp, Math.min(sp / 600, 2));
-  fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null;
+  fingers.delete(e.pointerId); if (fingers.size < 2 && pinch) { pinch = null; if (src === 'cam' && ((lz < 0.95 && !isUltra()) || (lz >= 0.95 && isUltra()))) setZoom(lz); }
 }
 cvs.addEventListener('pointerup', release); cvs.addEventListener('pointercancel', release);
 
