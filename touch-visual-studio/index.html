@@ -77,7 +77,17 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 #result video{width:100%;border-radius:8px;background:#000;margin-top:8px}
 .kbd{font:500 11px ui-monospace,Menlo,monospace;border:1px solid var(--line2);border-radius:4px;padding:0 4px;color:var(--soft)}
 #file{display:none}
-@media (max-width:900px){body{overflow:auto}.app{height:auto}main{grid-template-columns:1fr}#stage{height:62vh;flex:none}aside{border-left:0;border-top:1px solid var(--line)}}
+
+.zoombar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.zoombar button{border:0;background:transparent;color:#fff;border-radius:999px;padding:6px 10px;cursor:pointer;font:600 12px "Red Hat Text",sans-serif}
+.zoombar button[aria-pressed=true]{background:rgba(255,255,255,.18);color:#ffd60a}
+.zoombar .zv{font:500 12px ui-monospace,Menlo,monospace;color:var(--soft);padding:0 8px 0 4px;min-width:44px}
+main.wide{grid-template-columns:1fr 0}
+main.wide aside{display:none}
+@media (max-width:900px){body{overflow:hidden}.app{height:100%}main{grid-template-columns:1fr;position:relative}#stage{height:auto;flex:1}
+ aside{position:absolute;right:0;top:0;bottom:0;width:min(320px,86vw);z-index:5;background:rgba(19,19,24,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-left:1px solid var(--line2);border-top:0}
+ main:not(.wide) aside{display:block}}
+
 </style>
 </head>
 <body>
@@ -91,6 +101,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
   <button class="btn" id="open">영상 열기…</button>
   <input type="file" id="file" accept="video/*">
   <a href="../touch-visual-cam/">휴대폰 버전 →</a>
+  <button class="btn" id="panelBtn" aria-pressed="true" aria-controls="side">패널 숨기기</button>
 </header>
 <main>
   <section class="left">
@@ -100,6 +111,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
       <div id="hud"></div>
       <div id="status" hidden></div>
       <div id="drop" hidden>놓으면 영상을 불러와요</div>
+      <div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5">0.5×</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2">2×</button><span class="zv" id="zoomV">1.0×</span></div>
     </div>
     <div class="transport" id="tCam">
       <label class="note" for="camRes" style="margin:0">웹캠 화질</label>
@@ -123,7 +135,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
     </div>
     <div class="takeinfo" id="takeInfo" hidden><span class="dot"></span><span id="takeText"></span><button class="linkbtn" id="takeClear">지우기</button><span class="grow"></span><button class="linkbtn" id="saveRaw" hidden>웹캠 원본 영상 저장</button></div>
   </section>
-  <aside>
+  <aside id="side">
     <h2>프리셋<span class="sp"></span><button class="btn" id="rand" style="padding:3px 10px;font-size:12px;text-transform:none;letter-spacing:0">랜덤</button></h2>
     <div class="grid" id="presets"></div>
     <h2>효과 <span class="note" style="text-transform:none;letter-spacing:0;font-weight:400;margin:0">겹쳐서 적용돼요</span></h2>
@@ -133,7 +145,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
     <div class="row"><label for="base"><span>전체 적용</span><input id="base" type="range" min="0" max="100" value="0"><span class="val" id="baseV">0</span></label></div>
     <div class="row"><span style="flex:1;color:var(--soft)">영상 속 움직임에 반응</span><button class="sw" id="motionOn" role="switch" aria-checked="true" aria-label="움직임 반응"></button></div>
     <div class="row"><span style="color:var(--soft)">소리에 반응</span><span class="bands"><i id="bB"></i><i id="bM"></i><i id="bH"></i></span><button class="sw" id="soundOn" role="switch" aria-checked="true" aria-label="소리 반응"></button></div>
-    <p class="note">화면을 마우스로 끌고, 꾹 누르고 있어 보세요. 누른 채 좌우는 색, 위아래는 세기예요. <span class="kbd">Space</span> 재생 <span class="kbd">R</span> 기록 <span class="kbd">1</span>–<span class="kbd">9</span> 프리셋</p>
+    <p class="note">화면을 마우스로 끌고, 꾹 누르고 있어 보세요. 누른 채 좌우는 색, 위아래는 세기예요. <span class="kbd">Space</span> 재생 <span class="kbd">R</span> 기록 <span class="kbd">1</span>–<span class="kbd">9</span> 프리셋 · 휠이나 <span class="kbd">−</span><span class="kbd">+</span> 로 줌</p>
     <h2>내보내기</h2>
     <div class="exp" id="exp">
       <p class="note" id="expNote" style="margin-top:0">영상 파일을 열거나 웹캠으로 녹화하면 원본 화질로 내보낼 수 있어요.</p>
@@ -176,8 +188,8 @@ const ENC = `vec2 dec(vec4 s){return (s.rg*255.0-128.0)/127.0;}`;
 // Pass 1: wet-paint field. rg = push vector, b = energy. Fingers drag it, it drifts with itself and slowly heals.
 const FIELD_FS = COMMON + ENC + `
 uniform sampler2D uPrev;uniform vec2 uRes;uniform vec2 uViewPts;uniform vec4 uF[${MAXF}];uniform vec4 uFV[${MAXF}];uniform float uDt;
-uniform sampler2D uCur;uniform sampler2D uOld;uniform vec2 uSrc;uniform float uMirror;uniform float uMotion;uniform float uFit;
-vec2 suv(vec2 q){float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 uv=clamp((q-off)/(uSrc*s),0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;return uv;}
+uniform sampler2D uCur;uniform sampler2D uOld;uniform vec2 uSrc;uniform float uMirror;uniform float uMotion;uniform float uFit;uniform float uZoom;
+vec2 suv(vec2 q){q=uViewPts*0.5+(q-uViewPts*0.5)/uZoom;float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 uv=clamp((q-off)/(uSrc*s),0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;return uv;}
 float L(sampler2D t,vec2 q){return dot(texture2D(t,suv(q)).rgb,vec3(0.299,0.587,0.114));}
 void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 q=vec2(uv.x,1.0-uv.y)*uViewPts;
  vec4 s=texture2D(uPrev,uv);vec2 d=dec(s);
@@ -204,8 +216,8 @@ uniform vec2 uView;uniform vec2 uViewPts;uniform vec2 uSrc;uniform float uMirror
 uniform vec4 uRipples[${MAXR}];uniform vec4 uRipD[${MAXR}];uniform vec4 uF[${MAXF}];
 uniform float e_liquid;uniform float e_smear;uniform float e_swirl;uniform float e_lens;uniform float e_chroma;uniform float e_echo;uniform float e_glitch;uniform float e_mosaic;uniform float e_thermal;uniform float e_kaleido;uniform float e_shatter;uniform float e_particles;uniform float e_drip;uniform float e_halftone;uniform float e_ascii;uniform float e_neon;uniform float e_chrome;uniform float e_tunnel;uniform vec4 uTC;uniform float e_vhs;uniform float e_rgbsplit;uniform float e_breathe;uniform float e_drift;uniform float e_contour;uniform float e_fractal;uniform float e_tracer;uniform float e_iris;uniform float e_prism;uniform float e_radial;
 uniform float uBase;uniform float uPunch;uniform float uMirrorMode;uniform float uHue;uniform float uSat;uniform float uCon;uniform vec4 uTint;uniform float uVig;uniform float uGrain;uniform float uScan;uniform float uPoster;uniform float uBloom;uniform float uBass;uniform float uMid;uniform float uHigh;
-uniform float uFit;
-vec4 srcAt(vec2 q){float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 raw=(q-off)/(uSrc*s);vec2 uv=clamp(raw,0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;vec4 c=texture2D(uTex,uv);if(uFit>0.5&&(raw.x<0.0||raw.x>1.0||raw.y<0.0||raw.y>1.0))c=vec4(0.0,0.0,0.0,1.0);return c;}
+uniform float uFit;uniform float uZoom;
+vec4 srcAt(vec2 q){q=uViewPts*0.5+(q-uViewPts*0.5)/uZoom;float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 raw=(q-off)/(uSrc*s);vec2 uv=clamp(raw,0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;vec4 c=texture2D(uTex,uv);if((uFit>0.5||uZoom<0.999)&&(raw.x<0.0||raw.x>1.0||raw.y<0.0||raw.y>1.0))c=vec4(0.0,0.0,0.0,1.0);return c;}
 vec4 waveField(vec2 q){
  float n=fbm(q*0.011+vec2(uTime*0.13,-uTime*0.09));float n2=fbm(q*0.023+vec2(-uTime*0.07,uTime*0.11)+31.7);
  vec2 disp=vec2(0.0);float inten=0.0;float crest=0.0;
@@ -402,7 +414,7 @@ const PRESETS = [
   { name: '터널 트립', fx: ['tunnel', 'swirl', 'echo', 'chroma'], base: 0.25, g: { hueSpeed: 0.25, sat: 1.5, bloom: 0.4 } },
 ];
 
-const S = { on: {}, grade: { ...G0 }, base: 0, amount: 0.6, motion: true, sound: true };
+const S = { on: {}, grade: { ...G0 }, base: 0, amount: 0.6, motion: true, sound: true, zoom: 1 };
 EFFECTS.forEach(([k]) => S.on[k] = false);
 const snap = () => JSON.parse(JSON.stringify(S));
 const setSnap = (s) => { const c = JSON.parse(JSON.stringify(s)); Object.assign(S, c); EFFECTS.forEach(([k]) => { if (!(k in S.on)) S.on[k] = false; }); };
@@ -473,7 +485,7 @@ function render(o) {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, srcTex[1]);
   let u = P.field.u; gl.uniform1i(u.uPrev, 0); gl.uniform1i(u.uCur, 1); gl.uniform1i(u.uOld, 2); gl.uniform2f(u.uRes, fw, fh); gl.uniform2f(u.uViewPts, pw, ph);
-  gl.uniform1f(u.uFit, 0); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uMotion, motionOn ? (0.5 + S.amount) : 0);
+  gl.uniform1f(u.uFit, 0); gl.uniform1f(u.uZoom, S.zoom || 1); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uMotion, motionOn ? (0.5 + S.amount) : 0);
   gl.uniform4fv(u.uF, uF); gl.uniform4fv(u.uFV, uFV); gl.uniform1f(u.uDt, dt);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); field.reverse();
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]);
@@ -482,7 +494,7 @@ function render(o) {
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, frames[0].tex);
   const g = S.grade, B = sim.band, tm = time % 1000;
   u = P.main.u; gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uField, 1); gl.uniform1i(u.uPrevFrame, 2);
-  gl.uniform2f(u.uView, w, h); gl.uniform2f(u.uViewPts, pw, ph); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uFit, 0);
+  gl.uniform2f(u.uView, w, h); gl.uniform2f(u.uViewPts, pw, ph); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uFit, 0); gl.uniform1f(u.uZoom, S.zoom || 1);
   gl.uniform1f(u.uTime, tm); gl.uniform1f(u.uUnit, w / pw); gl.uniform1f(u.uGain, 1 + sim.level * BOOST); gl.uniform1f(u.uAmt, Math.min(1.3, S.amount * sim.xyAmt)); gl.uniform1f(u.uLevel, sim.level); gl.uniform1f(u.uNF, nf);
   gl.uniform4fv(u.uRipples, uRip); gl.uniform4fv(u.uRipD, uRipD); gl.uniform4fv(u.uF, uF);
   EFFECTS.forEach(([k]) => gl.uniform1f(u['e_' + k], S.on[k] ? 1 : 0));
@@ -697,6 +709,7 @@ function syncUI() {
   $('dist').value = Math.round(S.amount * 100); $('distV').textContent = $('dist').value;
   $('base').value = Math.round(S.base * 100); $('baseV').textContent = $('base').value;
   $('motionOn').setAttribute('aria-checked', String(S.motion)); $('soundOn').setAttribute('aria-checked', String(S.sound));
+  if ($('zoomV')) showZoom();
 }
 const changed = () => { syncUI(); logEv({ k: 's', s: snap() }); };
 function applyPreset(i) { const pr = PRESETS[i]; if (!pr) return; presetIdx = i; EFFECTS.forEach(([k]) => S.on[k] = pr.fx.includes(k)); S.grade = { ...G0, ...pr.g }; S.base = pr.base; changed(); }
@@ -721,7 +734,23 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Space' && mode === 'clip') { e.preventDefault(); $('play').click(); }
   else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); (mode === 'clip' ? $('take') : $('camRec')).click(); }
   else if (/^[1-9]$/.test(e.key)) applyPreset(+e.key - 1);
+  else if (e.key === '-' || e.key === '_') setZoom((S.zoom || 1) / 1.15);
+  else if (e.key === '=' || e.key === '+') setZoom((S.zoom || 1) * 1.15);
+  else if (e.key === '0') setZoom(1);
+  else if (e.key === 'Tab' && false) {}
 });
+
+// ---- zoom: 0.5× shows the whole picture smaller, above 1× crops in. Stored in the settings, so a take replays it.
+function showZoom() { const z = S.zoom || 1; $('zoomV').textContent = z.toFixed(1) + '×'; $('zoomBar').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.z - z) < 0.05))); }
+let zoomLog = 0;
+function setZoom(z, quiet) { S.zoom = Math.min(4, Math.max(0.5, z)); showZoom(); if (!quiet) changed(); else { cancelAnimationFrame(zoomLog); zoomLog = requestAnimationFrame(() => changed()); } }
+$('zoomBar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setZoom(+b.dataset.z); });
+cvs.addEventListener('wheel', (e) => { if (exporting) return; e.preventDefault(); setZoom((S.zoom || 1) * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), true); }, { passive: false });
+const mainEl = document.querySelector('main');
+const narrow = () => window.matchMedia('(max-width:900px)').matches;
+function setPanel(open) { mainEl.classList.toggle('wide', !open); $('panelBtn').setAttribute('aria-pressed', String(open)); $('panelBtn').textContent = open ? '패널 숨기기' : '패널 보기'; }
+$('panelBtn').onclick = () => setPanel(mainEl.classList.contains('wide'));
+if (narrow()) setPanel(false);
 
 // ---- export: decode every frame at full size, replay the take, encode video + the original sound
 let exporting = false, cancelExport = false, resultBlob = null, resultName = '';

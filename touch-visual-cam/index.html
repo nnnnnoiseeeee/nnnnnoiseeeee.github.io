@@ -72,6 +72,36 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 #panel .row{margin-top:4px}
 .fx .chip.new{border-color:rgba(143,211,255,.7)}
 .fx #allOff{background:transparent}
+/* v8 layout: keep the picture clear. Presets are one thin strip, tools sit on a right-edge rail, the effect editor is a see-through side panel. */
+h1{display:none}
+.top{padding-bottom:18px;gap:6px}
+.top .chip{min-height:34px;padding:6px 12px;font-size:13px}
+.bar{padding:6px 0 calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(transparent,rgba(0,0,0,.6));border-top:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.bar .fx.pre{margin:0;padding:0 max(12px,env(safe-area-inset-left,0px)) 2px}
+.pre .chip{min-height:34px;padding:6px 13px;font-size:13px;background:rgba(10,10,14,.45)}
+.rail{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:3}
+.rb{width:50px;min-height:50px;border-radius:16px;border:1px solid var(--line);background:rgba(10,10,14,.42);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 0;cursor:pointer;font:500 10.5px "Red Hat Text",system-ui,sans-serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.rb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rb[aria-pressed=true]{background:#fff;color:#000}
+.rb[aria-checked=false]{color:rgba(255,255,255,.45)}
+.rb[aria-checked=false] .w,.rb[aria-checked=false] .bands{opacity:0}
+.rb:focus-visible,.zoombar button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.rb .bands{height:12px;gap:2px}
+.rb .bands i{width:4px}
+.zoombar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 62px);display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:3}
+.zoombar button{min-width:36px;height:36px;padding:0 6px;border-radius:999px;border:0;background:transparent;color:#fff;font:600 12px "Red Hat Text",system-ui,sans-serif;cursor:pointer;font-variant-numeric:tabular-nums}
+.zoombar button[aria-pressed=true]{background:rgba(255,255,255,.2);color:#ffd60a}
+#panel{position:absolute;right:0;top:calc(env(safe-area-inset-top,0px) + 96px);bottom:calc(env(safe-area-inset-bottom,0px) + 60px);width:min(260px,70vw);z-index:4;overflow-y:auto;padding:12px;border-radius:18px 0 0 18px;border:1px solid var(--line);border-right:0;background:rgba(10,10,14,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);display:flex;flex-direction:column;gap:10px}
+#panel[hidden]{display:none}
+#panel .ph{display:flex;align-items:center;justify-content:space-between}
+#panel .ph .chip{min-height:30px;padding:4px 10px;font-size:12px}
+#panel #tip{margin:0}
+#panel .fx{flex-wrap:wrap;overflow:visible;margin:0;padding:0;gap:6px}
+#panel .fx .chip{min-height:30px;padding:5px 10px;font-size:12px}
+#panel .sl{flex:none}
+#panel .tg{justify-content:space-between;font-size:13px}
+#hint{top:44%}
+#sheet{z-index:6}
 </style>
 </head>
 <body>
@@ -91,27 +121,24 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 </div>
 <div id="status" hidden></div>
 <div id="sheet" hidden><p id="sheetMsg">녹화가 끝났어요</p><video id="review" playsinline controls loop></video><div class="row"><button class="chip save" id="save">저장하기</button><button class="chip" id="discard">닫기</button></div></div>
-<div id="hint">빠르게 긁고, 꾹 누르고, 두 손가락으로 벌려 보세요<br><small>누른 채 좌우로 움직이면 색, 위아래는 세기가 바뀌어요</small></div>
+<div id="hint">빠르게 긁고, 꾹 누르고, 두 손가락으로 벌려 보세요<br><small>누른 채 좌우는 색, 위아래는 세기 · 두 손가락으로 줌</small></div>
+<div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5" aria-pressed="false">.5</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2" aria-pressed="false">2</button></div>
+<div class="rail" id="rail">
+  <button class="rb" id="edit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>효과</span></button>
+  <button class="rb" id="rand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.8-1.5 3.9-3.4M13.1 9.4C14.2 8 15.4 7 17 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg><span>랜덤</span></button>
+  <button class="rb" id="soundOn" role="switch" aria-checked="true" aria-label="소리 반응"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span class="bands"><i id="bB"></i><i id="bM"></i><i id="bH"></i></span></button>
+  <button class="rb" id="clap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg><span>박수</span></button>
+</div>
+<div id="panel" hidden>
+  <div class="ph"><b>효과 편집</b><button class="chip" id="panelClose">닫기</button></div>
+  <p id="tip">켜진 효과가 겹쳐서 적용돼요. 파란 테두리는 손댄 곳에 주로 나타나요.</p>
+  <div class="fx" id="fx"></div>
+  <label class="sl" for="dist"><span>강도</span><input id="dist" type="range" min="0" max="100" value="60"><span class="val" id="distV">60</span></label>
+  <label class="sl" for="base"><span>전체</span><input id="base" type="range" min="0" max="100" value="0"><span class="val" id="baseV">0</span></label>
+  <div class="tg"><span>영상 움직임 반응</span><button class="sw" id="motionOn" role="switch" aria-checked="true" aria-label="움직임 반응"></button></div>
+</div>
 <div class="bar">
   <div class="fx pre" id="presets"></div>
-  <div class="row">
-    <button class="chip" id="rand">랜덤</button>
-    <button class="chip" id="edit" aria-pressed="false">효과 편집</button>
-    <div class="tg snd"><span>소리</span><button class="sw" id="soundOn" role="switch" aria-checked="true" aria-label="소리 반응"></button><span class="bands"><i id="bB"></i><i id="bM"></i><i id="bH"></i></span><button class="chip" id="clap">박수</button></div>
-  </div>
-  <div id="panel" hidden>
-    <p id="tip">켜진 효과가 겹쳐서 적용돼요. 파란 테두리는 손댄 곳에 주로 나타나는 효과예요.</p>
-    <div class="fx" id="fx"></div>
-    <div class="row">
-      <label class="sl" for="dist"><span>강도</span><input id="dist" type="range" min="0" max="100" value="60"><span class="val" id="distV">60</span></label>
-    </div>
-    <div class="row">
-      <div class="tg"><span>영상 속 움직임에 반응</span><button class="sw" id="motionOn" role="switch" aria-checked="true" aria-label="움직임 반응"></button></div>
-    </div>
-    <div class="row">
-      <label class="sl" for="base"><span>전체</span><input id="base" type="range" min="0" max="100" value="0"><span class="val" id="baseV">0</span></label>
-    </div>
-  </div>
 </div>
 </div>
 <p class="note">휴대폰에서 이 링크를 열면 전체 화면으로 보여요.</p>
@@ -143,8 +170,8 @@ const ENC = `vec2 dec(vec4 s){return (s.rg*255.0-128.0)/127.0;}`;
 // Pass 1: wet-paint field. rg = push vector, b = energy. Fingers drag it, it drifts with itself and slowly heals.
 const FIELD_FS = COMMON + ENC + `
 uniform sampler2D uPrev;uniform vec2 uRes;uniform vec2 uViewPts;uniform vec4 uF[${MAXF}];uniform vec4 uFV[${MAXF}];uniform float uDt;
-uniform sampler2D uCur;uniform sampler2D uOld;uniform vec2 uSrc;uniform float uMirror;uniform float uMotion;uniform float uFit;
-vec2 suv(vec2 q){float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 uv=clamp((q-off)/(uSrc*s),0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;return uv;}
+uniform sampler2D uCur;uniform sampler2D uOld;uniform vec2 uSrc;uniform float uMirror;uniform float uMotion;uniform float uFit;uniform float uZoom;
+vec2 suv(vec2 q){q=uViewPts*0.5+(q-uViewPts*0.5)/uZoom;float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 uv=clamp((q-off)/(uSrc*s),0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;return uv;}
 float L(sampler2D t,vec2 q){return dot(texture2D(t,suv(q)).rgb,vec3(0.299,0.587,0.114));}
 void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 q=vec2(uv.x,1.0-uv.y)*uViewPts;
  vec4 s=texture2D(uPrev,uv);vec2 d=dec(s);
@@ -171,8 +198,8 @@ uniform vec2 uView;uniform vec2 uViewPts;uniform vec2 uSrc;uniform float uMirror
 uniform vec4 uRipples[${MAXR}];uniform vec4 uRipD[${MAXR}];uniform vec4 uF[${MAXF}];
 uniform float e_liquid;uniform float e_smear;uniform float e_swirl;uniform float e_lens;uniform float e_chroma;uniform float e_echo;uniform float e_glitch;uniform float e_mosaic;uniform float e_thermal;uniform float e_kaleido;uniform float e_shatter;uniform float e_particles;uniform float e_drip;uniform float e_halftone;uniform float e_ascii;uniform float e_neon;uniform float e_chrome;uniform float e_tunnel;uniform vec4 uTC;uniform float e_vhs;uniform float e_rgbsplit;uniform float e_breathe;uniform float e_drift;uniform float e_contour;uniform float e_fractal;uniform float e_tracer;uniform float e_iris;uniform float e_prism;uniform float e_radial;
 uniform float uBase;uniform float uPunch;uniform float uMirrorMode;uniform float uHue;uniform float uSat;uniform float uCon;uniform vec4 uTint;uniform float uVig;uniform float uGrain;uniform float uScan;uniform float uPoster;uniform float uBloom;uniform float uBass;uniform float uMid;uniform float uHigh;
-uniform float uFit;
-vec4 srcAt(vec2 q){float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 raw=(q-off)/(uSrc*s);vec2 uv=clamp(raw,0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;vec4 c=texture2D(uTex,uv);if(uFit>0.5&&(raw.x<0.0||raw.x>1.0||raw.y<0.0||raw.y>1.0))c=vec4(0.0,0.0,0.0,1.0);return c;}
+uniform float uFit;uniform float uZoom;
+vec4 srcAt(vec2 q){q=uViewPts*0.5+(q-uViewPts*0.5)/uZoom;float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 raw=(q-off)/(uSrc*s);vec2 uv=clamp(raw,0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;vec4 c=texture2D(uTex,uv);if((uFit>0.5||uZoom<0.999)&&(raw.x<0.0||raw.x>1.0||raw.y<0.0||raw.y>1.0))c=vec4(0.0,0.0,0.0,1.0);return c;}
 vec4 waveField(vec2 q){
  float n=fbm(q*0.011+vec2(uTime*0.13,-uTime*0.09));float n2=fbm(q*0.023+vec2(-uTime*0.07,uTime*0.11)+31.7);
  vec2 disp=vec2(0.0);float inten=0.0;float crest=0.0;
@@ -344,10 +371,32 @@ const blank = document.createElement('canvas'); blank.width = blank.height = 4;
 const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.loop = true;
 let img = null, src = 'cam', facing = 'user', camStream = null;
 function setSrc(s) { src = s; if (micGain) micGain.gain.value = s === 'file' && !img ? 0 : 1; $('play').hidden = !(s === 'file' && !img); $('fit').hidden = s !== 'file'; ['Cam', 'File'].forEach((k) => $('src' + k).setAttribute('aria-pressed', String(s === k.toLowerCase()))); $('flip').hidden = s !== 'cam'; }
+// ---- zoom: logical zoom (what the pills show) = lens factor × digital zoom. Uses the phone's ultra-wide lens or hardware zoom when the browser exposes them.
+let lz = 1, zoom = 1, lensK = 1, hwZoom = null, ultraId = null, onUltra = false, pinch = null;
+const clampZ = (z) => Math.min(4, Math.max(0.5, z));
+function showZoom() {
+  const bs = $('zoomBar').querySelectorAll('button'); const near = [0.5, 1, 2].reduce((a, b) => (Math.abs(b - lz) < Math.abs(a - lz) ? b : a));
+  bs.forEach((b) => { const z = +b.dataset.z, act = z === near; b.setAttribute('aria-pressed', String(act)); b.textContent = act ? (Math.round(lz * 10) / 10) + '×' : (z === 0.5 ? '.5' : String(z)); });
+}
+function setDigital() { zoom = clampZ(lz / lensK); showZoom(); }
+async function setZoom(z) {
+  lz = clampZ(z); const tr = camStream && camStream.getVideoTracks()[0];
+  if (src === 'cam' && tr) {
+    if (lz < 0.95 && !hwZoom && ultraId && facing === 'environment' && !onUltra) { onUltra = true; await startCam(); return; }
+    if (lz >= 0.95 && onUltra) { onUltra = false; await startCam(); return; }
+    if (hwZoom && !onUltra) { const hz = Math.min(hwZoom.max, Math.max(hwZoom.min, lz)); try { await tr.applyConstraints({ advanced: [{ zoom: hz }] }); lensK = hz; } catch (e) { lensK = 1; } }
+    else lensK = onUltra ? 0.5 : 1;
+  } else lensK = 1;
+  setDigital();
+}
+$('zoomBar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setZoom(+b.dataset.z); });
+async function findUltra() { try { const ds = await navigator.mediaDevices.enumerateDevices(); const u = ds.find((d) => d.kind === 'videoinput' && /ultra|초광각/i.test(d.label)); ultraId = u ? u.deviceId : null; } catch (e) { ultraId = null; } }
 async function startCam() {
   try {
     if (camStream) camStream.getTracks().forEach((t) => t.stop());
-    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    const vc = onUltra && ultraId ? { deviceId: { exact: ultraId }, width: { ideal: 1280 }, height: { ideal: 720 } } : { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } };
+    camStream = await navigator.mediaDevices.getUserMedia({ video: vc, audio: false });
+    { const tr = camStream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {}; hwZoom = caps.zoom && caps.zoom.max > caps.zoom.min ? caps.zoom : null; lensK = onUltra ? 0.5 : (hwZoom ? (tr.getSettings().zoom || 1) : 1); if (!ultraId) findUltra(); setDigital(); }
     video.removeAttribute('src'); video.srcObject = camStream; video.muted = true; await video.play(); img = null; setSrc('cam'); say(''); if (soundOn) startMic();
   } catch (e) { setSrc('cam'); $('flip').hidden = true; say('카메라를 켤 수 없어요. 카메라 권한을 허용한 뒤 아래 \'카메라\' 버튼을 눌러 주세요. 사진·영상 불러오기는 바로 쓸 수 있어요. (브라우저 설정에서 카메라 권한을 허용해 주세요.)'); }
 }
@@ -357,13 +406,13 @@ $('play').onclick = () => { ensureAudio(); if (video.paused) video.play().catch(
 video.addEventListener('loadedmetadata', () => { if (src === 'file') { fitAll = video.videoWidth > video.videoHeight; $('fit').textContent = fitAll ? '꽉 채우기' : '전체 보기'; } });
 video.addEventListener('play', () => $('play').textContent = '일시정지'); video.addEventListener('pause', () => $('play').textContent = '재생');
 $('srcFile').onclick = () => $('file').click();
-$('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCam(); };
+$('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; onUltra = false; lz = 1; startCam(); };
 $('file').onchange = (e) => {
   const f = e.target.files && e.target.files[0]; if (!f) return; hint.style.opacity = 0;
   const url = URL.createObjectURL(f);
   if (f.type.startsWith('video')) { if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null; video.srcObject = null; video.src = url; video.loop = true; video.muted = false; img = null; setSrc('file'); routeVideoAudio(); video.play().catch(() => {}); }
   else { const im = new Image(); im.onload = () => { img = im; setSrc('file'); fitAll = im.naturalWidth > im.naturalHeight; $('fit').textContent = fitAll ? '꽉 채우기' : '전체 보기'; }; im.src = url; }
-  say('');
+  lensK = 1; setDigital(); say('');
 };
 
 // ---- microphone: loudness + bass / mid / high bands (falls back to the clap button)
@@ -445,7 +494,8 @@ function randomize() {
 }
 $('presets').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) applyPreset(+b.dataset.i); });
 $('rand').onclick = randomize;
-$('edit').onclick = () => { const open = $('panel').hidden; $('panel').hidden = !open; $('edit').setAttribute('aria-pressed', String(open)); };
+$('edit').onclick = () => { const open = $('panel').hidden; $('panel').hidden = !open; $('edit').setAttribute('aria-pressed', String(open)); $('rail').hidden = open; };
+$('panelClose').onclick = () => $('edit').click();
 $('fx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; markPreset(-1); if (b.id === 'allOff') { EFFECTS.forEach(([k]) => on[k] = false); syncFx(); return; } const k = b.dataset.k; on[k] = !on[k]; b.setAttribute('aria-pressed', String(on[k])); });
 $('soundOn').onclick = () => { soundOn = !soundOn; $('soundOn').setAttribute('aria-checked', String(soundOn)); if (soundOn && !micOn && !(src === 'file' && !img)) startMic(); };
 $('dist').oninput = (e) => { amount = e.target.value / 100; setSlider('dist', amount); };
@@ -500,6 +550,7 @@ cvs.addEventListener('pointerdown', (e) => {
 cvs.addEventListener('pointermove', (e) => {
   const f = fingers.get(e.pointerId); if (!f) return;
   const p = pos(e), now = performance.now(), dt = Math.max((now - f.t) / 1000, 0.004);
+  if (fingers.size === 2) { const [a, b] = [...fingers.values()], o = a === f ? b : a, d = Math.hypot(p.x - o.x, p.y - o.y); if (!pinch) pinch = { d0: Math.max(d, 20), z0: lz }; lz = clampZ(pinch.z0 * d / pinch.d0); setDigital(); }
   f.vx += ((p.x - f.x) / dt - f.vx) * 0.5; f.vy += ((p.y - f.y) / dt - f.vy) * 0.5;
   f.x = p.x; f.y = p.y; f.t = now; f.moveT = now;
   const sp = Math.hypot(f.vx, f.vy), moved = Math.hypot(p.x - f.ex, p.y - f.ey);
@@ -510,7 +561,7 @@ function release(e) {
   const sp = Math.hypot(f.vx, f.vy);
   if (f.hold > 0.15) addRipple(f.x, f.y, 0.6 + f.hold * 1.6);
   if (sp > 500) addRipple(f.x, f.y, Math.min(sp / 1200, 1.6), f.vx / sp, f.vy / sp, Math.min(sp / 600, 2));
-  fingers.delete(e.pointerId);
+  fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null;
 }
 cvs.addEventListener('pointerup', release); cvs.addEventListener('pointercancel', release);
 
@@ -578,7 +629,7 @@ function frame(now) {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, srcTex[1]);
   let u = P.field.u; gl.uniform1i(u.uPrev, 0); gl.uniform1i(u.uCur, 1); gl.uniform1i(u.uOld, 2); gl.uniform2f(u.uRes, fw, fh); gl.uniform2f(u.uViewPts, cw, ch);
-  gl.uniform1f(u.uFit, fitAll && src === 'file' ? 1 : 0); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uMotion, motionOn ? (0.5 + amount) : 0);
+  gl.uniform1f(u.uFit, fitAll && src === 'file' ? 1 : 0); gl.uniform1f(u.uZoom, zoom); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uMotion, motionOn ? (0.5 + amount) : 0);
   gl.uniform4fv(u.uF, uF); gl.uniform4fv(u.uFV, uFV); gl.uniform1f(u.uDt, dt);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); field.reverse();
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]);
@@ -588,7 +639,7 @@ function frame(now) {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, field[0].tex);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, frames[0].tex);
   u = P.main.u; gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uField, 1); gl.uniform1i(u.uPrevFrame, 2);
-  gl.uniform2f(u.uView, w, h); gl.uniform2f(u.uViewPts, cw, ch); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uFit, fitAll && src === 'file' ? 1 : 0);
+  gl.uniform2f(u.uView, w, h); gl.uniform2f(u.uViewPts, cw, ch); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uFit, fitAll && src === 'file' ? 1 : 0); gl.uniform1f(u.uZoom, zoom);
   gl.uniform1f(u.uTime, time); gl.uniform1f(u.uUnit, w / cw); gl.uniform1f(u.uGain, 1 + level * BOOST); gl.uniform1f(u.uAmt, Math.min(1.3, amount * xyAmt)); gl.uniform1f(u.uLevel, level); gl.uniform1f(u.uNF, nf);
   gl.uniform4fv(u.uRipples, uRip); gl.uniform4fv(u.uRipD, uRipD); gl.uniform4fv(u.uF, uF);
   EFFECTS.forEach(([k]) => gl.uniform1f(u['e_' + k], on[k] ? 1 : 0));
