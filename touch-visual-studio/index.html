@@ -371,9 +371,10 @@ uniform vec4 uRipples[${MAXR}];uniform vec4 uRipD[${MAXR}];uniform vec4 uF[${MAX
 uniform float e_liquid;uniform float e_smear;uniform float e_swirl;uniform float e_lens;uniform float e_chroma;uniform float e_echo;uniform float e_glitch;uniform float e_mosaic;uniform float e_thermal;uniform float e_kaleido;uniform float e_shatter;uniform float e_particles;uniform float e_drip;uniform float e_halftone;uniform float e_ascii;uniform float e_neon;uniform float e_chrome;uniform float e_tunnel;uniform vec4 uTC;uniform float e_vhs;uniform float e_rgbsplit;uniform float e_breathe;uniform float e_drift;uniform float e_contour;uniform float e_fractal;uniform float e_tracer;uniform float e_iris;uniform float e_prism;uniform float e_radial;
 uniform float uBase;uniform float uPunch;uniform float uMirrorMode;uniform float uHue;uniform float uSat;uniform float uCon;uniform vec4 uTint;uniform float uVig;uniform float uGrain;uniform float uScan;uniform float uPoster;uniform float uBloom;uniform float uBass;uniform float uMid;uniform float uHigh;
 uniform float uFit;uniform float uZoom;uniform float uColorMode;uniform float uShut;uniform float uIso;uniform float uExpo;uniform float uDof;uniform vec2 uFocus;uniform vec4 uAdj1;uniform vec4 uAdj2;uniform vec3 uWB;
-uniform float uLensFx;uniform float uLensAmt;
+uniform float uLensFx;uniform float uLensAmt;uniform float uLensR;
+vec3 peep(vec3 col,vec2 q,vec2 vp,float R){vec2 d=q-vp*0.5;float r=length(d)/R;float inside=1.0-smoothstep(1.0-1.6/R,1.0,r);vec3 o=col*(1.0-0.5*smoothstep(0.55,1.0,r));float side=0.55+0.45*abs(d.x)/max(length(d),1e-3);float rim=smoothstep(0.86,0.985,r)*side;o=mix(o,vec3(0.86,0.9,0.98),rim*0.55);return o*inside;}
 vec3 lensQ(vec2 q){vec2 c=uViewPts*0.5;if(uLensFx<0.5)return vec3(q,1.0);
- if(uLensFx<1.5){float hd=length(c);float Rc=mix(hd,min(c.x,c.y)*1.03,smoothstep(0.3,0.85,uLensAmt));vec2 d=q-c;float rl=length(d);float rr=rl/Rc;float fov=mix(0.45,1.38,uLensAmt);float rs=tan(min(rr,1.0)*fov)/tan(fov)*hd;vec2 o=rl>1e-4?d/rl*rs:vec2(0.0);return vec3(c+o,1.0-smoothstep(1.0-2.5/Rc,1.0,rr));}
+ if(uLensFx<1.5){float hd=length(c);vec2 d=q-c;float rl=length(d);float rr=rl/uLensR;float fov=mix(0.9,1.45,uLensAmt);float rs=tan(min(rr,1.0)*fov)/tan(fov)*hd;vec2 o=rl>1e-4?d/rl*rs:vec2(0.0);return vec3(c+o,1.0);}
  if(uLensFx<2.5){float z=mix(1.25,2.8,uLensAmt);return vec3(c+(q-c)/z,1.0);}
  bool port=uViewPts.y>=uViewPts.x;float L=port?uViewPts.y:uViewPts.x;float t=(port?q.y:q.x)/L;vec2 hc=port?vec2(c.x,L*(t<0.5?0.25:0.75)):vec2(L*(t<0.5?0.25:0.75),c.y);float z=t<0.5?1.0:mix(1.8,3.6,uLensAmt);
  return vec3(c+(q-hc)/z,smoothstep(1.2,2.4,abs(t-0.5)*L));}
@@ -519,6 +520,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
  if(uIso>0.0){float n=hash21(p+fract(uTime*13.7)*77.0)-0.5;vec3 cn=vec3(hash21(p*1.31+fract(uTime*5.1)*31.0),hash21(p*0.77+19.0+fract(uTime*3.3)*17.0),hash21(p*1.7+7.0+fract(uTime*2.9)*23.0))-0.5;
   c.rgb+=(vec3(n)+cn*0.6)*uIso*(1.25-lum(c.rgb));}
  if(uShut>0.0){vec4 pv=texture2D(uPrevFrame,gl_FragCoord.xy/uView);c.rgb=mix(clamp(c.rgb,0.0,1.0),pv.rgb,uShut);}
+ if(uLensFx>0.5&&uLensFx<1.5)c.rgb=peep(clamp(c.rgb,0.0,1.0),vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit,uViewPts,uLensR);
  gl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}`;
 
 const COPY_FS = 'precision mediump float;uniform sampler2D uT;uniform vec2 uView;void main(){gl_FragColor=texture2D(uT,gl_FragCoord.xy/uView);}';
@@ -578,9 +580,14 @@ float fb(vec2 p){float s=0.0,a=0.5;for(int i=0;i<4;i++){s+=a*vn(p);p*=2.03;a*=0.
 vec3 hrot(vec3 c,float a){vec3 k=vec3(0.57735);float cs=cos(a);return c*cs+cross(k,c)*sin(a)+k*dot(k,c)*(1.0-cs);}
 float lm(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
 vec4 S(vec2 uv){return texture2D(uIn,uv);}
+uniform vec2 uPeep;
+vec3 peep(vec3 col,vec2 q,vec2 vp,float R){vec2 d=q-vp*0.5;float r=length(d)/R;float inside=1.0-smoothstep(1.0-1.6/R,1.0,r);vec3 o=col*(1.0-0.5*smoothstep(0.55,1.0,r));float side=0.55+0.45*abs(d.x)/max(length(d),1e-3);float rim=smoothstep(0.86,0.985,r)*side;o=mix(o,vec3(0.86,0.9,0.98),rim*0.55);return o*inside;}
 void main(){vec2 uv=gl_FragCoord.xy/uView;vec2 asp=vec2(uView.x/uView.y,1.0);vec2 ctr=uT.w>0.5?uT.xy:vec2(0.5);vec4 c;
 `;
-const CH_TAIL = '\ngl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}';
+const CH_TAIL = '\nif(uPeep.x>0.5)c.rgb=peep(clamp(c.rgb,0.0,1.0),uv*uPts,uPts,uPeep.y);\ngl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}';
+// fisheye (peephole) state for the chain passes: [on, circle radius in points]. Set every frame by the renderer.
+let PEEP = [0, 0];
+const peepR = (pw, ph) => Math.min(pw, ph) * 0.42;
 // [id, name, group, [[param, default]...], glsl]   groups: shape / color / time
 const BLOCKS = Object.fromEntries([
   ['wave', '물결', 'shape', [['세기', 0.4], ['촘촘함', 0.4], ['속도', 0.4]], 'vec2 d=vec2(sin(uv.y*(4.0+uP.y*60.0)+uTime*uP.z*8.0),cos(uv.x*(4.0+uP.y*60.0)+uTime*uP.z*7.0))*uP.x*0.04;c=S(uv+d);'],
@@ -645,7 +652,7 @@ function runChain(ch, inTex, w, h, pts, time, M, tmp) {
     gl.useProgram(P.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb); gl.viewport(0, 0, w, h);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, hist);
     gl.uniform1i(P.u.uIn, 0); gl.uniform1i(P.u.uPrev, 1); gl.uniform2f(P.u.uView, w, h); gl.uniform2f(P.u.uPts, pts[0], pts[1]); gl.uniform1f(P.u.uTime, time);
-    gl.uniform4f(P.u.uP, v[0], v[1], v[2], v[3]); gl.uniform4f(P.u.uT, M.tx, M.ty, M.touch, M.down);
+    gl.uniform4f(P.u.uP, v[0], v[1], v[2], v[3]); gl.uniform2f(P.u.uPeep, PEEP[0], PEEP[1]); gl.uniform4f(P.u.uT, M.tx, M.ty, M.touch, M.down);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); src = dst.tex;
   });
   return out;
@@ -900,12 +907,12 @@ function render(o) {
   gl.uniform4fv(u.uRipples, uRip); gl.uniform4fv(u.uRipD, uRipD); gl.uniform4fv(u.uF, uF);
   const cm = S.colorMode || 0, plain = cm === 2, D = dslrUniforms(S.cam, dt);
   EFFECTS.forEach(([k]) => gl.uniform1f(u['e_' + k], S.on[k] && !plain ? 1 : 0));
-  gl.uniform1f(u.uColorMode, cm); gl.uniform1f(u.uShut, D.shut); gl.uniform1f(u.uIso, D.iso); gl.uniform1f(u.uExpo, D.expo); const LS = S.lens || { fx: 0, amt: 0.7 }; gl.uniform1f(u.uLensFx, LS.fx); gl.uniform1f(u.uLensAmt, LS.amt); gl.uniform1f(u.uDof, LS.fx === 2 ? Math.max(D.dof, 4 + LS.amt * 14) : D.dof);
+  gl.uniform1f(u.uColorMode, cm); gl.uniform1f(u.uShut, D.shut); gl.uniform1f(u.uIso, D.iso); gl.uniform1f(u.uExpo, D.expo); const LS = S.lens || { fx: 0, amt: 0.7 }; gl.uniform1f(u.uLensFx, LS.fx); gl.uniform1f(u.uLensAmt, LS.amt); gl.uniform1f(u.uLensR, peepR(pw, ph)); PEEP = [LS.fx === 1 ? 1 : 0, peepR(pw, ph)]; gl.uniform1f(u.uDof, LS.fx === 2 ? Math.max(D.dof, 4 + LS.amt * 14) : D.dof);
   { const A = adjUniforms(S.adj); gl.uniform4fv(u.uAdj1, A.a1); gl.uniform4fv(u.uAdj2, A.a2); gl.uniform3fv(u.uWB, A.wb); }
   gl.uniform2f(u.uFocus, sim.focus ? sim.focus[0] : pw / 2, sim.focus ? sim.focus[1] : ph / 2); if (plain) gl.uniform1f(u.uNF, 0);
   gl.uniform1f(u.uBase, plain ? 0 : S.base); gl.uniform1f(u.uPunch, plain ? 0 : B.b.s * 0.07); gl.uniform1f(u.uMirrorMode, plain ? 0 : g.mirror);
   gl.uniform1f(u.uHue, g.hue + g.hueSpeed * tm * 6.283 + sim.xyHue + B.m.s * 0.9); gl.uniform1f(u.uSat, g.sat * (1 + B.h.s * 0.3)); gl.uniform1f(u.uCon, g.con);
-  gl.uniform4f(u.uTint, g.tint[0], g.tint[1], g.tint[2], g.tint[3]); gl.uniform1f(u.uVig, Math.max(plain ? 0 : g.vig, LS.fx === 2 ? 0.2 + LS.amt * 0.3 : LS.fx === 1 ? 0.15 : 0)); gl.uniform1f(u.uGrain, plain ? 0 : g.grain);
+  gl.uniform4f(u.uTint, g.tint[0], g.tint[1], g.tint[2], g.tint[3]); gl.uniform1f(u.uVig, Math.max(plain ? 0 : g.vig, LS.fx === 2 ? 0.2 + LS.amt * 0.3 : 0)); gl.uniform1f(u.uGrain, plain ? 0 : g.grain);
   gl.uniform1f(u.uScan, plain ? 0 : g.scan); gl.uniform1f(u.uPoster, g.poster); gl.uniform1f(u.uBloom, g.bloom);
   gl.uniform1f(u.uBass, B.b.s); gl.uniform1f(u.uMid, B.m.s); gl.uniform1f(u.uHigh, B.h.s);
   gl.uniform4f(u.uTC, sim.tcx, sim.tcy, 0, sim.tunnelW);
