@@ -76,6 +76,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 h1{display:none}
 .top{padding-bottom:18px;gap:6px}
 .top .chip{min-height:34px;padding:6px 12px;font-size:13px}
+.chip.ic{display:inline-flex;align-items:center;justify-content:center;padding:0;width:38px;min-width:38px}.chip.ic svg{width:22px;height:22px}.top .chip.ic{width:34px;min-width:34px}.chip.ic[hidden]{display:none}
 .bar{position:absolute;padding:6px 0 calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(transparent,rgba(0,0,0,.6));border-top:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 .bar .fx.pre{margin:0;padding:0 max(12px,env(safe-area-inset-left,0px)) 2px}
 .pre .chip{min-height:34px;padding:6px 13px;font-size:13px;background:rgba(10,10,14,.45)}
@@ -167,7 +168,7 @@ h1{display:none}
   <h1>Touch Visual Cam</h1>
   <button class="chip" id="srcCam" aria-pressed="true">카메라</button>
   <button class="chip" id="srcFile" aria-pressed="false">사진·영상</button>
-  <button class="chip" id="flip" hidden>전환</button>
+  <button class="chip ic" id="flip" hidden aria-label="카메라 전환" title="카메라 전환"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h3.2l1.6-2.2h6.4l1.6 2.2H20a1.3 1.3 0 0 1 1.3 1.3v9.4a1.3 1.3 0 0 1-1.3 1.3H4a1.3 1.3 0 0 1-1.3-1.3V8.8A1.3 1.3 0 0 1 4 7.5z"/><path d="M8.7 12.6a3.4 3.4 0 0 1 5.9-1.7"/><path d="M15 9.2v1.9h-1.9"/><path d="M15.3 14.2a3.4 3.4 0 0 1-5.9 1.7"/><path d="M9 17.6v-1.9h1.9"/></svg></button>
   <button class="chip" id="lens" hidden>렌즈</button>
   <button class="chip" id="play" hidden>일시정지</button>
   <button class="chip" id="fit" hidden>전체 보기</button>
