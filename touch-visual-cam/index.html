@@ -89,6 +89,13 @@ h1{display:none}
 .rb:focus-visible,.zoombar button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .rb .bands{height:12px;gap:2px}
 .rb .bands i{width:4px}
+.rb.shutter{width:58px;min-height:58px;height:58px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.12);padding:0;align-self:center}
+.rb.shutter i{display:block;width:44px;height:44px;border-radius:50%;background:#fff;transition:transform .12s}
+.rb.shutter:active i,.rb.shutter.busy i{transform:scale(.86)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7;transition:opacity .35s}
+#flash.on{opacity:.85;transition:none}
+#review[hidden],#reviewImg[hidden]{display:none}
+#reviewImg{width:100%;max-height:46vh;object-fit:contain;border-radius:12px;background:#000;display:block}
 .zoombar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 62px);display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:3}
 .zoombar button{min-width:36px;height:36px;padding:0 6px;border-radius:999px;border:0;background:transparent;color:#fff;font:600 12px "Red Hat Text",system-ui,sans-serif;cursor:pointer;font-variant-numeric:tabular-nums}
 .zoombar button[aria-pressed=true]{background:rgba(255,255,255,.2);color:#ffd60a}
@@ -178,10 +185,12 @@ h1{display:none}
 </div>
 <div id="status" hidden></div>
 <div id="saveBox" hidden role="dialog" aria-label="효과 저장"><b>지금 효과 저장</b><p>켜진 효과, 강도, 색 설정을 내 프리셋으로 저장해요. 아래 효과 줄 맨 앞에 ★로 나와요.</p><input type="text" id="saveName" maxlength="24" aria-label="프리셋 이름"><div class="acts"><button id="saveCancel">취소</button><button class="go" id="saveGo">저장</button></div><ul id="myList"></ul></div>
-<div id="sheet" hidden><p id="sheetMsg">녹화가 끝났어요</p><video id="review" playsinline controls loop></video><div class="row"><button class="chip save" id="save">저장하기</button><button class="chip" id="discard">닫기</button></div></div>
+<div id="flash"></div>
+<div id="sheet" hidden><p id="sheetMsg">녹화가 끝났어요</p><video id="review" playsinline controls loop></video><img id="reviewImg" alt="찍은 사진" hidden><div class="row"><button class="chip save" id="save">저장하기</button><button class="chip" id="discard">닫기</button></div></div>
 <div id="hint">빠르게 긁고, 꾹 누르고, 두 손가락으로 벌려 보세요<br><small>누른 채 좌우는 색, 위아래는 세기 · 두 손가락으로 줌</small></div>
 <div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5" aria-pressed="false">.5</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2" aria-pressed="false">2</button></div>
 <div class="rail" id="rail">
+  <button class="rb shutter" id="shot" aria-label="사진 찍기" title="사진 찍기"><i></i></button>
   <button class="rb" id="edit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>효과</span></button>
   <button class="rb" id="rand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.8-1.5 3.9-3.4M13.1 9.4C14.2 8 15.4 7 17 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg><span>랜덤</span></button>
   <button class="rb" id="soundOn" role="switch" aria-checked="true" aria-label="소리 반응"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span class="bands"><i id="bB"></i><i id="bM"></i><i id="bH"></i></span></button>
@@ -452,6 +461,7 @@ function texture(w, h, data) {
   return t;
 }
 function target(w, h, data) { const tex = texture(w, h, data); const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { tex, fb, w, h }; }
+const mkTarget = target;
 const srcTex = [texture(), texture()];let lastVT = -1, srcW = 720, srcH = 1280, srcMirror = 0;
 let field = [], frames = [], fw = 0, fh = 0, W = 0, H = 0;
 function resize(w, h, ptsW, ptsH) {
@@ -777,7 +787,7 @@ function startRec() {
   const stream = new MediaStream([...cvs.captureStream(30).getVideoTracks(), ...recDest.stream.getAudioTracks()]);
   chunks = []; const rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : undefined); recorder = rec;
   rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-  rec.onstop = () => { recBlob = new Blob(chunks, { type: rec.mimeType || type || 'video/mp4' }); $('review').src = URL.createObjectURL(recBlob); $('sheetMsg').textContent = '녹화가 끝났어요 (' + Math.round((performance.now() - recStart) / 1000) + '초)'; $('sheet').hidden = false; video.loop = true; };
+  rec.onstop = () => { recBlob = new Blob(chunks, { type: rec.mimeType || type || 'video/mp4' }); $('review').hidden = false; $('reviewImg').hidden = true; $('review').src = URL.createObjectURL(recBlob); $('sheetMsg').textContent = '녹화가 끝났어요 (' + Math.round((performance.now() - recStart) / 1000) + '초)'; $('sheet').hidden = false; video.loop = true; };
   wholeClip = src === 'file' && !img;
   if (wholeClip) { video.loop = false; video.currentTime = 0; video.play().catch(() => {}); }
   rec.start(500); recStart = performance.now();
@@ -788,9 +798,31 @@ function stopRec() { if (!recorder) return; clearInterval(recTimer); $('rec').te
 $('rec').onclick = () => (recorder ? stopRec() : startRec());
 video.addEventListener('ended', () => { if (wholeClip && recorder) stopRec(); });
 $('discard').onclick = () => { $('sheet').hidden = true; $('review').pause(); };
+// ---- photo: the next frame is drawn again at camera resolution (effects + adjustments included) and read back as a JPEG
+let photoReq = false;
+const PHOTO_MAX = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+$('shot').onclick = () => { if (photoReq) return; photoReq = true; $('shot').classList.add('busy'); };
+function photoSize(cw, ch, sw, sh) {
+  let k = Math.max(3, Math.min(sw / cw, sh / ch));
+  k = Math.min(k, PHOTO_MAX / Math.max(cw, ch));
+  return [Math.round(cw * k), Math.round(ch * k), k];
+}
+function grabPhoto(PW, PH) {
+  const px = new Uint8Array(PW * PH * 4); gl.readPixels(0, 0, PW, PH, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const c2 = document.createElement('canvas'); c2.width = PW; c2.height = PH; const x = c2.getContext('2d'); const id = x.createImageData(PW, PH), row = PW * 4;
+  for (let y = 0; y < PH; y++) id.data.set(px.subarray((PH - 1 - y) * row, (PH - y) * row), y * row);
+  x.putImageData(id, 0, 0);
+  const f = $('flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on')));
+  c2.toBlob((b) => {
+    $('shot').classList.remove('busy'); if (!b) { say('사진을 만들지 못했어요'); return; }
+    recBlob = b; recExt = 'jpg'; $('review').pause(); $('review').hidden = true;
+    const im = $('reviewImg'); if (im.src.startsWith('blob:')) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b); im.hidden = false;
+    $('sheetMsg').textContent = '사진을 찍었어요 (' + PW + '×' + PH + ')'; $('sheet').hidden = false;
+  }, 'image/jpeg', 0.95);
+}
 $('save').onclick = async () => {
   if (!recBlob) return;
-  const name = 'touch-visual-cam-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + recExt;
+  const name = (recExt === 'jpg' ? 'touch-visual-photo-' : 'touch-visual-cam-') + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + recExt;
   try {
     const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
     if (dl) { await dl.save({ filename: name, data: recBlob }); $('sheetMsg').textContent = '저장했어요'; return; }
@@ -919,6 +951,16 @@ function frame(now) {
   if (nf > 0) { tcx = uF[0]; tcy = uF[1]; }
   gl.uniform4f(u.uTC, tcx, tcy, 0, tunnelW);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  if (photoReq) {
+    photoReq = false;
+    gl.activeTexture(gl.TEXTURE3); // keep the source / field / previous-frame bindings untouched
+    const [PW, PH] = photoSize(cw, ch, srcW, srcH), pt = mkTarget(PW, PH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, pt.fb); gl.viewport(0, 0, PW, PH);
+    gl.uniform2f(u.uView, PW, PH); gl.uniform1f(u.uUnit, PW / cw);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    try { grabPhoto(PW, PH); } catch (e) { $('shot').classList.remove('busy'); say('사진을 만들지 못했어요'); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(pt.tex); gl.deleteFramebuffer(pt.fb);
+  }
 
   // 4) copy to screen
   gl.useProgram(P.copy.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);

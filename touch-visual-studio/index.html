@@ -168,6 +168,7 @@ main.wide aside{display:none}
     <div class="transport" id="tCam">
       <span class="note" style="margin:0">녹화하면 웹캠 원본과 마우스 조작이 같이 저장되고, 끝나면 원본 화질로 내보낼 수 있어요.</span>
       <span class="grow"></span>
+      <button class="btn" id="camShot" title="사진 찍기 (P)">◎ 사진</button>
       <button class="btn rec" id="camRec" aria-pressed="false">● 녹화</button>
     </div>
     <div class="transport" id="tClip" hidden>
@@ -175,6 +176,7 @@ main.wide aside{display:none}
       <span class="time" id="tcur">0:00.0</span>
       <span class="grow"><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="재생 위치"></span>
       <span class="time" id="tdur">0:00</span>
+      <button class="btn" id="clipShot" title="지금 프레임을 사진으로 (P)">◎ 사진</button>
       <button class="btn rec" id="take" aria-pressed="false">● 조작 기록</button>
     </div>
     <div class="takeinfo" id="takeInfo" hidden><span class="dot"></span><span id="takeText"></span><button class="linkbtn" id="takeClear">지우기</button><span class="grow"></span><button class="linkbtn" id="saveRaw" hidden>웹캠 원본 영상 저장</button></div>
@@ -189,7 +191,7 @@ main.wide aside{display:none}
     <div class="row"><label for="base"><span>전체 적용</span><input id="base" type="range" min="0" max="100" value="0"><span class="val" id="baseV">0</span></label></div>
     <div class="row"><span style="flex:1;color:var(--soft)">영상 속 움직임에 반응</span><button class="sw" id="motionOn" role="switch" aria-checked="true" aria-label="움직임 반응"></button></div>
     <div class="row"><span style="color:var(--soft)">소리에 반응</span><span class="bands"><i id="bB"></i><i id="bM"></i><i id="bH"></i></span><button class="sw" id="soundOn" role="switch" aria-checked="true" aria-label="소리 반응"></button></div>
-    <p class="note">화면을 마우스로 끌고, 꾹 누르고 있어 보세요. 누른 채 좌우는 색, 위아래는 세기예요. <span class="kbd">Space</span> 재생 <span class="kbd">R</span> 기록 <span class="kbd">1</span>–<span class="kbd">9</span> 프리셋 · 휠이나 <span class="kbd">−</span><span class="kbd">+</span> 로 줌</p>
+    <p class="note">화면을 마우스로 끌고, 꾹 누르고 있어 보세요. 누른 채 좌우는 색, 위아래는 세기예요. <span class="kbd">Space</span> 재생 <span class="kbd">R</span> 기록 <span class="kbd">P</span> 사진 <span class="kbd">1</span>–<span class="kbd">9</span> 프리셋 · 휠이나 <span class="kbd">−</span><span class="kbd">+</span> 로 줌</p>
     </div>
     <div class="pt" data-p="adj" hidden>
       <div class="adj" id="adj"></div>
@@ -650,6 +652,16 @@ function render(o) {
   gl.uniform1f(u.uBass, B.b.s); gl.uniform1f(u.uMid, B.m.s); gl.uniform1f(u.uHigh, B.h.s);
   gl.uniform4f(u.uTC, sim.tcx, sim.tcy, 0, sim.tunnelW);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  if (o.photo) {
+    // photo: the same frame again at the source's own resolution (webcam up to 4K, or the video file's size)
+    const k = Math.min(1, PHOTO_MAX / Math.max(sw, sh)), PWx = even(sw * k), PHx = even(sh * k);
+    gl.activeTexture(gl.TEXTURE3); const pt = target(PWx, PHx);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, pt.fb); gl.viewport(0, 0, PWx, PHx);
+    gl.uniform2f(u.uView, PWx, PHx); gl.uniform1f(u.uUnit, PWx / pw);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    try { grabPhoto(PWx, PHx); } catch (e) { say('사진을 만들지 못했어요'); }
+    gl.deleteTexture(pt.tex); gl.deleteFramebuffer(pt.fb); gl.bindFramebuffer(gl.FRAMEBUFFER, frames[1].fb); gl.viewport(0, 0, w, h);
+  }
   if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; }
   gl.useProgram(P.copy.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, frames[1].tex);
@@ -925,6 +937,7 @@ $('ptabs').addEventListener('click', (e) => { const b = e.target.closest('[data-
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('input,select,textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'Space' && mode === 'clip') { e.preventDefault(); $('play').click(); }
+  else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); shoot(); }
   else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); (mode === 'clip' ? $('take') : $('camRec')).click(); }
   else if (/^[1-9]$/.test(e.key)) applyPreset(mineN + +e.key - 1);
   else if (e.key === '-' || e.key === '_') setZoom((S.zoom || 1) / 1.15);
@@ -1070,6 +1083,19 @@ async function saveBlob(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
 $('resSave').onclick = () => { if (resultBlob) saveBlob(resultBlob, resultName); };
+// ---- photo
+let photoReq = false;
+const PHOTO_MAX = Math.min(8192, gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+function grabPhoto(PW, PH) {
+  const px = new Uint8Array(PW * PH * 4); gl.readPixels(0, 0, PW, PH, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const c2 = document.createElement('canvas'); c2.width = PW; c2.height = PH; const x = c2.getContext('2d'); const id = x.createImageData(PW, PH), row = PW * 4;
+  for (let y = 0; y < PH; y++) id.data.set(px.subarray((PH - 1 - y) * row, (PH - y) * row), y * row);
+  x.putImageData(id, 0, 0);
+  const name = 'touch-visual-photo-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.jpg';
+  c2.toBlob((b) => { if (!b) { say('사진을 만들지 못했어요'); return; } saveBlob(b, name); say('사진 저장 ' + PW + '×' + PH); setTimeout(() => { if (status.textContent.startsWith('사진 저장')) say(''); }, 2200); }, 'image/jpeg', 0.95);
+}
+const shoot = () => { if (!exporting) photoReq = true; };
+$('camShot').onclick = shoot; $('clipShot').onclick = shoot;
 
 // ---- preview loop: the canvas fits the stage; the internal size follows the screen (the export renders full size)
 let lastTs = 0, lastVT = -1, fpsN = 0, fpsT = 0, fpsShow = 0; const t0 = performance.now() / 1000;
@@ -1086,7 +1112,8 @@ function loop(ts) {
   if (cvs.style.width !== cw + 'px' || cvs.style.height !== ch + 'px') { cvs.style.width = cw + 'px'; cvs.style.height = ch + 'px'; }
   const dpr = Math.min(window.devicePixelRatio || 1, 2); let w = cw * dpr, h = ch * dpr; const kk = Math.min(1, 2560 / Math.max(w, h)); w = even(w * kk); h = even(h * kk);
   const nf = simStep(dt, now, S.sound ? liveAud() : null, pw, ph);
-  render({ srcEl, sw, sh, fresh, mirror, w, h, pw, ph, dt, time, nf });
+  const photo = photoReq && !!srcEl; photoReq = false;
+  render({ srcEl, sw, sh, fresh, mirror, w, h, pw, ph, dt, time, nf, photo });
   const B = sim.band; $('bB').style.height = (2 + B.b.s * 18) + 'px'; $('bM').style.height = (2 + B.m.s * 18) + 'px'; $('bH').style.height = (2 + B.h.s * 18) + 'px';
   fpsN++; if (now - fpsT > 0.5) { fpsShow = Math.round(fpsN / (now - fpsT)); fpsN = 0; fpsT = now; }
   $('hud').textContent = srcEl ? `원본 ${sw}×${sh} · 미리보기 ${w}×${h} · ${fpsShow}fps` : '';
