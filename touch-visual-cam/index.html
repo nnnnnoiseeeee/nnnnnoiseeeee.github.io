@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Touch Visual Cam</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -295,6 +295,38 @@ h1{display:none}
 .phone.manual #panel,.phone.manual #builder{bottom:calc(var(--dockH,240px) + 150px)!important}
 .phone.clean #dock,.phone.clean #menu{opacity:0;pointer-events:none}
 #dock{transition:opacity .25s}
+#dock .qa .zoombar{flex:none;width:auto;min-width:160px}
+#dock .qa .zoombar>button{flex:none}
+.zoombar .lb{flex:none;white-space:nowrap;min-width:38px;width:38px}
+.zoombar .lb svg{flex:none}
+#dock .qa input[type=range]{flex:1;min-width:0}
+#lensRow{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 10px}
+#lensRow[hidden]{display:none}
+#lensRow .lch{display:flex;align-items:flex-start;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+#lensRow .lch::-webkit-scrollbar{display:none}
+#lensRow .lch button{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;width:50px;border:0;background:none;color:rgba(255,255,255,.75);font:500 10.5px "Red Hat Text",system-ui,sans-serif;cursor:pointer;padding:0}
+#lensRow .lch i{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);font:700 12px "Red Hat Text",system-ui,sans-serif;font-style:normal;color:#fff}
+#lensRow .lch i svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#lensRow .lch button[aria-pressed=true] i{border-color:#ffd23f;color:#ffd23f;background:rgba(255,210,63,.14)}
+#lensRow .lch button[aria-pressed=true] small{color:#fff;font-weight:700}
+#lensRow .sep{flex:none;width:1px;height:34px;margin:3px 4px 0;background:rgba(255,255,255,.22)}
+#lensRow .lamt{display:flex;align-items:center;gap:10px;width:min(320px,calc(100% - 28px));font:500 12px "Red Hat Text",system-ui,sans-serif;color:rgba(255,255,255,.75)}
+#lensRow .lamt[hidden]{display:none}
+#lensRow .lamt input{flex:1;height:24px}
+#lensRow .lamt .val{width:26px;color:#fff}
+.zoombar .lb{position:relative;display:flex;align-items:center;justify-content:center;margin-left:2px;padding:0!important;border:1px solid rgba(255,255,255,.22)!important}
+#dock .qa{gap:12px}
+.zoombar .lb[aria-pressed=true]{background:rgba(255,210,63,.16)!important;border-color:#ffd23f!important}
+.zoombar .lb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8}
+.zoombar .lb.fx::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#ffd23f}
+.zoombar .lb[aria-pressed=true],.zoombar .lb.fx{color:#ffd23f}
+/* stop the page itself from moving on iOS (scroll, rubber band, double-tap and pinch zoom) */
+html{background:#000;overscroll-behavior:none}
+html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+.phone{overflow:clip;touch-action:manipulation}
+#presets{touch-action:pan-x}
+.phone.iosweb #dock{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
+
 .pre .chip.pv,.pre .chip.pv[aria-pressed=true]{display:flex;flex-direction:column;align-items:center;gap:4px;width:66px;min-height:0;padding:0;border:0;background:none;transform:none;color:rgba(255,255,255,.72);font:500 11px "Red Hat Text",system-ui,sans-serif;-webkit-backdrop-filter:none;backdrop-filter:none}
 .pre .chip.pv canvas{width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:#1a1a20;transition:transform .15s,border-color .15s}
 .pre .chip.pv span{max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -307,8 +339,6 @@ h1{display:none}
 </style>
 </head>
 <body>
-
-
 <div class="phone">
 <canvas id="gl"></canvas>
 <div class="top">
@@ -363,7 +393,8 @@ h1{display:none}
 </div>
 <div id="manual" hidden></div>
 <div id="dock">
-  <div class="qa"><div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5" aria-pressed="false">.5</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2" aria-pressed="false">2</button></div><span>강도</span><input type="range" id="quickAmt" min="0" max="100" value="60" aria-label="효과 강도"><span class="val" id="quickAmtV">60</span></div>
+  <div id="lensRow" hidden><div class="lch" role="group" aria-label="렌즈"><button data-lz="0.5"><i>.5</i><small>초광각</small></button><button data-lz="1"><i>1×</i><small>기본</small></button><button data-lz="2"><i>2×</i><small>망원</small></button><span class="sep"></span><button data-lf="1"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3c-4 4-4 14 0 18M12 3c4 4 4 14 0 18M3 12h18"/></svg></i><small>어안</small></button><button data-lf="2"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14c-4 0-6-3-6-7 2 0 4 1 6 3 2-2 4-3 6-3 0 4-2 7-6 7zM12 10V5"/></svg></i><small>매크로</small></button><button data-lf="3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="8" rx="2"/><rect x="5" y="13" width="14" height="8" rx="2"/></svg></i><small>듀얼</small></button></div><div class="lamt" id="lensAmtRow" hidden><span>렌즈 세기</span><input type="range" id="lensAmt" min="0" max="100" value="70" aria-label="렌즈 세기"><span class="val" id="lensAmtV">70</span></div></div>
+  <div class="qa"><div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5" aria-pressed="false">.5</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2" aria-pressed="false">2</button><button id="lensBtn" class="lb" aria-pressed="false" aria-label="렌즈 패널"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg><b id="lensBtnL" hidden></b></button></div><span>강도</span><input type="range" id="quickAmt" min="0" max="100" value="60" aria-label="효과 강도"><span class="val" id="quickAmtV">60</span></div>
   <div class="bar">
     <div class="fx pre" id="presets"></div>
   </div>
@@ -433,7 +464,13 @@ uniform vec4 uRipples[${MAXR}];uniform vec4 uRipD[${MAXR}];uniform vec4 uF[${MAX
 uniform float e_liquid;uniform float e_smear;uniform float e_swirl;uniform float e_lens;uniform float e_chroma;uniform float e_echo;uniform float e_glitch;uniform float e_mosaic;uniform float e_thermal;uniform float e_kaleido;uniform float e_shatter;uniform float e_particles;uniform float e_drip;uniform float e_halftone;uniform float e_ascii;uniform float e_neon;uniform float e_chrome;uniform float e_tunnel;uniform vec4 uTC;uniform float e_vhs;uniform float e_rgbsplit;uniform float e_breathe;uniform float e_drift;uniform float e_contour;uniform float e_fractal;uniform float e_tracer;uniform float e_iris;uniform float e_prism;uniform float e_radial;
 uniform float uBase;uniform float uPunch;uniform float uMirrorMode;uniform float uHue;uniform float uSat;uniform float uCon;uniform vec4 uTint;uniform float uVig;uniform float uGrain;uniform float uScan;uniform float uPoster;uniform float uBloom;uniform float uBass;uniform float uMid;uniform float uHigh;
 uniform float uFit;uniform float uZoom;uniform float uColorMode;uniform float uShut;uniform float uIso;uniform float uExpo;uniform float uDof;uniform vec2 uFocus;uniform vec4 uAdj1;uniform vec4 uAdj2;uniform vec3 uWB;
-vec4 srcAt(vec2 q){q=uViewPts*0.5+(q-uViewPts*0.5)/uZoom;float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 raw=(q-off)/(uSrc*s);vec2 uv=clamp(raw,0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;vec4 c=texture2D(uTex,uv);if((uFit>0.5||uZoom<0.999)&&(raw.x<0.0||raw.x>1.0||raw.y<0.0||raw.y>1.0))c=vec4(0.0,0.0,0.0,1.0);return c;}
+uniform float uLensFx;uniform float uLensAmt;
+vec3 lensQ(vec2 q){vec2 c=uViewPts*0.5;if(uLensFx<0.5)return vec3(q,1.0);
+ if(uLensFx<1.5){float hd=length(c);float Rc=mix(hd,min(c.x,c.y)*1.03,smoothstep(0.3,0.85,uLensAmt));vec2 d=q-c;float rl=length(d);float rr=rl/Rc;float fov=mix(0.45,1.38,uLensAmt);float rs=tan(min(rr,1.0)*fov)/tan(fov)*hd;vec2 o=rl>1e-4?d/rl*rs:vec2(0.0);return vec3(c+o,1.0-smoothstep(1.0-2.5/Rc,1.0,rr));}
+ if(uLensFx<2.5){float z=mix(1.25,2.8,uLensAmt);return vec3(c+(q-c)/z,1.0);}
+ bool port=uViewPts.y>=uViewPts.x;float L=port?uViewPts.y:uViewPts.x;float t=(port?q.y:q.x)/L;vec2 hc=port?vec2(c.x,L*(t<0.5?0.25:0.75)):vec2(L*(t<0.5?0.25:0.75),c.y);float z=t<0.5?1.0:mix(1.8,3.6,uLensAmt);
+ return vec3(c+(q-hc)/z,smoothstep(1.2,2.4,abs(t-0.5)*L));}
+vec4 srcAt(vec2 q){vec3 LQ=lensQ(q);q=LQ.xy;q=uViewPts*0.5+(q-uViewPts*0.5)/uZoom;float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 raw=(q-off)/(uSrc*s);vec2 uv=clamp(raw,0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;vec4 c=texture2D(uTex,uv);if((uFit>0.5||uZoom<0.999||(uLensFx>0.5&&uLensFx<1.5))&&(raw.x<0.0||raw.x>1.0||raw.y<0.0||raw.y>1.0))c=vec4(0.0,0.0,0.0,1.0);c.rgb*=LQ.z;return c;}
 vec4 waveField(vec2 q){
  float n=fbm(q*0.011+vec2(uTime*0.13,-uTime*0.09));float n2=fbm(q*0.023+vec2(-uTime*0.07,uTime*0.11)+31.7);
  vec2 disp=vec2(0.0);float inten=0.0;float crest=0.0;
@@ -782,7 +819,8 @@ const ULTRA_RE = /ultra\s*-?\s*wide|ultrawide|초광각|ultra\s*grand|ultra\s*gr
 const FRONT_RE = /front|전면|user|facetime|前面|前置/i;
 const clampZ = (z) => Math.min(4, Math.max(0.5, z));
 function showZoom() {
-  const bs = $('zoomBar').querySelectorAll('button'); const near = [0.5, 1, 2].reduce((a, b) => (Math.abs(b - lz) < Math.abs(a - lz) ? b : a));
+  const bs = $('zoomBar').querySelectorAll('[data-z]'); const near = [0.5, 1, 2].reduce((a, b) => (Math.abs(b - lz) < Math.abs(a - lz) ? b : a));
+  document.querySelectorAll('#lensRow [data-lz]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.lz === near)));
   bs.forEach((b) => { const z = +b.dataset.z, act = z === near; b.setAttribute('aria-pressed', String(act)); b.textContent = act ? (Math.round(lz * 10) / 10) + '×' : (z === 0.5 ? '.5' : String(z)); });
 }
 function setDigital() { zoom = clampZ(lz / lensK); showZoom(); }
@@ -812,7 +850,22 @@ async function setZoom(z) {
   } else lensK = 1;
   setDigital();
 }
-$('zoomBar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setZoom(+b.dataset.z); });
+$('zoomBar').addEventListener('click', (e) => { const b = e.target.closest('[data-z]'); if (b) setZoom(+b.dataset.z); });
+// ---- lens panel: real lenses (.5 / 1x / 2x) + shader lenses (fisheye / macro / dual)
+let lensFx = 0, lensAmt = 0.7;
+const LENS_NAMES = ['', '어안', '매크로', '듀얼'];
+function syncLens() {
+  document.querySelectorAll('#lensRow [data-lf]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.lf === lensFx)));
+  $('lensAmtRow').hidden = !lensFx; $('lensAmt').value = Math.round(lensAmt * 100); $('lensAmtV').textContent = Math.round(lensAmt * 100);
+  $('lensBtn').setAttribute('aria-label', lensFx ? '렌즈 패널 (' + LENS_NAMES[lensFx] + ' 켜짐)' : '렌즈 패널'); $('lensBtn').classList.toggle('fx', !!lensFx);
+}
+$('lensBtn').onclick = () => { const open = $('lensRow').hidden; $('lensRow').hidden = !open; $('lensBtn').setAttribute('aria-pressed', String(open)); syncLens(); };
+$('lensRow').addEventListener('click', (e) => {
+  const z = e.target.closest('[data-lz]'), f = e.target.closest('[data-lf]');
+  if (z) setZoom(+z.dataset.lz);
+  if (f) { lensFx = +f.dataset.lf === lensFx ? 0 : +f.dataset.lf; syncLens(); if (lensFx === 3) { say('듀얼: 위는 기본, 아래는 확대 화면이에요'); setTimeout(() => say(''), 2400); } }
+});
+$('lensAmt').oninput = () => { lensAmt = $('lensAmt').value / 100; $('lensAmtV').textContent = $('lensAmt').value; };
 async function startCam() {
   try {
     if (camStream) camStream.getTracks().forEach((t) => t.stop());
@@ -1034,7 +1087,7 @@ $('adjReset').onclick = () => { adj = { ...A0 }; syncAdj(); markTabs(); if (sync
 $('ptabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return;
   $('ptabs').querySelectorAll('[data-t]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   document.querySelectorAll('#panel .pt').forEach((p) => { p.hidden = p.dataset.p !== b.dataset.t; }); $('panel').scrollTop = 0; });
-const grab = () => ({ fx: EFFECTS.map(([k]) => k).filter((k) => on[k]), base: baseAmt, g: { ...grade }, amount, colorMode, cam: { ...camS, hw: undefined }, adj: { ...adj }, chain: cloneChain(chain) });
+const grab = () => ({ fx: EFFECTS.map(([k]) => k).filter((k) => on[k]), base: baseAmt, g: { ...grade }, amount, colorMode, cam: { ...camS, hw: undefined }, adj: { ...adj }, chain: cloneChain(chain), lens: lensFx ? { fx: lensFx, amt: lensAmt } : undefined });
 // ---- my presets: saved on this device (shared by the phone and computer pages on the same site)
 const MY_KEY = 'touchVisual.myPresets';
 const loadMine = () => { try { const a = JSON.parse(localStorage.getItem(MY_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
@@ -1080,6 +1133,7 @@ function applyPreset(i) {
   if (pr.colorMode != null) colorMode = pr.colorMode; if (pr.cam) Object.assign(camS, pr.cam); if (pr.mine || pr.colorMode != null) syncDslr();
   if (pr.adj) { adj = { ...A0, ...pr.adj }; syncAdj(); markTabs(); if (syncMan) syncMan(); }
   if ($('builder').hidden) { chain = cloneChain(pr.chain || null); syncChain(); }
+  if (pr.lens) { lensFx = pr.lens.fx; lensAmt = pr.lens.amt; syncLens(); }
   syncFx(); markPreset(i);
 }
 function randomize() {
@@ -1108,6 +1162,18 @@ document.addEventListener('pointerdown', (e) => { if (!$('menu').hidden && !e.ta
 function longPress(el, fn, ms = 900) { let tm = 0; const stop = () => clearTimeout(tm); el.addEventListener('pointerdown', () => { stop(); tm = setTimeout(fn, ms); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop)); el.addEventListener('contextmenu', (e) => e.preventDefault()); }
 longPress(document.querySelector('#menu .mt'), () => { setMaster(!MASTER); $('masterBadge').hidden = !MASTER; rebuildPresets(); markPreset(current); try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} say(MASTER ? '마스터 기능 켜짐' : '마스터 기능 꺼짐'); setTimeout(() => { if (status.textContent.startsWith('마스터')) say(''); }, 1500); });
 // panels stop just above the bottom controls, whatever their height
+{ // keep the page from shifting: iOS Safari scrolls the page or the clipped .phone when a control gets focus,
+  // on rubber band or after a double-tap zoom. Undo any of that straight away.
+  const ph = document.querySelector('.phone');
+  const pin = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); if (ph.scrollLeft || ph.scrollTop) { ph.scrollLeft = 0; ph.scrollTop = 0; } if (document.scrollingElement && (document.scrollingElement.scrollLeft || document.scrollingElement.scrollTop)) { document.scrollingElement.scrollLeft = 0; document.scrollingElement.scrollTop = 0; } };
+  window.addEventListener('scroll', pin, { passive: true }); ph.addEventListener('scroll', pin, { passive: true });
+  document.addEventListener('focusin', () => setTimeout(pin, 0)); document.addEventListener('touchend', () => setTimeout(pin, 50), { passive: true });
+  if (window.visualViewport) { visualViewport.addEventListener('resize', pin); visualViewport.addEventListener('scroll', pin); }
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));
+  document.addEventListener('dblclick', (e) => e.preventDefault());
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const STANDALONE = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (IOS && !STANDALONE) ph.classList.add('iosweb'); }
 { const ph = document.querySelector('.phone'), d = $('dock'); const upd = () => ph.style.setProperty('--dockH', d.offsetHeight + 'px'); upd(); if (window.ResizeObserver) new ResizeObserver(upd).observe(d); }
 const syncChain = (() => { const s = chainUI($('chainBox'), () => chain, (c) => { chain = c; $('buildDot').hidden = !chainActive(chain); markPreset(-1); }, () => openSave()); return () => { s(); $('buildDot').hidden = !chainActive(chain); }; })();
 $('build').onclick = () => { const open = $('builder').hidden; if (open) tuckManual(); if (open && !$('panel').hidden) $('edit').click(); $('builder').hidden = !open; $('build').setAttribute('aria-pressed', String(open)); if (open) syncChain(); };
@@ -1310,11 +1376,13 @@ function frame(now) {
   EFFECTS.forEach(([k]) => gl.uniform1f(u['e_' + k], on[k] && !plain ? 1 : 0));
   gl.uniform1f(u.uColorMode, colorMode); gl.uniform1f(u.uShut, D.shut); gl.uniform1f(u.uIso, D.iso); gl.uniform1f(u.uExpo, D.expo); gl.uniform1f(u.uDof, D.dof);
   gl.uniform2f(u.uFocus, focusPt ? focusPt[0] : cw / 2, focusPt ? focusPt[1] : ch / 2);
+  gl.uniform1f(u.uLensFx, lensFx); gl.uniform1f(u.uLensAmt, lensAmt);
+  if (lensFx === 2) gl.uniform1f(u.uDof, Math.max(D.dof, 4 + lensAmt * 14));
   { const A = adjUniforms(adj); gl.uniform4fv(u.uAdj1, A.a1); gl.uniform4fv(u.uAdj2, A.a2); gl.uniform3fv(u.uWB, A.wb); }
   if (plain) { gl.uniform1f(u.uNF, 0); gl.uniform4f(u.uTC, 0, 0, 0, 0); }
   gl.uniform1f(u.uBase, plain ? 0 : baseAmt); gl.uniform1f(u.uPunch, plain ? 0 : band.b.s * 0.07); gl.uniform1f(u.uMirrorMode, plain ? 0 : grade.mirror);
   gl.uniform1f(u.uHue, grade.hue + grade.hueSpeed * time * 6.283 + xyHue + band.m.s * 0.9); gl.uniform1f(u.uSat, grade.sat * (1 + band.h.s * 0.3)); gl.uniform1f(u.uCon, grade.con);
-  gl.uniform4f(u.uTint, grade.tint[0], grade.tint[1], grade.tint[2], grade.tint[3]); gl.uniform1f(u.uVig, plain ? 0 : grade.vig); gl.uniform1f(u.uGrain, plain ? 0 : grade.grain);
+  gl.uniform4f(u.uTint, grade.tint[0], grade.tint[1], grade.tint[2], grade.tint[3]); gl.uniform1f(u.uVig, Math.max(plain ? 0 : grade.vig, lensFx === 2 ? 0.2 + lensAmt * 0.3 : lensFx === 1 ? 0.15 : 0)); gl.uniform1f(u.uGrain, plain ? 0 : grade.grain);
   gl.uniform1f(u.uScan, plain ? 0 : grade.scan); gl.uniform1f(u.uPoster, grade.poster); gl.uniform1f(u.uBloom, grade.bloom);
   gl.uniform1f(u.uBass, band.b.s); gl.uniform1f(u.uMid, band.m.s); gl.uniform1f(u.uHigh, band.h.s);
   tunnelW += ((nf > 0 ? 1 : 0) - tunnelW) * (1 - Math.exp(-dt * (nf > 0 ? 6 : 1.2)));
@@ -1348,7 +1416,6 @@ function frame(now) {
 requestAnimationFrame(frame);
 })();
 </script>
-
 
 </body>
 </html>
