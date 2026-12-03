@@ -125,6 +125,8 @@ const EFFECTS = [
   ['shatter', '유리 조각', 0, 1], ['particles', '입자 흩어짐', 0, 1], ['drip', '픽셀 흘러내림', 0, 1], ['halftone', '하프톤', 0, 1],
   ['ascii', 'ASCII', 0, 1], ['neon', '네온 윤곽', 0, 1], ['chrome', '액체 금속', 0, 1], ['tunnel', '터널', 0, 1],
   ['vhs', 'VHS', 0], ['rgbsplit', 'RGB 분리', 0],
+  ['tracer', '트레이서 잔상', 0, 1], ['breathe', '숨쉬는 화면', 0, 1], ['drift', '표면 흐름', 0, 1], ['contour', '색 띠', 0, 1], ['fractal', '기하 무늬', 0, 1],
+  ['iris', '이리데슨트 염색', 0, 1], ['prism', '프리즘 경계', 0, 1], ['radial', '방사 잔상', 0, 1],
 ];
 const $ = (id) => document.getElementById(id);
 const cvs = $('gl'), status = $('status'), hint = $('hint');
@@ -146,7 +148,7 @@ vec2 suv(vec2 q){float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(u
 float L(sampler2D t,vec2 q){return dot(texture2D(t,suv(q)).rgb,vec3(0.299,0.587,0.114));}
 void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 q=vec2(uv.x,1.0-uv.y)*uViewPts;
  vec4 s=texture2D(uPrev,uv);vec2 d=dec(s);
- vec4 s2=texture2D(uPrev,uv+vec2(-d.x,d.y)*7.0/uViewPts);
+ vec4 s2=texture2D(uPrev,uv+vec2(-d.x,d.y)*7.0*clamp(uDt*60.0,0.5,4.0)/uViewPts);
  d=mix(d,dec(s2),0.5);float e=mix(s.b,s2.b,0.5);
  d=sign(d)*max(abs(d)*exp(-uDt*0.8)-1.0/127.0,0.0);
  e=max(e*exp(-uDt*1.3)-1.0/255.0,0.0);
@@ -167,7 +169,7 @@ const MAIN_FS = COMMON + ENC + `
 uniform sampler2D uTex;uniform sampler2D uField;uniform sampler2D uPrevFrame;
 uniform vec2 uView;uniform vec2 uViewPts;uniform vec2 uSrc;uniform float uMirror;uniform float uTime;uniform float uUnit;uniform float uGain;uniform float uAmt;uniform float uLevel;uniform float uNF;
 uniform vec4 uRipples[${MAXR}];uniform vec4 uRipD[${MAXR}];uniform vec4 uF[${MAXF}];
-uniform float e_liquid;uniform float e_smear;uniform float e_swirl;uniform float e_lens;uniform float e_chroma;uniform float e_echo;uniform float e_glitch;uniform float e_mosaic;uniform float e_thermal;uniform float e_kaleido;uniform float e_shatter;uniform float e_particles;uniform float e_drip;uniform float e_halftone;uniform float e_ascii;uniform float e_neon;uniform float e_chrome;uniform float e_tunnel;uniform vec4 uTC;uniform float e_vhs;uniform float e_rgbsplit;
+uniform float e_liquid;uniform float e_smear;uniform float e_swirl;uniform float e_lens;uniform float e_chroma;uniform float e_echo;uniform float e_glitch;uniform float e_mosaic;uniform float e_thermal;uniform float e_kaleido;uniform float e_shatter;uniform float e_particles;uniform float e_drip;uniform float e_halftone;uniform float e_ascii;uniform float e_neon;uniform float e_chrome;uniform float e_tunnel;uniform vec4 uTC;uniform float e_vhs;uniform float e_rgbsplit;uniform float e_breathe;uniform float e_drift;uniform float e_contour;uniform float e_fractal;uniform float e_tracer;uniform float e_iris;uniform float e_prism;uniform float e_radial;
 uniform float uBase;uniform float uPunch;uniform float uMirrorMode;uniform float uHue;uniform float uSat;uniform float uCon;uniform vec4 uTint;uniform float uVig;uniform float uGrain;uniform float uScan;uniform float uPoster;uniform float uBloom;uniform float uBass;uniform float uMid;uniform float uHigh;
 uniform float uFit;
 vec4 srcAt(vec2 q){float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 raw=(q-off)/(uSrc*s);vec2 uv=clamp(raw,0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;vec4 c=texture2D(uTex,uv);if(uFit>0.5&&(raw.x<0.0||raw.x>1.0||raw.y<0.0||raw.y>1.0))c=vec4(0.0,0.0,0.0,1.0);return c;}
@@ -207,6 +209,11 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
  if(e_smear>0.5)sq-=fd*${SMEAR}.0*uAmt*uGain;
  vec4 wf=vec4(0.0);if(e_liquid>0.5){wf=waveField(q)*uGain;sq+=wf.xy*46.0*uAmt;}
  float mask=clamp(smoothstep(0.04,0.55,wf.w+wf.z*0.25)+fe*1.3+fmask*0.6+length(fd)*0.9,0.0,1.0);float mx=max(mask,uBase);
+ if(e_breathe>0.5){float br=0.5+0.5*sin(uTime*1.1);vec2 c0=uViewPts*0.5;sq=c0+(sq-c0)*(1.0-0.018*br-0.03*uBass);vec2 bq=q*0.0045+vec2(uTime*0.03,uTime*0.02);
+  vec2 bw=vec2(fbm(bq)-0.5,fbm(bq+vec2(5.2,1.3))-0.5);sq+=bw*(30.0+50.0*br+60.0*uBass)*(0.4+uAmt)*max(mx,0.35+uBase*0.65);
+  vec2 sw2=vec2(fbm(q*0.00625+vec2(uTime*0.25,-uTime*0.18)),fbm(q*0.0125-vec2(uTime*0.35,uTime*0.22)))-0.5;sq+=sw2*13.0*uGain*(0.5+uAmt);}
+ if(e_drift>0.5){float o=4.0;float l0=lum(srcAt(sq).rgb);vec2 g=vec2(lum(srcAt(sq+vec2(o,0.0)).rgb)-lum(srcAt(sq-vec2(o,0.0)).rgb),lum(srcAt(sq+vec2(0.0,o)).rgb)-lum(srcAt(sq-vec2(0.0,o)).rgb));
+  float ph=sin(uTime*0.9+l0*6.2831);sq+=vec2(-g.y,g.x)*ph*(60.0+80.0*uMid)*(0.3+uAmt)*max(mx,uBase*0.8+0.2);}
  float gli=0.0;
  if(e_glitch>0.5){float rowH=3.0+12.0*hash21(vec2(floor(uTime*7.0),1.0));float row=floor(q.y/rowH);float h=hash21(vec2(row,floor(uTime*15.0)));
   gli=step(0.5,h)*(h-0.5)*2.0*clamp(mx*1.5+uLevel*0.4+uHigh*0.9,0.0,1.0);sq.x+=(hash21(vec2(row,3.7))-0.5)*170.0*gli*uAmt;}
@@ -228,6 +235,11 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
   float band=fract(q.y/uViewPts.y*0.7-uTime*0.13);sq.x+=smoothstep(0.0,0.02,band)*(1.0-smoothstep(0.02,0.07,band))*(18.0+30.0*uBass);}
  vec4 c=srcAt(sq);
  if(e_rgbsplit>0.5||e_vhs>0.5){float o=(e_rgbsplit>0.5?3.0+12.0*mx:0.0)+(e_vhs>0.5?2.5:0.0)+uHigh*6.0;c.r=srcAt(sq+vec2(o,0.0)).r;c.b=srcAt(sq-vec2(o,o*0.3)).b;}
+ if(e_prism>0.5){float o=1.5;float gx=lum(srcAt(sq+vec2(o,0.0)).rgb)-lum(srcAt(sq-vec2(o,0.0)).rgb);float gy=lum(srcAt(sq+vec2(0.0,o)).rgb)-lum(srcAt(sq-vec2(0.0,o)).rgb);
+  float edge=clamp(length(vec2(gx,gy))*4.0,0.0,1.0);float bd=clamp(mx*(1.0-mx)*4.0,0.0,1.0);
+  float k=clamp(max(edge*(0.35+0.65*max(mx,uBase*0.6)),bd)*(1.0+uLevel*1.5),0.0,1.0);
+  vec2 dir=q-mix(uViewPts*0.5,uF[0].xy,step(0.5,uNF)*0.6);dir=dir/max(length(dir),1.0);float ca=(3.0+10.0*k+8.0*uLevel)*(0.5+uAmt);
+  c.r=mix(c.r,srcAt(sq+dir*ca).r,k);c.b=mix(c.b,srcAt(sq-dir*ca).b,k);}
  if(e_vhs>0.5){c.rgb=mix(c.rgb,vec3(lum(c.rgb)),0.2)+(hash21(vec2(floor(q.y),floor(uTime*30.0)))-0.5)*0.07;}
  c.rgb*=1.0+shade;if(edge>0.0)c.rgb=mix(c.rgb,vec3(1.0),edge*0.85);
  if(hole>0.5)c.rgb*=0.12;
@@ -255,6 +267,19 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
   vec3 sky=mix(vec3(0.55,0.62,0.75),vec3(0.98,0.99,1.0),smoothstep(0.5,1.2,r));vec3 ground=mix(vec3(0.05,0.05,0.07),vec3(0.35,0.33,0.32),smoothstep(-0.3,0.45,r));
   vec3 ch=mix(ground,sky,smoothstep(0.42,0.5,r))+pow(max(dot(nrm,normalize(vec3(-0.4,-0.5,0.75))),0.0),30.0)*0.9;
   ch*=0.85+0.3*c.rgb;c.rgb=mix(c.rgb,ch,smoothstep(0.0,0.3,tm2));}
+ if(e_contour>0.5&&tm2>0.01){float l=lum(c.rgb);float ph=fract(l*5.0-uTime*0.25+fe*0.6);vec3 pal=0.5+0.5*cos(6.2831*(ph+vec3(0.0,0.33,0.67)));
+  float line=smoothstep(0.0,0.08,ph)*(1.0-smoothstep(0.9,1.0,ph));c.rgb=mix(c.rgb,pal*(0.55+0.6*l)*line+c.rgb*0.15,smoothstep(0.0,0.5,tm2)*0.85);}
+ if(e_fractal>0.5&&tm2>0.01){vec2 r=q-uViewPts*0.5+fd*30.0;float a=uTime*0.05;r=vec2(cos(a)*r.x-sin(a)*r.y,sin(a)*r.x+cos(a)*r.y);
+  float sc=26.0*(1.0+0.15*sin(uTime*0.7));vec2 h=r/sc;vec2 hh=vec2(h.x+h.y*0.57735,h.y*1.1547);
+  float l1=abs(fract(hh.x)-0.5);float l2=abs(fract(hh.y)-0.5);float l3=abs(fract(hh.x+hh.y)-0.5);
+  float lines=smoothstep(0.4,0.49,max(max(l1,l2),l3));float rings=smoothstep(0.82,1.0,0.5+0.5*cos(length(r)/sc*3.14159-uTime*2.0));
+  float gx=lum(srcAt(sq+vec2(2.0,0.0)).rgb)-lum(srcAt(sq-vec2(2.0,0.0)).rgb);float gy=lum(srcAt(sq+vec2(0.0,2.0)).rgb)-lum(srcAt(sq-vec2(0.0,2.0)).rgb);
+  float flat2=1.0-clamp(length(vec2(gx,gy))*6.0,0.0,1.0);vec3 pc=hueRotate(vec3(1.0,0.3,0.6),uTime*0.8+length(r)*0.01);
+  c.rgb+=pc*(lines*0.5+rings*0.3)*flat2*(0.15+0.85*lum(c.rgb))*smoothstep(0.0,0.4,tm2)*(0.5+uMid);}
+ if(e_iris>0.5){float n2i=fbm(q*0.0125-vec2(uTime*0.21,uTime*0.13));float tn=(fbm(q*0.008+uTime*0.6)-0.5)*0.5;
+  float dm=clamp(smoothstep(0.05,0.6,mx+tn)+uLevel*0.25,0.0,1.0);float l=lum(c.rgb);
+  vec3 neon=0.5+0.5*cos(6.2831*(l*1.4+n2i*0.8+uTime*0.15+vec3(0.0,0.33,0.67)));neon=mix(vec3(lum(neon)),neon,1.0+uLevel*0.8);
+  c.rgb=mix(c.rgb,c.rgb*0.55+neon*(0.3+l*0.8),dm*0.75);}
  if(e_tunnel>0.5&&uTC.w>0.0){vec2 uv0=gl_FragCoord.xy/uView;vec2 cc=vec2(uTC.x/uViewPts.x,1.0-uTC.y/uViewPts.y);vec2 d=(uv0-cc)*vec2(uView.x/uView.y,1.0);
   float a=0.035*uTC.w;d=vec2(cos(a)*d.x-sin(a)*d.y,sin(a)*d.x+cos(a)*d.y)*0.93;vec4 pv=texture2D(uPrevFrame,cc+d/vec2(uView.x/uView.y,1.0));
   float rr=length((q-uTC.xy))/280.0;float k=clamp((1.2-rr)*uTC.w*1.2,0.0,0.96);c.rgb=mix(c.rgb,pv.rgb*vec3(1.02,0.99,1.03),k);}
@@ -268,7 +293,12 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
  {vec2 vv=q/uViewPts-0.5;c.rgb*=1.0-uVig*dot(vv,vv)*1.8;}
  c.rgb=clamp(c.rgb,0.0,1.0);
  if(e_echo>0.5){vec4 pv=texture2D(uPrevFrame,gl_FragCoord.xy/uView+vec2(fd.x,-fd.y)*0.006);float k=clamp(0.25+mx*0.68,0.0,0.92)*(0.4+0.6*uAmt);c.rgb=mix(c.rgb,pv.rgb,k);}
- gl_FragColor=vec4(c.rgb,1.0);}`;
+ if(e_radial>0.5){vec2 uv0=gl_FragCoord.xy/uView;vec2 dc=uv0-0.5;float rr=dot(dc,dc)*4.0;vec3 acc=c.rgb;
+  for(int i=1;i<5;i++){acc+=texture2D(uPrevFrame,0.5+dc*(1.0-float(i)*0.01*rr*(1.0+uLevel+uBass))).rgb;}
+  c.rgb=mix(c.rgb,acc*0.2,clamp(0.15+rr*0.55,0.0,0.85)*(0.5+0.5*uAmt));}
+ if(e_tracer>0.5){vec4 pv=texture2D(uPrevFrame,gl_FragCoord.xy/uView);float df=length(pv.rgb-c.rgb);float k=smoothstep(0.08,0.4,df)*(0.6+0.3*uAmt);
+  vec3 tr=hueRotate(pv.rgb,0.35+uHigh*0.6);c.rgb=mix(c.rgb,tr,k*0.85);}
+ gl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}`;
 
 const COPY_FS = 'precision mediump float;uniform sampler2D uT;uniform vec2 uView;void main(){gl_FragColor=texture2D(uT,gl_FragCoord.xy/uView);}';
 
@@ -369,6 +399,10 @@ $('clap').addEventListener('pointerdown', () => { clapUntil = performance.now() 
 // ---- presets: curated effect chains with their own colour grade (like the filter libraries of glitch camera apps)
 const G0 = { hue: 0, hueSpeed: 0, sat: 1.05, con: 1.05, tint: [1, 1, 1, 0], vig: 0.35, grain: 0.03, scan: 0, poster: 0, bloom: 0, mirror: 0 };
 const PRESETS = [
+  { name: '블레이지 네온', fx: ['breathe', 'iris', 'prism', 'radial', 'smear', 'liquid'], base: 0.2, g: { sat: 1.35, con: 1.1, bloom: 0.45, vig: 0.45 } },
+  { name: 'LSD 트립', fx: ['breathe', 'drift', 'tracer', 'contour', 'fractal', 'smear'], base: 0.55, g: { hueSpeed: 0.15, sat: 1.5, con: 1.1, bloom: 0.5, vig: 0.5 } },
+  { name: '트레이서', fx: ['tracer', 'breathe', 'chroma', 'smear'], base: 0.3, g: { sat: 1.35, bloom: 0.35 } },
+  { name: '녹는 벽', fx: ['drift', 'breathe', 'liquid', 'smear', 'chroma'], base: 0.7, g: { hueSpeed: 0.06, sat: 1.3 } },
   { name: '리퀴드', fx: ['liquid', 'smear', 'swirl', 'lens', 'chroma'], base: 0, g: {} },
   { name: '사이키델릭', fx: ['liquid', 'smear', 'chroma', 'echo', 'swirl'], base: 0.3, g: { hueSpeed: 0.35, sat: 1.7, con: 1.15, bloom: 0.5 } },
   { name: 'VHS 테이프', fx: ['vhs', 'smear', 'glitch'], base: 0.15, g: { sat: 0.85, con: 1.1, tint: [1.05, 0.9, 0.75, 0.35], vig: 0.7, grain: 0.12, scan: 0.7 } },
