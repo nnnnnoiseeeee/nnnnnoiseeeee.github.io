@@ -295,6 +295,13 @@ h1{display:none}
 .phone.manual #panel,.phone.manual #builder{bottom:calc(var(--dockH,240px) + 150px)!important}
 .phone.clean #dock,.phone.clean #menu{opacity:0;pointer-events:none}
 #dock{transition:opacity .25s}
+.pre .chip.pv,.pre .chip.pv[aria-pressed=true]{display:flex;flex-direction:column;align-items:center;gap:4px;width:66px;min-height:0;padding:0;border:0;background:none;transform:none;color:rgba(255,255,255,.72);font:500 11px "Red Hat Text",system-ui,sans-serif;-webkit-backdrop-filter:none;backdrop-filter:none}
+.pre .chip.pv canvas{width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:#1a1a20;transition:transform .15s,border-color .15s}
+.pre .chip.pv span{max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pre .chip.pv[aria-pressed=true] canvas{border:3px solid #ffd23f;transform:scale(1.08)}
+.pre .chip.pv[aria-pressed=true] span{color:#fff;font-weight:700}
+.pre .chip.pv.mine canvas{border-color:rgba(255,214,10,.55)}
+#dock .bar .fx.pre{gap:4px;padding-top:2px;padding-bottom:2px}
 #status{top:calc(env(safe-area-inset-top,0px) + 60px)}
 #hint{top:38%}
 </style>
@@ -875,6 +882,27 @@ const bandAvg = (lo, hi) => { let s = 0, n = 0; for (let i = Math.max(1, Math.fl
 $('clap').addEventListener('pointerdown', () => { clapUntil = performance.now() + 160; if (!micOn) startMic(); });
 
 // ---- presets: curated effect chains with their own colour grade (like the filter libraries of glitch camera apps)
+// live preview circles: every few frames one preset is drawn small from the current picture
+const THUMB = 96; let thumbTick = 0, thumbIdx = -1, thumbT = null, thumbPx = null, thumbImg = null;
+function drawThumb(u, cw, ch, time) {
+  const btns = $('presets').querySelectorAll('[data-i]'); if (!btns.length) return;
+  thumbIdx = (thumbIdx + 1) % btns.length; const btn = btns[thumbIdx], pr = PRESETS[+btn.dataset.i], cv = btn.querySelector('canvas'); if (!pr || !cv) return;
+  if (!thumbT) { gl.activeTexture(gl.TEXTURE3); thumbT = mkTarget(THUMB, THUMB); thumbPx = new Uint8Array(THUMB * THUMB * 4); thumbImg = new ImageData(THUMB, THUMB); }
+  const s = Math.min(cw, ch), g = { ...G0, ...pr.g }, plain = pr.colorMode === 2;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, thumbT.fb); gl.viewport(0, 0, THUMB, THUMB);
+  gl.uniform2f(u.uView, THUMB, THUMB); gl.uniform2f(u.uViewPts, s, s); gl.uniform1f(u.uUnit, THUMB / s);
+  EFFECTS.forEach(([k]) => gl.uniform1f(u['e_' + k], !plain && pr.fx.includes(k) ? 1 : 0));
+  gl.uniform1f(u.uBase, plain ? 0 : Math.max(0.6, pr.base || 0)); gl.uniform1f(u.uAmt, pr.amount != null ? pr.amount : 0.6); gl.uniform1f(u.uColorMode, pr.colorMode || 0);
+  gl.uniform1f(u.uShut, 0); gl.uniform1f(u.uIso, 0); gl.uniform1f(u.uExpo, 1); gl.uniform1f(u.uDof, 0);
+  gl.uniform1f(u.uHue, g.hue + g.hueSpeed * time * 6.283); gl.uniform1f(u.uSat, g.sat); gl.uniform1f(u.uCon, g.con);
+  gl.uniform4f(u.uTint, g.tint[0], g.tint[1], g.tint[2], g.tint[3]); gl.uniform1f(u.uVig, 0); gl.uniform1f(u.uGrain, plain ? 0 : g.grain);
+  gl.uniform1f(u.uScan, plain ? 0 : g.scan); gl.uniform1f(u.uPoster, g.poster); gl.uniform1f(u.uBloom, g.bloom); gl.uniform1f(u.uMirrorMode, plain ? 0 : g.mirror);
+  const A = adjUniforms(pr.adj); gl.uniform4fv(u.uAdj1, A.a1); gl.uniform4fv(u.uAdj2, A.a2); gl.uniform3fv(u.uWB, A.wb);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.readPixels(0, 0, THUMB, THUMB, gl.RGBA, gl.UNSIGNED_BYTE, thumbPx);
+  const row = THUMB * 4; for (let y = 0; y < THUMB; y++) thumbImg.data.set(thumbPx.subarray((THUMB - 1 - y) * row, (THUMB - y) * row), y * row);
+  cv.getContext('2d').putImageData(thumbImg, 0, 0);
+}
 const G0 = { hue: 0, hueSpeed: 0, sat: 1.05, con: 1.05, tint: [1, 1, 1, 0], vig: 0.35, grain: 0.03, scan: 0, poster: 0, bloom: 0, mirror: 0 };
 const PRESETS = [
   { name: '네온 드림', mname: '블레이지 네온', fx: ['breathe', 'iris', 'prism', 'radial', 'smear', 'liquid'], base: 0.2, g: { sat: 1.35, con: 1.1, bloom: 0.45, vig: 0.45 } },
@@ -1016,7 +1044,7 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 function rebuildPresets() {
   const mine = loadMine(); mineN = mine.length; PRESETS.length = 0;
   mine.forEach((m) => PRESETS.push({ ...m, mine: true })); BUILTIN.forEach((p) => PRESETS.push(p));
-  $('presets').innerHTML = PRESETS.map((pr, i) => `<button class="chip${pr.mine ? ' mine' : ''}" data-i="${i}" aria-pressed="false">${pr.mine ? '★ ' : ''}${esc(preName(pr))}</button>`).join('');
+  $('presets').innerHTML = PRESETS.map((pr, i) => `<button class="chip pv${pr.mine ? ' mine' : ''}" data-i="${i}" aria-pressed="false" aria-label="${esc(preName(pr))}"><canvas width="${THUMB}" height="${THUMB}" aria-hidden="true"></canvas><span>${pr.mine ? '★ ' : ''}${esc(preName(pr))}</span></button>`).join('');
   $('myList').innerHTML = mine.length ? mine.map((m, i) => `<li><span>★ ${esc(m.name)}</span><button data-del="${i}" aria-label="${esc(m.name)} 삭제">삭제</button></li>`).join('') : '';
 }
 function openSave() { $('saveName').value = '내 효과 ' + (loadMine().length + 1); $('saveBox').hidden = false; setTimeout(() => { $('saveName').focus(); $('saveName').select(); }, 30); }
@@ -1086,18 +1114,25 @@ $('build').onclick = () => { const open = $('builder').hidden; if (open) tuckMan
 $('builderClose').onclick = () => $('build').click();
 // clean view: with the panel open, tapping the picture closes it and hides every control; a quick tap brings them back
 const phone = document.querySelector('.phone'); let tapAt = null;
-function setClean(on) { phone.classList.toggle('clean', on); if (on) { say('화면을 톡 누르면 메뉴가 다시 나와요'); setTimeout(() => { if (status.textContent.startsWith('화면을 톡')) say(''); }, 1800); } }
+let cleanHinted = 0;
+function setClean(on) { phone.classList.toggle('clean', on); if (on && cleanHinted++ < 2) { say('화면을 톡 누르면 메뉴가 다시 나와요'); setTimeout(() => { if (status.textContent.startsWith('화면을 톡')) say(''); }, 1800); } }
+const downs = new Set();
 document.addEventListener('pointerdown', (e) => {
   if (e.target !== cvs) return;
-  if (!$('manual').hidden && $('panel').hidden) { manShow = false; syncDslr(); say('‘수동’을 다시 누르면 패널이 나와요'); setTimeout(() => { if (status.textContent.startsWith('‘수동’')) say(''); }, 1800); }
+  downs.add(e.pointerId); if (downs.size > 1) { tapAt = null; return; }
+  if (!$('menu').hidden) return;
   if (!$('panel').hidden) { e.stopPropagation(); e.preventDefault(); $('edit').click(); setClean(true); return; }
-  if (phone.classList.contains('clean')) tapAt = { x: e.clientX, y: e.clientY, t: performance.now() };
+  if (!$('builder').hidden) return; // while building, taps are for trying the touch wiring
+  if (!$('manual').hidden) { manShow = false; syncDslr(); say('‘수동’을 다시 누르면 패널이 나와요'); setTimeout(() => { if (status.textContent.startsWith('‘수동’')) say(''); }, 1800); return; }
+  tapAt = { x: e.clientX, y: e.clientY, t: performance.now() };
 }, true);
-document.addEventListener('pointerup', (e) => {
-  if (!tapAt || e.target !== cvs) { tapAt = null; return; }
-  if (performance.now() - tapAt.t < 250 && Math.hypot(e.clientX - tapAt.x, e.clientY - tapAt.y) < 12) setClean(false);
+const endTap = (e) => {
+  downs.delete(e.pointerId);
+  if (!tapAt || e.target !== cvs || e.type === 'pointercancel') { tapAt = null; return; }
+  if (performance.now() - tapAt.t < 250 && Math.hypot(e.clientX - tapAt.x, e.clientY - tapAt.y) < 12) setClean(!phone.classList.contains('clean'));
   tapAt = null;
-}, true);
+};
+document.addEventListener('pointerup', endTap, true); document.addEventListener('pointercancel', endTap, true);
 $('fx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; markPreset(-1); if (b.id === 'allOff') { EFFECTS.forEach(([k]) => on[k] = false); syncFx(); return; } const k = b.dataset.k; on[k] = !on[k]; b.setAttribute('aria-pressed', String(on[k])); });
 $('soundOn').onclick = () => { soundOn = !soundOn; $('soundOn').setAttribute('aria-checked', String(soundOn)); if (soundOn && !micOn && !(src === 'file' && !img)) startMic(); };
 $('dist').oninput = (e) => { amount = e.target.value / 100; setSlider('dist', amount); };
@@ -1286,6 +1321,7 @@ function frame(now) {
   if (nf > 0) { tcx = uF[0]; tcy = uF[1]; }
   gl.uniform4f(u.uTC, tcx, tcy, 0, tunnelW);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  const shotThisFrame = photoReq;
   if (photoReq) {
     photoReq = false;
     gl.activeTexture(gl.TEXTURE3); // keep the source / field / previous-frame bindings untouched
@@ -1298,6 +1334,7 @@ function frame(now) {
     if (done) done(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(pt.tex); gl.deleteFramebuffer(pt.fb);
   }
 
+  if (!shotThisFrame && !recorder && !phone.classList.contains('clean') && ++thumbTick % 4 === 0) { try { drawThumb(u, cw, ch, time); } catch (e) {} }
   // 3b) my own effect chain (blocks) on top
   let shown = frames[1].tex;
   if (chainActive(chain)) { chainTargets(w, h); shown = runChain(chain, frames[1].tex, w, h, [cw, ch], time, CM).tex; CH.cur = 1 - CH.cur; }
