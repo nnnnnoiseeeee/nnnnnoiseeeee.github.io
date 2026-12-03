@@ -295,6 +295,11 @@ h1{display:none}
 .phone.manual #panel,.phone.manual #builder{bottom:calc(var(--dockH,240px) + 150px)!important}
 .phone.clean #dock,.phone.clean #menu{opacity:0;pointer-events:none}
 #dock{transition:opacity .25s}
+.phone>.top{z-index:2}
+#torch[aria-pressed=true]{background:#ffd23f;color:#000;border-color:#ffd23f}
+#torch[aria-pressed=true] .off{display:none}
+#fill{position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 0 26px #fff6e6,inset 0 0 60px 40px rgba(255,246,230,.85);border-radius:inherit}
+#fill[hidden]{display:none}
 #dock .qa .zoombar{flex:none;width:auto;min-width:160px}
 #dock .qa .zoombar>button{flex:none}
 .zoombar .lb{flex:none;white-space:nowrap;min-width:38px;width:38px}
@@ -340,6 +345,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 </head>
 <body>
 <div class="phone">
+<div id="fill" hidden></div>
 <canvas id="gl"></canvas>
 <div class="top">
   <button class="chip ic" id="menuBtn" aria-label="메뉴" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -348,6 +354,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <span id="recTime" hidden>● 0:00</span>
   <button class="chip ic snd" id="soundOn" role="switch" aria-checked="true" aria-label="소리 반응"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span class="bands"><i id="bB"></i><i id="bM"></i><i id="bH"></i></span></button>
   <button class="chip ic" id="flip" hidden aria-label="카메라 전환" title="카메라 전환"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h3.2l1.6-2.2h6.4l1.6 2.2H20a1.3 1.3 0 0 1 1.3 1.3v9.4a1.3 1.3 0 0 1-1.3 1.3H4a1.3 1.3 0 0 1-1.3-1.3V8.8A1.3 1.3 0 0 1 4 7.5z"/><path d="M8.7 12.6a3.4 3.4 0 0 1 5.9-1.7"/><path d="M15 9.2v1.9h-1.9"/><path d="M15.3 14.2a3.4 3.4 0 0 1-5.9 1.7"/><path d="M9 17.6v-1.9h1.9"/></svg></button>
+  <button class="chip ic" id="torch" hidden aria-pressed="false" aria-label="플래시 켜기" title="플래시"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 2.5 5.5 13h5.5l-1 8.5 8-10.5h-5.5z"/><path class="off" d="M3.5 3.5l17 17"/></svg></button>
   <div class="seg am" id="camMode" role="group" aria-label="카메라 모드"><button data-am="0" aria-pressed="true">자동</button><button data-am="1" aria-pressed="false">수동</button></div>
   <input type="file" id="file" accept="image/*,video/*">
   <button id="rec" hidden></button>
@@ -809,7 +816,7 @@ function resize(w, h, ptsW, ptsH) {
 const blank = document.createElement('canvas'); blank.width = blank.height = 4;
 const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.loop = true;
 let img = null, src = 'cam', facing = 'user', camStream = null;
-function setSrc(s) { src = s; if (micGain) micGain.gain.value = s === 'file' && !img ? 0 : 1; $('play').hidden = !(s === 'file' && !img); $('fit').hidden = s !== 'file'; ['Cam', 'File'].forEach((k) => $('src' + k).setAttribute('aria-pressed', String(s === k.toLowerCase()))); $('flip').hidden = s !== 'cam'; $('lens').hidden = s !== 'cam' || facing !== 'environment' || cams.length < 2; }
+function setSrc(s) { src = s; if (micGain) micGain.gain.value = s === 'file' && !img ? 0 : 1; $('play').hidden = !(s === 'file' && !img); $('fit').hidden = s !== 'file'; ['Cam', 'File'].forEach((k) => $('src' + k).setAttribute('aria-pressed', String(s === k.toLowerCase()))); $('flip').hidden = s !== 'cam'; $('torch').hidden = s !== 'cam'; if (s !== 'cam') setTorch(false, true); $('lens').hidden = s !== 'cam' || facing !== 'environment' || cams.length < 2; }
 // ---- zoom: logical zoom (what the pills show) = lens factor × digital zoom.
 // 0.5× uses the real ultra-wide lens: after permission the camera list is read again (labels only appear then),
 // the ultra-wide back camera is found by name (iOS: "Back Ultra Wide Camera" / "후면 초광각 카메라"), and opened by its id.
@@ -878,7 +885,7 @@ async function startCam() {
     await listCams();
     lensK = isUltra() ? 0.5 : (hwZoom ? (tr.getSettings().zoom || 1) : 1); setDigital();
     video.removeAttribute('src'); video.srcObject = camStream; video.muted = true; await video.play(); img = null; setSrc('cam'); say(''); if (soundOn) startMic();
-    $('lens').hidden = !(facing === 'environment' && cams.length > 1); applyHwExposure();
+    $('lens').hidden = !(facing === 'environment' && cams.length > 1); applyHwExposure(); if (torchOn) setTorch(true, true);
   } catch (e) { setSrc('cam'); $('flip').hidden = true; say('카메라를 켤 수 없어요. 카메라 권한을 허용한 뒤 아래 \'카메라\' 버튼을 눌러 주세요. 사진·영상 불러오기는 바로 쓸 수 있어요. (브라우저 설정에서 카메라 권한을 허용해 주세요.)'); }
 }
 // manual lens picker: cycles through every back camera the browser lists (for phones whose labels don't say "ultra wide")
@@ -895,6 +902,17 @@ $('play').onclick = () => { ensureAudio(); if (video.paused) video.play().catch(
 video.addEventListener('loadedmetadata', () => { if (src === 'file') { fitAll = video.videoWidth > video.videoHeight; $('fit').textContent = fitAll ? '꽉 채우기' : '전체 보기'; } });
 video.addEventListener('play', () => $('play').textContent = '일시정지'); video.addEventListener('pause', () => $('play').textContent = '재생');
 $('srcFile').onclick = () => $('file').click();
+// ---- flash: on / off only. Back camera = the real torch; front camera = a warm screen light around the edges.
+var torchOn = false;
+async function setTorch(on, quiet) {
+  torchOn = on; $('torch').setAttribute('aria-pressed', String(on)); $('torch').setAttribute('aria-label', on ? '플래시 끄기' : '플래시 켜기');
+  const tr = camStream && camStream.getVideoTracks()[0], front = facing === 'user';
+  $('fill').hidden = !(on && front && src === 'cam');
+  if (!tr || front) return;
+  try { await tr.applyConstraints({ advanced: [{ torch: on }] }); }
+  catch (e) { if (on) { torchOn = false; $('torch').setAttribute('aria-pressed', 'false'); if (!quiet) { say('이 기기·브라우저에서는 플래시를 켤 수 없어요'); setTimeout(() => say(''), 2600); } } }
+}
+$('torch').onclick = () => setTorch(!torchOn);
 $('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; camId = null; lz = 1; startCam(); };
 $('file').onchange = (e) => {
   const f = e.target.files && e.target.files[0]; if (!f) return; hint.style.opacity = 0;
