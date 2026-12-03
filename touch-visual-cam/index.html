@@ -248,6 +248,55 @@ h1{display:none}
 .pre .chip[aria-pressed=true]{transform:scale(1.08);background:#fff;color:#000}
 
 #sheet{z-index:6}
+/* ---- layout v2: one-line top bar, menu, bottom dock like a phone camera ---- */
+.top{flex-wrap:nowrap;align-items:center;padding-bottom:12px}
+.top .grow{flex:1}
+#recTime{font:600 13px "Red Hat Text",system-ui,sans-serif;color:#fff;background:#ff2d55;border-radius:999px;padding:5px 10px;font-variant-numeric:tabular-nums}
+#recTime[hidden]{display:none}
+.chip.snd{position:relative;width:auto!important;padding:0 8px!important;gap:4px}
+.chip.snd .bands{height:14px;gap:2px}.chip.snd .bands i{width:3px}
+.chip.snd[aria-checked=false]{color:rgba(255,255,255,.4)}.chip.snd[aria-checked=false] .w,.chip.snd[aria-checked=false] .bands{opacity:0}
+#menu{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:7;width:min(250px,calc(100% - 24px));padding:8px;border-radius:18px;border:1px solid var(--line);background:rgba(14,14,18,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:flex;flex-direction:column;gap:2px}
+#menu[hidden]{display:none}
+#menu .mt{display:flex;align-items:center;gap:8px;padding:6px 10px 8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#menu .mt b{font:700 15px "Red Hat Display",system-ui,sans-serif}
+#masterBadge{font:700 10px "Red Hat Text",system-ui,sans-serif;letter-spacing:.08em;color:#000;background:#ffd23f;border-radius:6px;padding:2px 6px}
+#masterBadge[hidden]{display:none}
+#menu .mi{display:block;width:100%;text-align:left;border:0;background:transparent;color:#fff;font:500 14.5px "Red Hat Text",system-ui,sans-serif;padding:11px 12px;border-radius:12px;cursor:pointer}
+#menu .mi:hover,#menu .mi:active{background:rgba(255,255,255,.08)}
+#menu .mi[hidden]{display:none}
+#menu .seg2{display:flex;gap:4px;padding:2px;margin-bottom:4px;background:rgba(255,255,255,.06);border-radius:12px}
+#menu .seg2 .mi{flex:1;text-align:center;padding:9px 6px;font-size:13px}
+#menu .seg2 .mi[aria-pressed=true]{background:#fff;color:#000}
+#rail{display:none!important}
+#dock{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 0 calc(env(safe-area-inset-bottom,0px) + 8px);background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.55) 28%,rgba(0,0,0,.72))}
+#dock .zoombar{position:static;transform:none;align-self:center;margin:0}
+#dock .bar{position:static;background:none;border:0;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+#dock .qa{display:flex;align-items:center;gap:10px;align-self:center;width:min(380px,calc(100% - 28px));font:500 12px "Red Hat Text",system-ui,sans-serif;color:rgba(255,255,255,.75)}
+#dock .qa input[type=range]{height:24px}
+#dock .qa .val{width:26px;color:#fff}
+#dock .shrow{display:flex;align-items:center;justify-content:space-between;width:min(320px,calc(100% - 48px));align-self:center;margin-top:2px}
+#dock .side{position:relative;width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font:500 10px "Red Hat Text",system-ui,sans-serif}
+#dock .side svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#dock .side[aria-pressed=true]{background:#fff;color:#000}
+#dock .side .dot2{position:absolute;top:4px;right:6px;width:8px;height:8px;border-radius:50%;background:#ffd23f}
+#dock .side .dot2[hidden]{display:none}
+#dock .shutter{width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#dock .shutter i{display:block;width:58px;height:58px;border-radius:50%;background:#fff;transition:transform .12s,border-radius .2s,width .2s,height .2s,background .2s}
+#dock .shutter:active i,#dock .shutter.busy i{transform:scale(.88)}
+#dock .shutter.video i{background:#ff2d55}
+#dock .shutter.recording i{width:28px;height:28px;border-radius:7px;background:#ff2d55}
+#dock .modes{display:flex;justify-content:center;gap:18px}
+#dock .modes button{border:0;background:none;color:rgba(255,255,255,.65);font:600 13px "Red Hat Text",system-ui,sans-serif;letter-spacing:.04em;padding:4px 2px;cursor:pointer}
+#dock .modes button[aria-pressed=true]{color:#ffd23f}
+#dock .modes button:disabled{opacity:.35}
+#panel,#builder{top:calc(env(safe-area-inset-top,0px) + 58px)!important;bottom:calc(var(--dockH,240px) + 6px)!important}
+#manual{bottom:calc(var(--dockH,240px) + 6px)!important}
+.phone.manual #panel,.phone.manual #builder{bottom:calc(var(--dockH,240px) + 150px)!important}
+.phone.clean #dock,.phone.clean #menu{opacity:0;pointer-events:none}
+#dock{transition:opacity .25s}
+#status{top:calc(env(safe-area-inset-top,0px) + 60px)}
+#hint{top:38%}
 </style>
 </head>
 <body>
@@ -256,33 +305,32 @@ h1{display:none}
 <div class="phone">
 <canvas id="gl"></canvas>
 <div class="top">
-  <h1>Touch Visual Cam</h1><span id="masterBadge" hidden style="pointer-events:none;font:700 10px 'Red Hat Text',system-ui,sans-serif;letter-spacing:.08em;color:#000;background:#ffd23f;border-radius:6px;padding:2px 6px">MASTER</span>
-  <button class="chip" id="srcCam" aria-pressed="true">카메라</button>
-  <button class="chip" id="srcFile" aria-pressed="false">사진·영상</button>
+  <button class="chip ic" id="menuBtn" aria-label="메뉴" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <h1>Touch Visual Cam</h1>
+  <span class="grow"></span>
+  <span id="recTime" hidden>● 0:00</span>
+  <button class="chip ic snd" id="soundOn" role="switch" aria-checked="true" aria-label="소리 반응"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span class="bands"><i id="bB"></i><i id="bM"></i><i id="bH"></i></span></button>
   <button class="chip ic" id="flip" hidden aria-label="카메라 전환" title="카메라 전환"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h3.2l1.6-2.2h6.4l1.6 2.2H20a1.3 1.3 0 0 1 1.3 1.3v9.4a1.3 1.3 0 0 1-1.3 1.3H4a1.3 1.3 0 0 1-1.3-1.3V8.8A1.3 1.3 0 0 1 4 7.5z"/><path d="M8.7 12.6a3.4 3.4 0 0 1 5.9-1.7"/><path d="M15 9.2v1.9h-1.9"/><path d="M15.3 14.2a3.4 3.4 0 0 1-5.9 1.7"/><path d="M9 17.6v-1.9h1.9"/></svg></button>
-  <button class="chip" id="lens" hidden>렌즈</button>
-  <button class="chip" id="play" hidden>일시정지</button>
-  <button class="chip" id="fit" hidden>전체 보기</button>
-  <button class="chip" id="savePreset">☆ 저장</button>
-  <button class="chip rec" id="rec">● 녹화</button>
   <div class="seg am" id="camMode" role="group" aria-label="카메라 모드"><button data-am="0" aria-pressed="true">자동</button><button data-am="1" aria-pressed="false">수동</button></div>
   <input type="file" id="file" accept="image/*,video/*">
+  <button id="rec" hidden></button>
+</div>
+<div id="menu" hidden role="menu">
+  <div class="mt"><b id="menuTitle">Touch Visual Cam</b><span id="masterBadge" hidden>MASTER</span></div>
+  <div class="seg2"><button class="mi" id="srcCam" aria-pressed="true">카메라</button><button class="mi" id="srcFile" aria-pressed="false">사진·영상 불러오기</button></div>
+  <button class="mi" id="play" hidden>일시정지</button>
+  <button class="mi" id="fit" hidden>전체 보기</button>
+  <button class="mi" id="lens" hidden>렌즈</button>
+  <button class="mi" id="savePreset">☆ 지금 설정 저장</button>
+  <button class="mi" id="rand">랜덤 효과</button>
+  <button class="mi" id="cmode">색 모드 · <span id="cmodeL">컬러</span></button>
+  <button class="mi" id="clap">박수 (번쩍)</button>
 </div>
 <div id="status" hidden></div>
 <div id="saveBox" hidden role="dialog" aria-label="효과 저장"><b>지금 효과 저장</b><p>켜진 효과, 강도, 색 설정을 내 프리셋으로 저장해요. 아래 효과 줄 맨 앞에 ★로 나와요.</p><input type="text" id="saveName" maxlength="24" aria-label="프리셋 이름"><div class="acts"><button id="saveCancel">취소</button><button class="go" id="saveGo">저장</button></div><ul id="myList"></ul></div>
 <div id="flash"></div>
 <div id="sheet" hidden><p id="sheetMsg">녹화가 끝났어요</p><video id="review" playsinline controls loop></video><img id="reviewImg" alt="찍은 사진" hidden><div class="row"><button class="chip save" id="save">저장하기</button><button class="chip" id="discard">닫기</button></div></div>
 <div id="hint">빠르게 긁고, 꾹 누르고, 두 손가락으로 벌려 보세요<br><small>누른 채 좌우는 색, 위아래는 세기 · 두 손가락으로 줌</small></div>
-<div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5" aria-pressed="false">.5</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2" aria-pressed="false">2</button></div>
-<div class="rail" id="rail">
-  <button class="rb shutter" id="shot" aria-label="사진 찍기" title="사진 찍기"><i></i></button>
-  <button class="rb" id="edit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>효과</span></button>
-  <button class="rb" id="build" aria-pressed="false" aria-label="내 효과 만들기"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="12" r="2.4"/><circle cx="6" cy="18" r="2.4"/><path d="M8.3 6.8l7.4 4M8.3 17.2l7.4-4"/></svg><span>만들기</span><i class="dot2" id="buildDot" hidden></i></button>
-  <button class="rb" id="rand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.6 0 2.8-1.5 3.9-3.4M13.1 9.4C14.2 8 15.4 7 17 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg><span>랜덤</span></button>
-  <button class="rb" id="soundOn" role="switch" aria-checked="true" aria-label="소리 반응"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span class="bands"><i id="bB"></i><i id="bM"></i><i id="bH"></i></span></button>
-  <button class="rb" id="cmode" aria-label="색 모드"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span id="cmodeL">컬러</span></button>
-  <button class="rb" id="clap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg><span>박수</span></button>
-</div>
 <div id="builder" hidden><div class="ph"><b>내 효과 만들기</b><button class="chip" id="builderClose">닫기</button></div><div class="chain" id="chainBox"></div></div>
 <div id="panel" hidden>
   <div class="ph"><div class="seg tabs" id="ptabs" role="group" aria-label="패널"><button data-t="fx" aria-pressed="true">효과</button><button data-t="adj" aria-pressed="false">보정</button><button data-t="cam" aria-pressed="false">카메라</button></div><button class="chip" id="panelClose">닫기</button></div>
@@ -307,8 +355,17 @@ h1{display:none}
   </div>
 </div>
 <div id="manual" hidden></div>
-<div class="bar">
-  <div class="fx pre" id="presets"></div>
+<div id="dock">
+  <div class="qa"><div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5" aria-pressed="false">.5</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2" aria-pressed="false">2</button></div><span>강도</span><input type="range" id="quickAmt" min="0" max="100" value="60" aria-label="효과 강도"><span class="val" id="quickAmtV">60</span></div>
+  <div class="bar">
+    <div class="fx pre" id="presets"></div>
+  </div>
+  <div class="shrow">
+    <button class="side" id="edit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>효과</span></button>
+    <button class="shutter" id="shot" aria-label="사진 찍기"><i></i></button>
+    <button class="side" id="build" aria-pressed="false" aria-label="내 효과 만들기"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="12" r="2.4"/><circle cx="6" cy="18" r="2.4"/><path d="M8.3 6.8l7.4 4M8.3 17.2l7.4-4"/></svg><span>만들기</span><i class="dot2" id="buildDot" hidden></i></button>
+  </div>
+  <div class="modes" id="capMode" role="group" aria-label="촬영 모드"><button data-cm="photo" aria-pressed="true">사진</button><button data-cm="video" aria-pressed="false">동영상</button></div>
 </div>
 </div>
 <p class="note">휴대폰에서 이 링크를 열면 전체 화면으로 보여요.</p>
@@ -546,8 +603,9 @@ const mkTarget = target;
 // @CHAIN  "내 효과 만들기": a chain of blocks (nodes). Each block is its own small full-screen pass, so blocks run in any order.
 // master features: only for the owner's own use, hidden in the public / store build.
 // turn on with ?master=1 in the address (remembered on this device), off with ?master=0
-const MASTER = (() => { try { const q = new URLSearchParams(location.search).get('master'); if (q === '1') localStorage.setItem('touchVisual.master', '1'); if (q === '0') localStorage.removeItem('touchVisual.master'); return localStorage.getItem('touchVisual.master') === '1'; } catch (e) { return false; } })();
+let MASTER = (() => { try { const q = new URLSearchParams(location.search).get('master'); if (q === '1') localStorage.setItem('touchVisual.master', '1'); if (q === '0') localStorage.removeItem('touchVisual.master'); return localStorage.getItem('touchVisual.master') === '1'; } catch (e) { return false; } })();
 const preName = (pr) => (MASTER && pr.mname) || pr.name;
+function setMaster(on) { MASTER = on; try { if (on) localStorage.setItem('touchVisual.master', '1'); else localStorage.removeItem('touchVisual.master'); } catch (e) {} }
 // Every block parameter can be wired to an input (touch, finger position, sound bands, time waves), like patching nodes.
 const CH_HEAD = `precision highp float;uniform sampler2D uIn;uniform sampler2D uPrev;uniform vec2 uView;uniform vec2 uPts;uniform float uTime;uniform vec4 uP;uniform vec4 uT;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -974,7 +1032,8 @@ $('saveGo').onclick = () => {
 $('myList').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (!b) return; const mine = loadMine(); const keep = PRESETS[current]; mine.splice(+b.dataset.del, 1); storeMine(mine); rebuildPresets(); ((i) => { current = i; markPreset(i); })(PRESETS.indexOf(keep)); });
 
 const syncFx = () => $('fx').querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', String(on[x.dataset.k])));
-const setSlider = (id, v) => { const el = $(id); el.value = Math.round(v * 100); $(id + 'V').textContent = el.value; el.style.setProperty('--p', el.value + '%'); };
+const setSlider = (id, v) => { const el = $(id); el.value = Math.round(v * 100); $(id + 'V').textContent = el.value; el.style.setProperty('--p', el.value + '%'); if (id === 'dist') { const q = $('quickAmt'); q.value = el.value; $('quickAmtV').textContent = el.value; q.style.setProperty('--p', el.value + '%'); } };
+$('quickAmt').oninput = (e) => { amount = e.target.value / 100; setSlider('dist', amount); };
 // swipe strip of presets, like a camera app's filter row: whatever stops in the middle is applied
 function carousel(el, pick) {
   let t = 0, prog = false;
@@ -1009,10 +1068,21 @@ function randomize() {
 }
 centreOn = carousel($('presets'), (i) => { if (i !== current || $('presets').querySelector('[aria-pressed=true]') == null) applyPreset(i); });
 $('rand').onclick = randomize;
-$('edit').onclick = () => { const open = $('panel').hidden; $('panel').hidden = !open; $('edit').setAttribute('aria-pressed', String(open)); $('rail').hidden = open; };
+const tuckManual = () => { if (camS.on && manShow) { manShow = false; syncDslr(); } };
+$('edit').onclick = () => { const open = $('panel').hidden; if (open) tuckManual(); if (open && !$('builder').hidden) $('build').click(); $('panel').hidden = !open; $('edit').setAttribute('aria-pressed', String(open)); };
 $('panelClose').onclick = () => $('edit').click();
+// menu: things used now and then live here instead of on the picture
+const menuOpen = (o) => { $('menu').hidden = !o; $('menuBtn').setAttribute('aria-expanded', String(o)); };
+$('menuBtn').onclick = () => menuOpen($('menu').hidden);
+$('menu').addEventListener('click', (e) => { if (e.target.closest('.mi')) setTimeout(() => menuOpen(false), 120); });
+document.addEventListener('pointerdown', (e) => { if (!$('menu').hidden && !e.target.closest('#menu,#menuBtn')) menuOpen(false); }, true);
+// master features: press and hold the title in the menu for a second to turn them on or off
+function longPress(el, fn, ms = 900) { let tm = 0; const stop = () => clearTimeout(tm); el.addEventListener('pointerdown', () => { stop(); tm = setTimeout(fn, ms); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop)); el.addEventListener('contextmenu', (e) => e.preventDefault()); }
+longPress(document.querySelector('#menu .mt'), () => { setMaster(!MASTER); $('masterBadge').hidden = !MASTER; rebuildPresets(); markPreset(current); try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} say(MASTER ? '마스터 기능 켜짐' : '마스터 기능 꺼짐'); setTimeout(() => { if (status.textContent.startsWith('마스터')) say(''); }, 1500); });
+// panels stop just above the bottom controls, whatever their height
+{ const ph = document.querySelector('.phone'), d = $('dock'); const upd = () => ph.style.setProperty('--dockH', d.offsetHeight + 'px'); upd(); if (window.ResizeObserver) new ResizeObserver(upd).observe(d); }
 const syncChain = (() => { const s = chainUI($('chainBox'), () => chain, (c) => { chain = c; $('buildDot').hidden = !chainActive(chain); markPreset(-1); }, () => openSave()); return () => { s(); $('buildDot').hidden = !chainActive(chain); }; })();
-$('build').onclick = () => { const open = $('builder').hidden; if (open && !$('panel').hidden) $('edit').click(); $('builder').hidden = !open; $('build').setAttribute('aria-pressed', String(open)); $('rail').hidden = open; if (open) syncChain(); };
+$('build').onclick = () => { const open = $('builder').hidden; if (open) tuckManual(); if (open && !$('panel').hidden) $('edit').click(); $('builder').hidden = !open; $('build').setAttribute('aria-pressed', String(open)); if (open) syncChain(); };
 $('builderClose').onclick = () => $('build').click();
 // clean view: with the panel open, tapping the picture closes it and hides every control; a quick tap brings them back
 const phone = document.querySelector('.phone'); let tapAt = null;
@@ -1051,17 +1121,21 @@ function startRec() {
   wholeClip = src === 'file' && !img;
   if (wholeClip) { video.loop = false; video.currentTime = 0; video.play().catch(() => {}); }
   rec.start(500); recStart = performance.now();
-  $('rec').setAttribute('aria-pressed', 'true');
-  recTimer = setInterval(() => { $('rec').textContent = '■ ' + Math.round((performance.now() - recStart) / 1000) + '초'; }, 250);
+  $('rec').setAttribute('aria-pressed', 'true'); recUI(true);
+  recTimer = setInterval(() => { const s = Math.floor((performance.now() - recStart) / 1000); $('recTime').textContent = '● ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 250);
 }
-function stopRec() { if (!recorder) return; clearInterval(recTimer); $('rec').textContent = '● 녹화'; $('rec').setAttribute('aria-pressed', 'false'); if (recorder.state !== 'inactive') recorder.stop(); recorder = null; }
+function stopRec() { if (!recorder) return; clearInterval(recTimer); recUI(false); $('rec').setAttribute('aria-pressed', 'false'); if (recorder.state !== 'inactive') recorder.stop(); recorder = null; }
 $('rec').onclick = () => (recorder ? stopRec() : startRec());
 video.addEventListener('ended', () => { if (wholeClip && recorder) stopRec(); });
 $('discard').onclick = () => { $('sheet').hidden = true; $('review').pause(); };
 // ---- photo: the next frame is drawn again at camera resolution (effects + adjustments included) and read back as a JPEG
 let photoReq = false;
 const PHOTO_MAX = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
-$('shot').onclick = () => { if (photoReq) return; photoReq = true; $('shot').classList.add('busy'); };
+// one shutter, like the phone camera: 사진 takes a photo, 동영상 starts / stops recording
+let capMode = 'photo';
+function recUI(on) { $('shot').classList.toggle('recording', on); $('shot').setAttribute('aria-label', on ? '녹화 멈추기' : capMode === 'video' ? '녹화 시작' : '사진 찍기'); $('recTime').hidden = !on; if (on) $('recTime').textContent = '● 0:00'; $('capMode').querySelectorAll('button').forEach((b) => { b.disabled = on; }); }
+$('capMode').addEventListener('click', (e) => { const b = e.target.closest('[data-cm]'); if (!b || recorder) return; capMode = b.dataset.cm; $('capMode').querySelectorAll('[data-cm]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); $('shot').classList.toggle('video', capMode === 'video'); recUI(false); });
+$('shot').onclick = () => { if (capMode === 'video') { if (recorder) stopRec(); else startRec(); return; } if (photoReq) return; photoReq = true; $('shot').classList.add('busy'); };
 function photoSize(cw, ch, sw, sh) {
   let k = Math.max(3, Math.min(sw / cw, sh / ch));
   k = Math.min(k, PHOTO_MAX / Math.max(cw, ch));

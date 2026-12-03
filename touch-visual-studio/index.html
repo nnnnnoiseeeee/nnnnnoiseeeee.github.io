@@ -191,6 +191,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 #saveBox[hidden],#saveBox ul:empty{display:none}
 .strip .chip.mine{border-color:rgba(255,214,10,.6)}
 
+.qa{display:flex;align-items:center;gap:12px;padding:8px 16px 0;background:var(--panel);border-top:1px solid var(--line);color:var(--soft);font-size:13px}.qa input{flex:1;max-width:420px}.qa .val{color:var(--ink)}
 .strip{position:relative;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 50% 10px;background:var(--panel);border-top:1px solid var(--line);scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
 .left{position:relative}
@@ -214,7 +215,7 @@ main.wide aside{display:none}
 <body>
 <div class="app">
 <header>
-  <b>Touch Visual Studio</b><span id="masterBadge" hidden style="font:700 10px 'Red Hat Text',system-ui,sans-serif;letter-spacing:.08em;color:#000;background:#ffd23f;border-radius:6px;padding:2px 6px">MASTER</span>
+  <b id="appTitle" title="" style="-webkit-user-select:none;user-select:none">Touch Visual Studio</b><span id="masterBadge" hidden style="font:700 10px 'Red Hat Text',system-ui,sans-serif;letter-spacing:.08em;color:#000;background:#ffd23f;border-radius:6px;padding:2px 6px">MASTER</span>
   <div class="seg" role="group" aria-label="소스">
     <button id="mCam" aria-pressed="true">웹캠</button>
     <button id="mClip" aria-pressed="false">영상 파일</button>
@@ -238,6 +239,7 @@ main.wide aside{display:none}
       <div id="manual" hidden></div>
       <div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5">0.5×</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2">2×</button><span class="zv" id="zoomV">1.0×</span></div>
     </div>
+    <div class="qa"><span>강도</span><input type="range" id="quickAmt" min="0" max="100" value="60" aria-label="효과 강도"><span class="val" id="quickAmtV">60</span></div>
     <div class="strip" id="presets" aria-label="효과 프리셋 (옆으로 넘기면 가운데 효과가 적용돼요)"></div>
     <div class="transport" id="tCam">
       <span class="note" style="margin:0">녹화하면 웹캠 원본과 마우스 조작이 같이 저장되고, 끝나면 원본 화질로 내보낼 수 있어요.</span>
@@ -557,8 +559,9 @@ function ensureTargets(w, h, pw, ph) {
 // @CHAIN  "내 효과 만들기": a chain of blocks (nodes). Each block is its own small full-screen pass, so blocks run in any order.
 // master features: only for the owner's own use, hidden in the public / store build.
 // turn on with ?master=1 in the address (remembered on this device), off with ?master=0
-const MASTER = (() => { try { const q = new URLSearchParams(location.search).get('master'); if (q === '1') localStorage.setItem('touchVisual.master', '1'); if (q === '0') localStorage.removeItem('touchVisual.master'); return localStorage.getItem('touchVisual.master') === '1'; } catch (e) { return false; } })();
+let MASTER = (() => { try { const q = new URLSearchParams(location.search).get('master'); if (q === '1') localStorage.setItem('touchVisual.master', '1'); if (q === '0') localStorage.removeItem('touchVisual.master'); return localStorage.getItem('touchVisual.master') === '1'; } catch (e) { return false; } })();
 const preName = (pr) => (MASTER && pr.mname) || pr.name;
+function setMaster(on) { MASTER = on; try { if (on) localStorage.setItem('touchVisual.master', '1'); else localStorage.removeItem('touchVisual.master'); } catch (e) {} }
 // Every block parameter can be wired to an input (touch, finger position, sound bands, time waves), like patching nodes.
 const CH_HEAD = `precision highp float;uniform sampler2D uIn;uniform sampler2D uPrev;uniform vec2 uView;uniform vec2 uPts;uniform float uTime;uniform vec4 uP;uniform vec4 uT;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -1144,6 +1147,7 @@ function syncUI() {
   $('presets').querySelectorAll('[data-i]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.i === presetIdx)));
   $('dist').value = Math.round(S.amount * 100); $('distV').textContent = $('dist').value;
   $('base').value = Math.round(S.base * 100); $('baseV').textContent = $('base').value;
+  $('quickAmt').value = $('dist').value; $('quickAmtV').textContent = $('dist').value;
   $('motionOn').setAttribute('aria-checked', String(S.motion)); $('soundOn').setAttribute('aria-checked', String(S.sound));
   if ($('zoomV')) showZoom();
   const cm = S.colorMode || 0, c = S.cam;
@@ -1175,6 +1179,7 @@ const centreOn = carousel($('presets'), (i) => { if (i !== presetIdx) applyPrese
 $('rand').onclick = randomize;
 $('fx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; presetIdx = -1; if (b.id === 'allOff') EFFECTS.forEach(([k]) => S.on[k] = false); else S.on[b.dataset.k] = !S.on[b.dataset.k]; changed(); });
 $('dist').oninput = (e) => { S.amount = e.target.value / 100; changed(); };
+$('quickAmt').oninput = (e) => { S.amount = e.target.value / 100; changed(); };
 $('base').oninput = (e) => { S.base = e.target.value / 100; changed(); };
 $('motionOn').onclick = () => { S.motion = !S.motion; changed(); };
 $('colorSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) { S.colorMode = +b.dataset.c; changed(); } });
@@ -1371,6 +1376,9 @@ function loop(ts) {
   if (mode === 'clip' && clip) { $('tcur').textContent = fmt(video.currentTime - clip.start, 1); if (document.activeElement !== $('seek')) $('seek').value = String(video.currentTime); }
 }
 rebuildPresets(); syncUI(); applyPreset(mineN); setMode('cam'); startCam(); $('masterBadge').hidden = !MASTER;
+{ let tm = 0; const el = $('appTitle'), stop = () => clearTimeout(tm);
+  el.addEventListener('pointerdown', () => { stop(); tm = setTimeout(() => { setMaster(!MASTER); $('masterBadge').hidden = !MASTER; rebuildPresets(); syncUI(); say(MASTER ? '마스터 기능 켜짐' : '마스터 기능 꺼짐'); setTimeout(() => say(''), 1500); }, 900); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop)); }
 requestAnimationFrame(loop);
 })();
 </script>
