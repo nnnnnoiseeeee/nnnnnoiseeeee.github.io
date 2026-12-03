@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Touch Visual Cam</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday toy: a visual instrument you play with your fingers
+   IDEA the camera viewfinder of a phone app, the same layout as the iOS prototype
+   PICTURE the live shader canvas, full-bleed, the whole screen
+   COLOUR black ground, white ink, magenta #ff3d8b accent, glassy dark panels
+   TYPE Red Hat Display + Red Hat Text
+   LAYOUT phone screen: full-screen on a phone, a phone-shaped frame centred on a laptop */
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--soft:rgba(255,255,255,.66);--glass:rgba(10,10,14,.55);--line:rgba(255,255,255,.16);--acc:#ff3d8b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Red Hat Text",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.top{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none}
+.top>*{pointer-events:auto}
+h1{font:700 18px/1.1 "Red Hat Display",system-ui,sans-serif;margin:0;width:100%;letter-spacing:-.01em}
+.chip{font:500 14px "Red Hat Text",system-ui,sans-serif;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:38px;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.chip[aria-pressed=true]{background:var(--ink);color:#000;border-color:var(--ink)}
+.chip:focus-visible,.sw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#status{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);max-width:min(92vw,520px);background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--soft);text-align:center;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:500 17px "Red Hat Display",system-ui,sans-serif;color:var(--ink);text-shadow:0 1px 8px rgba(0,0,0,.6);pointer-events:none;transition:opacity .6s;text-align:center}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(16px,env(safe-area-inset-left,0px));background:var(--glass);border-top:1px solid var(--line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;max-width:720px;margin:0 auto}
+.row+.row{margin-top:10px}
+.tg{display:flex;align-items:center;gap:8px}
+.sw{position:relative;width:48px;height:28px;border-radius:999px;border:0;background:rgba(255,255,255,.25);cursor:pointer;padding:0;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-checked=true]{background:var(--acc)}
+.sw[aria-checked=true]::after{transform:translateX(20px)}
+.meter{width:56px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--acc)}
+#clap{margin-left:auto}
+.sl{display:flex;align-items:center;gap:12px;flex:1}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#fff var(--p,60%),rgba(255,255,255,.3) var(--p,60%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.3)}
+input[type=range]::-moz-range-progress{height:4px;background:#fff}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff}
+.val{width:32px;text-align:right;font-variant-numeric:tabular-nums}
+#file{display:none}
+.phone{position:relative;width:100%;height:100%;overflow:hidden;background:#000}
+.note{display:none}
+@media(min-width:640px) and (min-height:560px){body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#15151b}.phone{height:min(860px,calc(100% - 72px));width:auto;aspect-ratio:9/19.5;border-radius:42px;border:10px solid #2a2a33;box-shadow:0 0 0 1px #3a3a46}.note{display:block;font-size:13px;color:var(--soft)}.top{padding-top:22px}}
+@media(max-width:480px){h1{font-size:16px}.chip{padding:7px 12px;font-size:13px}}
+.fx{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px))) 2px;padding:0 max(16px,env(safe-area-inset-left,0px)) 4px;scrollbar-width:none}
+.fx::-webkit-scrollbar{display:none}
+.fx .chip{flex:0 0 auto;scroll-snap-align:start;padding:7px 12px;min-height:34px;font-size:13px}
+.fx .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#tip{font-size:12px;color:var(--soft);margin:0 0 8px}
+.fx .chip.new{border-color:rgba(143,211,255,.7)}
+.fx #allOff{background:transparent}
+</style>
+</head>
+<body>
+
+<div class="phone">
+<canvas id="gl"></canvas>
+<div class="top">
+  <h1>Touch Visual Cam</h1>
+  <button class="chip" id="srcCam" aria-pressed="false">카메라</button>
+  <button class="chip" id="srcDemo" aria-pressed="true">데모 장면</button>
+  <button class="chip" id="srcFile" aria-pressed="false">사진·영상</button>
+  <button class="chip" id="flip" hidden>전환</button>
+  <input type="file" id="file" accept="image/*,video/*">
+</div>
+<div id="status" hidden></div>
+<div id="hint">빠르게 긁고, 꾹 누르고, 두 손가락으로 벌려 보세요</div>
+<div class="bar">
+  <p id="tip">하나만 켜면 그 효과만, 여러 개 켜면 겹쳐서 적용돼요. 파란 테두리가 새 효과예요.</p>
+  <div class="fx" id="fx"></div>
+  <div class="row">
+    <div class="tg"><span>소리 반응</span><button class="sw" id="soundOn" role="switch" aria-checked="true" aria-label="소리 반응"></button><span class="meter"><i id="lvl"></i></span></div>
+    <button class="chip" id="clap">박수 테스트</button>
+  </div>
+  <div class="row">
+    <label class="sl" for="dist"><span>강도</span><input id="dist" type="range" min="0" max="100" value="60"><span class="val" id="distV">60</span></label>
+  </div>
+</div>
+</div>
+<p class="note">휴대폰에서 이 링크를 열면 전체 화면으로 보여요.</p>
+
+<script>
+(() => {
+const MAXR = 16, MAXF = 5, LIFE = 3.2, ATTACK = 0.03, RELEASE = 0.45, BOOST = 2.5, FLOOR = -55, CEIL = -12, SMEAR = 70, FIELD_DIV = 4;
+const EFFECTS = [
+  ['liquid', '물결', 1], ['smear', '물감 번짐', 1], ['swirl', '소용돌이', 1], ['lens', '렌즈', 1], ['chroma', '색수차', 1],
+  ['echo', '잔상', 0], ['glitch', '글리치', 0], ['mosaic', '모자이크', 0], ['thermal', '열화상', 0], ['kaleido', '만화경', 0],
+  ['shatter', '유리 조각', 0, 1], ['particles', '입자 흩어짐', 0, 1], ['drip', '픽셀 흘러내림', 0, 1], ['halftone', '하프톤', 0, 1],
+  ['ascii', 'ASCII', 0, 1], ['neon', '네온 윤곽', 0, 1], ['chrome', '액체 금속', 0, 1], ['tunnel', '터널', 0, 1],
+];
+const $ = (id) => document.getElementById(id);
+const cvs = $('gl'), status = $('status'), hint = $('hint');
+const say = (t) => { status.textContent = t; status.hidden = !t; };
+
+const COMMON = `precision highp float;
+float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vnoise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);vec2 u=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),u.x),mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),u.x),u.y);}
+float fbm(vec2 p){float v=0.0;float a=0.5;for(int i=0;i<3;i++){v+=a*vnoise(p);p=p*2.03+vec2(17.1,9.2);a*=0.5;}return v;}
+`;
+
+const ENC = `vec2 dec(vec4 s){return (s.rg*255.0-128.0)/127.0;}`;
+
+// Pass 1: wet-paint field. rg = push vector, b = energy. Fingers drag it, it drifts with itself and slowly heals.
+const FIELD_FS = COMMON + ENC + `
+uniform sampler2D uPrev;uniform vec2 uRes;uniform vec2 uViewPts;uniform vec4 uF[${MAXF}];uniform vec4 uFV[${MAXF}];uniform float uDt;
+void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 q=vec2(uv.x,1.0-uv.y)*uViewPts;
+ vec4 s=texture2D(uPrev,uv);vec2 d=dec(s);
+ vec4 s2=texture2D(uPrev,uv+vec2(-d.x,d.y)*7.0/uViewPts);
+ d=mix(d,dec(s2),0.5);float e=mix(s.b,s2.b,0.5);
+ d=sign(d)*max(abs(d)*exp(-uDt*0.8)-1.0/127.0,0.0);
+ e=max(e*exp(-uDt*1.3)-1.0/255.0,0.0);
+ for(int i=0;i<${MAXF};i++){vec4 f=uF[i];if(f.w>0.5){vec4 v=uFV[i];float sp=v.z;vec2 rel=q-f.xy;
+  float r=22.0+min(sp*0.035,70.0);float w=exp(-dot(rel,rel)/(r*r));
+  vec2 dir=sp>1.0?v.xy/sp:vec2(0.0);
+  d+=dir*w*min(sp/600.0,1.4)*uDt*10.0;
+  e+=w*(min(sp/450.0,1.0)*uDt*6.0+f.z*uDt*2.0);}}
+ d=clamp(d,-1.0,1.0);e=clamp(e,0.0,1.0);
+ gl_FragColor=vec4((d*127.0+128.0)/255.0,e,1.0);}`;
+
+// Pass 2: the picture. All layers in one shader; each effect is a uniform switch.
+const MAIN_FS = COMMON + ENC + `
+uniform sampler2D uTex;uniform sampler2D uField;uniform sampler2D uPrevFrame;
+uniform vec2 uView;uniform vec2 uViewPts;uniform vec2 uSrc;uniform float uMirror;uniform float uTime;uniform float uUnit;uniform float uGain;uniform float uAmt;uniform float uLevel;uniform float uNF;
+uniform vec4 uRipples[${MAXR}];uniform vec4 uRipD[${MAXR}];uniform vec4 uF[${MAXF}];
+uniform float e_liquid;uniform float e_smear;uniform float e_swirl;uniform float e_lens;uniform float e_chroma;uniform float e_echo;uniform float e_glitch;uniform float e_mosaic;uniform float e_thermal;uniform float e_kaleido;uniform float e_shatter;uniform float e_particles;uniform float e_drip;uniform float e_halftone;uniform float e_ascii;uniform float e_neon;uniform float e_chrome;uniform float e_tunnel;uniform vec4 uTC;
+vec4 srcAt(vec2 q){float s=max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 uv=clamp((q-off)/(uSrc*s),0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;return texture2D(uTex,uv);}
+vec4 waveField(vec2 q){
+ float n=fbm(q*0.011+vec2(uTime*0.13,-uTime*0.09));float n2=fbm(q*0.023+vec2(-uTime*0.07,uTime*0.11)+31.7);
+ vec2 disp=vec2(0.0);float inten=0.0;float crest=0.0;
+ for(int i=0;i<${MAXR};i++){vec4 r=uRipples[i];if(r.w>0.0){float age=r.z;vec2 d=q-r.xy;float L=max(length(d),0.001);vec2 dir=d/L;
+  vec4 rd=uRipD[i];float dist=L;
+  if(rd.z>0.0){float a=dot(d,rd.xy);float b=dot(d,vec2(-rd.y,rd.x));dist=length(vec2(a/(1.0+rd.z),b*(1.0+rd.z*0.25)));}
+  float lobes=vnoise(dir*2.7+vec2(float(i)*7.13,age*0.8));float radius=(170.0+190.0*lobes)*pow(age,0.8);
+  float x=dist+(n-0.5)*(70.0+90.0*age)+(n2-0.5)*40.0-radius;float width=28.0+70.0*age;
+  float a=exp(-(x*x)/(width*width))*exp(-age*1.15)*r.w;float wave=sin(x*0.085-age*7.0);
+  disp+=dir*wave*a+vec2(-dir.y,dir.x)*(n2-0.5)*1.6*a;inten+=a;crest+=a*abs(wave);}}
+ return vec4(disp,inten,crest);}
+vec3 hueRotate(vec3 col,float angle){vec3 k=vec3(0.57735);float cs=cos(angle);return col*cs+cross(k,col)*sin(angle)+k*dot(k,col)*(1.0-cs);}
+vec2 hash22(vec2 p){return vec2(hash21(p),hash21(p+19.19));}
+float lum(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
+float fieldE(vec2 q){return texture2D(uField,vec2(q.x/uViewPts.x,1.0-q.y/uViewPts.y)).b;}
+float glyph(float n,vec2 p){p=floor(p*vec2(4.0,-4.0)+2.5);if(clamp(p.x,0.0,4.0)==p.x&&clamp(p.y,0.0,4.0)==p.y){if(mod(floor(n/exp2(p.x+5.0*p.y)),2.0)>0.5)return 1.0;}return 0.0;}
+void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
+ vec4 fs=texture2D(uField,vec2(q.x/uViewPts.x,1.0-q.y/uViewPts.y));vec2 fd=dec(fs);float fe=fs.b;
+ vec2 sq=q;
+ if(e_kaleido>0.5){vec2 c=uViewPts*0.5;vec2 r=sq-c;float seg=6.2831853/8.0;float ang=mod(atan(r.y,r.x)+uTime*0.12,seg);ang=abs(ang-seg*0.5);sq=c+vec2(cos(ang),sin(ang))*length(r);}
+ float fmask=0.0;
+ for(int i=0;i<${MAXF};i++){vec4 f=uF[i];if(f.w>0.5){vec2 rel=sq-f.xy;float dd=dot(rel,rel);float hold=f.z;
+  float R=55.0+130.0*hold;float w=exp(-dd/(R*R));
+  if(e_swirl>0.5){float ang=(0.4+3.6*hold)*w*uAmt*uGain;float cs=cos(ang);float sn=sin(ang);rel=vec2(cs*rel.x-sn*rel.y,sn*rel.x+cs*rel.y);}
+  if(e_lens>0.5){float Lr=60.0+80.0*hold;float wl=exp(-dd/(Lr*Lr));rel*=1.0-(0.2+0.5*hold)*wl*uAmt;}
+  sq=f.xy+rel;fmask=max(fmask,w*(0.25+0.75*hold));}}
+ if(uNF>1.5){vec2 a=uF[0].xy;vec2 ab=uF[1].xy-a;float L=length(ab);if(L>1.0){vec2 nn=ab/L;float t=clamp(dot(q-a,nn)/L,0.0,1.0);vec2 off=q-(a+ab*t);float dd=length(off);
+  float w=exp(-dd*dd/1600.0)*sin(t*3.14159);sq+=nn*sin(dd*0.18-uTime*9.0)*16.0*w*uAmt*uGain-off*0.4*w*uAmt;fmask=max(fmask,w);}}
+ if(e_smear>0.5)sq-=fd*${SMEAR}.0*uAmt*uGain;
+ vec4 wf=vec4(0.0);if(e_liquid>0.5){wf=waveField(q)*uGain;sq+=wf.xy*46.0*uAmt;}
+ float mask=clamp(smoothstep(0.04,0.55,wf.w+wf.z*0.25)+fe*1.3+fmask*0.6+length(fd)*0.9,0.0,1.0);
+ float gli=0.0;
+ if(e_glitch>0.5){float rowH=3.0+12.0*hash21(vec2(floor(uTime*7.0),1.0));float row=floor(q.y/rowH);float h=hash21(vec2(row,floor(uTime*15.0)));
+  gli=step(0.5,h)*(h-0.5)*2.0*clamp(mask*1.5+uLevel*0.9,0.0,1.0);sq.x+=(hash21(vec2(row,3.7))-0.5)*170.0*gli*uAmt;}
+ if(e_mosaic>0.5){float m=clamp(mask*1.6+uLevel*0.4,0.0,1.0);if(m>0.05){float cell=2.0+24.0*m*uAmt;sq=(floor(sq/cell)+0.5)*cell;}}
+ float tm=clamp(fe*1.6+fmask*0.8+length(fd)*0.6,0.0,1.0);
+ float edge=0.0;float shade=0.0;
+ if(e_shatter>0.5){vec2 g=q/64.0;vec2 gi=floor(g);float d1=9.0;float d2=9.0;vec2 best=vec2(0.0);vec2 bid=vec2(0.0);
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 id=gi+vec2(float(x),float(y));vec2 pt=id+0.15+0.7*hash22(id);float d=length(g-pt);if(d<d1){d2=d1;d1=d;best=pt;bid=id;}else if(d<d2){d2=d;}}
+  vec2 cc=best*64.0;float s=clamp(fieldE(cc)*4.0+uLevel*0.3,0.0,1.0)*(0.5+uAmt);
+  vec2 rel=sq-cc;float a=(hash21(bid+3.3)-0.5)*1.6*s;rel=vec2(cos(a)*rel.x-sin(a)*rel.y,sin(a)*rel.x+cos(a)*rel.y)*(1.0+(hash21(bid)-0.5)*0.3*s);
+  sq=cc+rel+(hash22(bid+7.7)-0.5)*120.0*s+fd*60.0*s;edge=s*(1.0-smoothstep(0.0,0.035,d2-d1));shade=(hash21(bid+1.7)-0.5)*0.5*s;}
+ float hole=0.0;
+ if(e_particles>0.5){float a=clamp(fe*1.8+uLevel*0.4,0.0,1.0)*(0.4+uAmt);vec2 cid=floor(q/3.0);float h=hash21(cid);
+  vec2 jit=(hash22(cid+5.1)-0.5)*90.0+fd*160.0+vec2(0.0,-60.0)*h;sq+=jit*a*(0.2+h)*a;hole=step(h,a*0.55);}
+ if(e_drip>0.5){float a=clamp(fe*1.8+fmask*0.5+uLevel*0.4,0.0,1.0)*(0.4+uAmt);if(a>0.02){float best2=-1.0;vec2 bq=sq;
+  float step2=(6.0+10.0*hash21(vec2(floor(q.x/2.0),9.0)))*a;
+  for(int i=0;i<16;i++){vec2 tq=sq-vec2(0.0,float(i)*step2)-fd*float(i)*3.0;float l=lum(srcAt(tq).rgb)-float(i)*0.004;if(l>best2){best2=l;bq=tq;}}sq=bq;}}
+ vec4 c=srcAt(sq);
+ c.rgb*=1.0+shade;if(edge>0.0)c.rgb=mix(c.rgb,vec3(1.0),edge*0.85);
+ if(hole>0.5)c.rgb*=0.12;
+ if(e_chroma>0.5&&mask>0.001){float s=mask*(0.5+uAmt*0.5);vec2 dir=fd+wf.xy;float len=length(dir);dir=len>0.0001?dir/len:vec2(1.0,0.0);
+  vec2 o=dir*(3.0+14.0*s);vec3 split=vec3(srcAt(sq+o).r,c.g,srcAt(sq-o).b);
+  c.rgb=mix(c.rgb,hueRotate(split,s*3.2+uTime*1.3+wf.z*1.5+fe*2.0),clamp(s*1.2,0.0,1.0));}
+ if(gli>0.01){c.r=srcAt(sq+vec2(9.0*gli,0.0)).r;c.b=srcAt(sq-vec2(9.0*gli,0.0)).b;}
+ if(e_thermal>0.5){float l=dot(c.rgb,vec3(0.299,0.587,0.114));l=fract(l+fe*0.3+uTime*0.03);
+  vec3 th=vec3(smoothstep(0.2,0.55,l),smoothstep(0.5,0.85,l),smoothstep(0.0,0.25,l)*(1.0-smoothstep(0.3,0.55,l))+smoothstep(0.85,1.0,l));
+  c.rgb=mix(c.rgb,th,clamp(mask*1.4,0.0,1.0));}
+ float tm2=clamp(tm+uLevel*0.35,0.0,1.0);
+ if(e_halftone>0.5&&tm2>0.01){float cs=7.0;mat2 R=mat2(0.7071,-0.7071,0.7071,0.7071);vec2 rq=R*q;vec2 cell=(floor(rq/cs)+0.5)*cs;vec2 cq=cell*R;
+  vec3 col=srcAt(cq-(q-sq)).rgb;float r=sqrt(1.0-lum(col))*0.62*cs;float dot1=1.0-smoothstep(r-0.8,r+0.8,length(rq-cell));
+  vec3 ht=mix(vec3(0.97,0.95,0.9),col*0.85,dot1);c.rgb=mix(c.rgb,ht,smoothstep(0.0,0.4,tm2));}
+ if(e_ascii>0.5&&tm2>0.01){float cs=8.0;vec2 cell=(floor(q/cs)+0.5)*cs;vec3 col=srcAt(cell-(q-sq)).rgb;float l=lum(col);
+  float n=4096.0;if(l>0.2)n=65600.0;if(l>0.3)n=332772.0;if(l>0.4)n=15255086.0;if(l>0.5)n=23385164.0;if(l>0.6)n=15252014.0;if(l>0.7)n=13199452.0;if(l>0.8)n=11512810.0;
+  vec3 ac=col*1.3*glyph(n,(q-cell)/cs*1.6);c.rgb=mix(c.rgb,ac,smoothstep(0.0,0.35,tm2));}
+ if(e_neon>0.5&&tm2>0.01){float o=1.5;float gx=lum(srcAt(sq+vec2(o,0.0)).rgb)-lum(srcAt(sq-vec2(o,0.0)).rgb);float gy=lum(srcAt(sq+vec2(0.0,o)).rgb)-lum(srcAt(sq-vec2(0.0,o)).rgb);
+  float e=clamp(length(vec2(gx,gy))*5.0,0.0,1.0);vec3 neon=hueRotate(vec3(1.0,0.15,0.55),uTime*1.5+q.y*0.012+q.x*0.006);
+  c.rgb=mix(c.rgb,c.rgb*0.22+neon*e*1.8,smoothstep(0.0,0.35,tm2));}
+ if(e_chrome>0.5&&tm2>0.01){float o=2.5;vec2 nq=q*0.018+vec2(uTime*0.2,-uTime*0.15);
+  float gx=lum(srcAt(sq+vec2(o,0.0)).rgb)-lum(srcAt(sq-vec2(o,0.0)).rgb)+(fbm(nq+vec2(0.05,0.0))-fbm(nq-vec2(0.05,0.0)))*2.5+fd.x*0.15;
+  float gy=lum(srcAt(sq+vec2(0.0,o)).rgb)-lum(srcAt(sq-vec2(0.0,o)).rgb)+(fbm(nq+vec2(0.0,0.05))-fbm(nq-vec2(0.0,0.05)))*2.5+fd.y*0.15;
+  vec3 nrm=normalize(vec3(-gx*4.0,-gy*4.0,1.0));float r=nrm.y*0.9+0.5;
+  vec3 sky=mix(vec3(0.55,0.62,0.75),vec3(0.98,0.99,1.0),smoothstep(0.5,1.2,r));vec3 ground=mix(vec3(0.05,0.05,0.07),vec3(0.35,0.33,0.32),smoothstep(-0.3,0.45,r));
+  vec3 ch=mix(ground,sky,smoothstep(0.42,0.5,r))+pow(max(dot(nrm,normalize(vec3(-0.4,-0.5,0.75))),0.0),30.0)*0.9;
+  ch*=0.85+0.3*c.rgb;c.rgb=mix(c.rgb,ch,smoothstep(0.0,0.3,tm2));}
+ if(e_tunnel>0.5&&uTC.w>0.0){vec2 uv0=gl_FragCoord.xy/uView;vec2 cc=vec2(uTC.x/uViewPts.x,1.0-uTC.y/uViewPts.y);vec2 d=(uv0-cc)*vec2(uView.x/uView.y,1.0);
+  float a=0.035*uTC.w;d=vec2(cos(a)*d.x-sin(a)*d.y,sin(a)*d.x+cos(a)*d.y)*0.93;vec4 pv=texture2D(uPrevFrame,cc+d/vec2(uView.x/uView.y,1.0));
+  float rr=length((q-uTC.xy))/280.0;float k=clamp((1.2-rr)*uTC.w*1.2,0.0,0.96);c.rgb=mix(c.rgb,pv.rgb*vec3(1.02,0.99,1.03),k);}
+ if(e_echo>0.5){vec4 pv=texture2D(uPrevFrame,gl_FragCoord.xy/uView+vec2(fd.x,-fd.y)*0.006);float k=clamp(0.25+mask*0.68,0.0,0.92)*(0.4+0.6*uAmt);c.rgb=mix(c.rgb,pv.rgb,k);}
+ gl_FragColor=vec4(c.rgb,1.0);}`;
+
+const COPY_FS = 'precision mediump float;uniform sampler2D uT;uniform vec2 uView;void main(){gl_FragColor=texture2D(uT,gl_FragCoord.xy/uView);}';
+
+const gl = cvs.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: false });
+if (!gl) { say('이 브라우저는 WebGL을 지원하지 않아요.'); return; }
+function program(fs) {
+  const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, mk(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}'));
+  gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  const u = new Proxy({}, { get: (c, n) => (n in c ? c[n] : (c[n] = gl.getUniformLocation(pr, n))) });
+  return { pr, u };
+}
+let P;
+try { P = { field: program(FIELD_FS), main: program(MAIN_FS), copy: program(COPY_FS) }; }
+catch (e) { say('셰이더를 만들지 못했어요: ' + String(e.message || e).slice(0, 160)); return; }
+const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+function texture(w, h, data) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  if (w) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data || null);
+  return t;
+}
+function target(w, h, data) { const tex = texture(w, h, data); const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { tex, fb, w, h }; }
+const srcTex = texture();
+let field = [], frames = [], fw = 0, fh = 0, W = 0, H = 0;
+function resize(w, h, ptsW, ptsH) {
+  W = w; H = h; fw = Math.max(8, Math.round(ptsW / FIELD_DIV)); fh = Math.max(8, Math.round(ptsH / FIELD_DIV));
+  [...field, ...frames].forEach((t) => { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); });
+  const zero = new Uint8Array(fw * fh * 4); for (let i = 0; i < zero.length; i += 4) { zero[i] = 128; zero[i + 1] = 128; zero[i + 3] = 255; }
+  field = [target(fw, fh, zero), target(fw, fh, zero)];
+  frames = [target(W, H), target(W, H)];
+}
+
+// ---- sources: demo scene, camera, picked file
+const demo = document.createElement('canvas'); demo.width = 720; demo.height = 1280;
+const dc = demo.getContext('2d');
+function drawDemo(t) {
+  const w = demo.width, h = demo.height, g = dc.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#1b2a6b'); g.addColorStop(0.55, '#e85d75'); g.addColorStop(1, '#ffc46b');
+  dc.fillStyle = g; dc.fillRect(0, 0, w, h);
+  dc.fillStyle = '#fff4d6'; dc.beginPath(); dc.arc(w * 0.5, h * 0.52, 150, 0, 7); dc.fill();
+  for (let i = 0; i < 9; i++) { dc.fillStyle = i % 2 ? '#13183a' : '#2b2f6e'; const y = h * 0.62 + i * 46; dc.fillRect(0, y + Math.sin(t * 0.8 + i) * 8, w, 24); }
+  dc.fillStyle = 'rgba(255,255,255,.85)';
+  for (let i = 0; i < 40; i++) { const x = (i * 97.3 + t * 30 * (1 + i % 3)) % w, y = (i * 53.7) % (h * 0.45); dc.fillRect(x, y, 3, 3); }
+  dc.fillStyle = '#0d0f24'; dc.font = '700 120px "Red Hat Display",sans-serif'; dc.textAlign = 'center'; dc.fillText('TOUCH', w / 2, h * 0.3);
+}
+const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.loop = true;
+let img = null, src = 'demo', facing = 'user', camStream = null;
+function setSrc(s) { src = s; ['Cam', 'Demo', 'File'].forEach((k) => $('src' + k).setAttribute('aria-pressed', String(s === k.toLowerCase()))); $('flip').hidden = s !== 'cam'; }
+async function startCam() {
+  try {
+    if (camStream) camStream.getTracks().forEach((t) => t.stop());
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    video.srcObject = camStream; await video.play(); img = null; setSrc('cam'); say('');
+  } catch (e) { setSrc('demo'); say('이 화면에서는 카메라를 쓸 수 없어요. 데모 장면이나 사진·영상으로 시험해 보세요. (브라우저 설정에서 카메라 권한을 허용해 주세요.)'); }
+}
+$('srcCam').onclick = startCam;
+$('srcDemo').onclick = () => { setSrc('demo'); say(''); };
+$('srcFile').onclick = () => $('file').click();
+$('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCam(); };
+$('file').onchange = (e) => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  if (f.type.startsWith('video')) { if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null; video.srcObject = null; video.src = url; video.play().catch(() => {}); img = null; setSrc('file'); }
+  else { const im = new Image(); im.onload = () => { img = im; setSrc('file'); }; im.src = url; }
+  say('');
+};
+
+// ---- microphone (falls back to the clap button)
+let micTarget = 0, level = 0, prevTarget = 0, clapUntil = 0, analyser = null, abuf = null, lastBurst = 0;
+async function startMic() {
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = ac.createAnalyser(); analyser.fftSize = 1024; abuf = new Float32Array(analyser.fftSize);
+    ac.createMediaStreamSource(s).connect(analyser);
+  } catch (e) { analyser = null; }
+}
+$('clap').addEventListener('pointerdown', () => { clapUntil = performance.now() + 140; if (!analyser) startMic(); });
+
+// ---- controls
+const on = {}; EFFECTS.forEach(([k, , d]) => on[k] = !!d);
+$('fx').innerHTML = '<button class="chip" id="allOff">모두 끄기</button>' + EFFECTS.map(([k, label, , isNew]) => `<button class="chip${isNew ? ' new' : ''}" data-k="${k}" aria-pressed="${on[k]}">${label}</button>`).join('');
+$('fx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'allOff') { EFFECTS.forEach(([k]) => on[k] = false); $('fx').querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', 'false')); return; } const k = b.dataset.k; on[k] = !on[k]; b.setAttribute('aria-pressed', String(on[k])); });
+let amount = 0.6, soundOn = true;
+$('soundOn').onclick = () => { soundOn = !soundOn; $('soundOn').setAttribute('aria-checked', String(soundOn)); if (soundOn && !analyser) startMic(); };
+$('dist').oninput = (e) => { amount = e.target.value / 100; $('distV').textContent = e.target.value; e.target.style.setProperty('--p', e.target.value + '%'); };
+
+// ---- fingers: position, smoothed velocity, hold charge
+const fingers = new Map(); let ripples = [];
+const pos = (e) => { const r = cvs.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function addRipple(x, y, s, dx = 0, dy = 0, el = 0) { ripples.push({ x, y, born: performance.now(), s, dx, dy, el }); while (ripples.length > MAXR) ripples.shift(); }
+cvs.addEventListener('pointerdown', (e) => {
+  try { cvs.setPointerCapture(e.pointerId); } catch (_) {} const p = pos(e), now = performance.now();
+  fingers.set(e.pointerId, { x: p.x, y: p.y, vx: 0, vy: 0, hold: 0, t: now, moveT: now, ex: p.x, ey: p.y });
+  addRipple(p.x, p.y, 0.8); hint.style.opacity = 0; if (soundOn && !analyser) startMic();
+});
+cvs.addEventListener('pointermove', (e) => {
+  const f = fingers.get(e.pointerId); if (!f) return;
+  const p = pos(e), now = performance.now(), dt = Math.max((now - f.t) / 1000, 0.004);
+  f.vx += ((p.x - f.x) / dt - f.vx) * 0.5; f.vy += ((p.y - f.y) / dt - f.vy) * 0.5;
+  f.x = p.x; f.y = p.y; f.t = now; f.moveT = now;
+  const sp = Math.hypot(f.vx, f.vy), moved = Math.hypot(p.x - f.ex, p.y - f.ey);
+  if (moved >= 22 + sp * 0.01) { addRipple(p.x, p.y, 0.45 + Math.min(sp / 1500, 0.8), f.vx / (sp || 1), f.vy / (sp || 1), Math.min(sp / 700, 1.6)); f.ex = p.x; f.ey = p.y; }
+});
+function release(e) {
+  const f = fingers.get(e.pointerId); if (!f) return;
+  const sp = Math.hypot(f.vx, f.vy);
+  if (f.hold > 0.15) addRipple(f.x, f.y, 0.6 + f.hold * 1.6);
+  if (sp > 500) addRipple(f.x, f.y, Math.min(sp / 1200, 1.6), f.vx / sp, f.vy / sp, Math.min(sp / 600, 2));
+  fingers.delete(e.pointerId);
+}
+cvs.addEventListener('pointerup', release); cvs.addEventListener('pointercancel', release);
+
+// ---- render loop
+const start = performance.now(); let last = start, tunnelW = 0, tcx = 0, tcy = 0;
+const uRip = new Float32Array(MAXR * 4), uRipD = new Float32Array(MAXR * 4), uF = new Float32Array(MAXF * 4), uFV = new Float32Array(MAXF * 4);
+function frame(now) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5), cw = cvs.clientWidth, ch = cvs.clientHeight;
+  const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
+  if (cvs.width !== w || cvs.height !== h || W !== w || H !== h) { cvs.width = w; cvs.height = h; resize(w, h, cw, ch); }
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  const time = ((now - start) / 1000) % 1000;
+
+  // fingers: velocity fades when the finger stops; holding still charges up
+  uF.fill(0); uFV.fill(0); let nf = 0;
+  fingers.forEach((f) => {
+    if (now - f.moveT > 40) { const k = Math.exp(-dt * 12); f.vx *= k; f.vy *= k; }
+    const sp = Math.hypot(f.vx, f.vy);
+    f.hold = Math.min(1, Math.max(0, f.hold + (sp < 140 ? dt / 1.3 : -dt * 2.5)));
+    if (nf < MAXF) { uF.set([f.x, f.y, f.hold, 1], nf * 4); uFV.set([f.vx, f.vy, sp, 0], nf * 4); nf++; }
+  });
+
+  // sound: attack fast, release slow; sharp peaks throw a burst
+  if (analyser) { analyser.getFloatTimeDomainData(abuf); let s = 0; for (let i = 0; i < abuf.length; i++) s += abuf[i] * abuf[i]; const db = 20 * Math.log10(Math.sqrt(s / abuf.length) + 1e-9); micTarget = Math.min(1, Math.max(0, (db - FLOOR) / (CEIL - FLOOR))); } else micTarget = 0;
+  const target = soundOn ? Math.max(micTarget, now < clapUntil ? 1 : 0) : 0;
+  if (target - prevTarget > 0.3 && target > 0.55 && now - lastBurst > 220) {
+    lastBurst = now; const f = [...fingers.values()].pop();
+    addRipple(f ? f.x : cw * (0.25 + Math.random() * 0.5), f ? f.y : ch * (0.2 + Math.random() * 0.5), 0.6 + target * 0.8);
+  }
+  prevTarget = target;
+  level += (target - level) * (1 - Math.exp(-dt / (target > level ? ATTACK : RELEASE)));
+  $('lvl').style.width = (level * 100).toFixed(0) + '%';
+
+  ripples = ripples.filter((r) => (now - r.born) / 1000 < LIFE);
+  uRip.fill(0); uRipD.fill(0);
+  ripples.forEach((r, i) => { uRip.set([r.x, r.y, (now - r.born) / 1000, r.s], i * 4); uRipD.set([r.dx, r.dy, r.el, 0], i * 4); });
+
+  // 1) field pass
+  gl.useProgram(P.field.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, field[1].fb); gl.viewport(0, 0, fw, fh);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, field[0].tex);
+  let u = P.field.u; gl.uniform1i(u.uPrev, 0); gl.uniform2f(u.uRes, fw, fh); gl.uniform2f(u.uViewPts, cw, ch);
+  gl.uniform4fv(u.uF, uF); gl.uniform4fv(u.uFV, uFV); gl.uniform1f(u.uDt, dt);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); field.reverse();
+
+  // 2) source upload
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex);
+  let sw = demo.width, sh = demo.height, mirror = 0;
+  if (src === 'cam' && video.readyState >= 2) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); sw = video.videoWidth; sh = video.videoHeight; mirror = facing === 'user' ? 1 : 0; }
+  else if (src === 'file' && img) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); sw = img.naturalWidth; sh = img.naturalHeight; }
+  else if (src === 'file' && video.readyState >= 2) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); sw = video.videoWidth; sh = video.videoHeight; }
+  else { drawDemo(time); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, demo); }
+
+  // 3) main pass into frames[1], reading frames[0] for the echo
+  gl.useProgram(P.main.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, frames[1].fb); gl.viewport(0, 0, w, h);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, field[0].tex);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, frames[0].tex);
+  u = P.main.u; gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uField, 1); gl.uniform1i(u.uPrevFrame, 2);
+  gl.uniform2f(u.uView, w, h); gl.uniform2f(u.uViewPts, cw, ch); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror);
+  gl.uniform1f(u.uTime, time); gl.uniform1f(u.uUnit, w / cw); gl.uniform1f(u.uGain, 1 + level * BOOST); gl.uniform1f(u.uAmt, amount); gl.uniform1f(u.uLevel, level); gl.uniform1f(u.uNF, nf);
+  gl.uniform4fv(u.uRipples, uRip); gl.uniform4fv(u.uRipD, uRipD); gl.uniform4fv(u.uF, uF);
+  EFFECTS.forEach(([k]) => gl.uniform1f(u['e_' + k], on[k] ? 1 : 0));
+  tunnelW += ((nf > 0 ? 1 : 0) - tunnelW) * (1 - Math.exp(-dt * (nf > 0 ? 6 : 1.2)));
+  if (nf > 0) { tcx = uF[0]; tcy = uF[1]; }
+  gl.uniform4f(u.uTC, tcx, tcy, 0, tunnelW);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  // 4) copy to screen
+  gl.useProgram(P.copy.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, frames[1].tex);
+  gl.uniform1i(P.copy.u.uT, 0); gl.uniform2f(P.copy.u.uView, w, h);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); frames.reverse();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
