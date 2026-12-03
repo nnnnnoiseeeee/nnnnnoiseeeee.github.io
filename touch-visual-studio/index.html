@@ -110,6 +110,54 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 .ptabs{display:flex;margin:14px 0 4px}.ptabs button{flex:1;position:relative}
 .ptabs button.dot::after{content:"";position:absolute;top:4px;right:6px;width:6px;height:6px;border-radius:50%;background:#ffd23f}
 .pt[hidden]{display:none!important}
+.chain{display:flex;flex-direction:column;gap:0;font:500 12.5px "Red Hat Text",system-ui,sans-serif;color:#fff}
+.chain .nd{position:relative;margin-top:16px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.chain .nd:first-child{margin-top:0}
+.chain .nd+.nd::before{content:"";position:absolute;left:21px;top:-17px;height:16px;border-left:2px solid rgba(255,210,63,.65)}
+.chain .port{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ffd23f;box-shadow:0 0 0 3px rgba(255,210,63,.18);margin:0 8px 0 2px;vertical-align:middle;flex:none}
+.chain .io{display:flex;align-items:center;gap:6px;background:transparent;border-style:dashed}
+.chain .io small{color:rgba(255,255,255,.55)}
+.chain .nh{display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.chain .nh b{font-weight:600;font-size:13px}
+.chain .nh .sp{flex:1}
+.chain .nh button{border:1px solid rgba(255,255,255,.16);background:transparent;color:#fff;border-radius:8px;min-width:26px;height:26px;padding:0 6px;font:500 11.5px "Red Hat Text",system-ui,sans-serif;cursor:pointer}
+.chain .nh button:disabled{opacity:.3}
+.chain .nh button[data-a=on][aria-pressed=true]{background:#ffd23f;color:#000;border-color:#ffd23f}
+.chain .nd.off{opacity:.55}
+.chain .g-shape .port,.chain .pick .g-shape{--gc:#5ad1ff}
+.chain .g-color .port,.chain .pick .g-color{--gc:#ff5ac8}
+.chain .g-time .port,.chain .pick .g-time{--gc:#7dff8a}
+.chain .nd[class*=g-] .port{background:var(--gc);box-shadow:0 0 0 3px color-mix(in srgb,var(--gc) 25%,transparent)}
+.chain .pr{display:flex;align-items:center;gap:6px;min-height:30px}
+.chain .pr>span{width:48px;flex:none;color:rgba(255,255,255,.75);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chain .pr input[type=range]{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:24px;background:transparent}
+.chain .pr input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:rgba(255,255,255,.3)}
+.chain .pr input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7.5px;border-radius:50%;background:#fff}
+.chain .pr input[type=range]::-moz-range-track{height:3px;background:rgba(255,255,255,.3)}
+.chain .pr input[type=range]::-moz-range-progress{background:transparent}
+.chain .pr input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff}
+.chain .pr select{flex:none;max-width:84px;-webkit-appearance:none;appearance:none;border:1px solid rgba(255,255,255,.18);background:transparent;color:rgba(255,255,255,.7);border-radius:999px;padding:3px 9px;font:500 11px "Red Hat Text",system-ui,sans-serif}
+.chain .pr select.on{background:#ffd23f;color:#000;border-color:#ffd23f}
+.chain .pr select option{color:#000}
+.chain .pr.dep>span{width:auto;max-width:96px;color:#ffd23f;font-size:11px}
+.chain .pr.dep input[type=range]::-webkit-slider-thumb{background:#ffd23f}
+.chain .pr.dep input[type=range]::-moz-range-thumb{background:#ffd23f}
+.chain .pr.dep em{font-style:normal;width:30px;text-align:right;font-size:11px;color:rgba(255,255,255,.6)}
+.chain .add{background:transparent;border-style:dashed;text-align:center}
+.chain .add>button{border:0;background:transparent;color:#ffd23f;font:600 13px "Red Hat Text",system-ui,sans-serif;cursor:pointer;padding:4px 8px}
+.chain .add small{color:rgba(255,255,255,.5)}
+.chain .gh{margin:8px 0 4px;text-align:left;font:600 11px "Red Hat Text",system-ui,sans-serif;letter-spacing:.04em;color:rgba(255,255,255,.55)}
+.chain .pick{display:flex;flex-wrap:wrap;gap:6px}
+.chain .pick button{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;border-radius:999px;padding:6px 11px;font:500 12px "Red Hat Text",system-ui,sans-serif;cursor:pointer}
+.chain .pick button[class*=g-]{border-color:color-mix(in srgb,var(--gc) 55%,transparent)}
+.chain .cfoot{margin-top:14px}
+.chain .acts{display:flex;gap:8px;margin-top:10px}
+.chain .acts button{flex:1;border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;border-radius:999px;padding:8px 10px;font:600 12.5px "Red Hat Text",system-ui,sans-serif;cursor:pointer}
+.chain .acts .go{background:#fff;color:#000;border-color:#fff}
+.chain .acts button:disabled{opacity:.35}
+.chain .hint2{margin:10px 0 0;font-size:11.5px;line-height:1.45;color:rgba(255,255,255,.55)}
+.chain .nd{background:rgba(255,255,255,.04)}
+
 .adj{display:flex;flex-direction:column}
 .adj .gh{margin:12px 0 2px;font:600 11px "Red Hat Display",sans-serif;letter-spacing:.06em;color:var(--soft)}
 .adj .sl{display:flex;align-items:center;gap:10px;min-height:30px}
@@ -165,7 +213,7 @@ main.wide aside{display:none}
 <body>
 <div class="app">
 <header>
-  <b>Touch Visual Studio</b>
+  <b>Touch Visual Studio</b><span id="masterBadge" hidden style="font:700 10px 'Red Hat Text',system-ui,sans-serif;letter-spacing:.08em;color:#000;background:#ffd23f;border-radius:6px;padding:2px 6px">MASTER</span>
   <div class="seg" role="group" aria-label="소스">
     <button id="mCam" aria-pressed="true">웹캠</button>
     <button id="mClip" aria-pressed="false">영상 파일</button>
@@ -207,7 +255,7 @@ main.wide aside{display:none}
     <div class="takeinfo" id="takeInfo" hidden><span class="dot"></span><span id="takeText"></span><button class="linkbtn" id="takeClear">지우기</button><span class="grow"></span><button class="linkbtn" id="saveRaw" hidden>웹캠 원본 영상 저장</button></div>
   </section>
   <aside id="side">
-    <div class="seg ptabs" id="ptabs" role="group" aria-label="설정"><button data-t="fx" aria-pressed="true">효과</button><button data-t="adj" aria-pressed="false">보정</button><button data-t="cam" aria-pressed="false">카메라</button></div>
+    <div class="seg ptabs" id="ptabs" role="group" aria-label="설정"><button data-t="fx" aria-pressed="true">효과</button><button data-t="adj" aria-pressed="false">보정</button><button data-t="cam" aria-pressed="false">카메라</button><button data-t="chain" aria-pressed="false">내 효과</button></div>
     <div class="pt" data-p="fx">
     <h2>효과 <span class="note" style="text-transform:none;letter-spacing:0;font-weight:400;margin:0">겹쳐서 적용돼요</span><span class="sp"></span><button class="btn" id="rand" style="padding:3px 10px;font-size:12px;text-transform:none;letter-spacing:0">랜덤</button></h2>
     <div class="wrap" id="fx"></div>
@@ -222,6 +270,10 @@ main.wide aside{display:none}
       <div class="adj" id="adj"></div>
       <div class="row" style="margin-top:10px"><button class="btn" id="adjReset">보정 초기화</button></div>
       <p class="note">이름을 더블클릭하면 그 값만 원래대로 돌아가요. 컬러·자연색·원본 모두에 적용되고, 기록·내보내기에도 그대로 들어가요.</p>
+    </div>
+    <div class="pt" data-p="chain" hidden>
+      <p class="note" style="margin:12px 0">블록(노드)을 이어서 나만의 효과를 만들어요. 기록·내보내기에도 그대로 들어가요.</p>
+      <div class="chain" id="chainBox"></div>
     </div>
     <div class="pt" data-p="cam" hidden>
     <div id="camSec">
@@ -264,7 +316,7 @@ const EFFECTS = [
   ['echo', '잔상', 0], ['glitch', '글리치', 0], ['mosaic', '모자이크', 0], ['thermal', '열화상', 0], ['kaleido', '만화경', 0],
   ['shatter', '유리 조각', 0, 1], ['particles', '입자 흩어짐', 0, 1], ['drip', '픽셀 흘러내림', 0, 1], ['halftone', '하프톤', 0, 1],
   ['ascii', 'ASCII', 0, 1], ['neon', '네온 윤곽', 0, 1], ['chrome', '액체 금속', 0, 1], ['tunnel', '터널', 0, 1],
-  ['vhs', 'VHS', 0], ['rgbsplit', 'RGB 분리', 0],
+  ['vhs', '비디오테이프', 0], ['rgbsplit', 'RGB 분리', 0],
   ['tracer', '트레이서 잔상', 0, 1], ['breathe', '숨쉬는 화면', 0, 1], ['drift', '표면 흐름', 0, 1], ['contour', '색 띠', 0, 1], ['fractal', '기하 무늬', 0, 1],
   ['iris', '이리데슨트 염색', 0, 1], ['prism', '프리즘 경계', 0, 1], ['radial', '방사 잔상', 0, 1],
 ];
@@ -501,19 +553,169 @@ function ensureTargets(w, h, pw, ph) {
   if (pw !== PW || ph !== PH) { PW = pw; PH = ph; resetField(); }
   if (w !== W || h !== H) { W = w; H = h; drop(frames); frames = [target(w, h), target(w, h)]; }
 }
+// @CHAIN  "내 효과 만들기": a chain of blocks (nodes). Each block is its own small full-screen pass, so blocks run in any order.
+// master features: only for the owner's own use, hidden in the public / store build.
+// turn on with ?master=1 in the address (remembered on this device), off with ?master=0
+const MASTER = (() => { try { const q = new URLSearchParams(location.search).get('master'); if (q === '1') localStorage.setItem('touchVisual.master', '1'); if (q === '0') localStorage.removeItem('touchVisual.master'); return localStorage.getItem('touchVisual.master') === '1'; } catch (e) { return false; } })();
+const preName = (pr) => (MASTER && pr.mname) || pr.name;
+// Every block parameter can be wired to an input (touch, finger position, sound bands, time waves), like patching nodes.
+const CH_HEAD = `precision highp float;uniform sampler2D uIn;uniform sampler2D uPrev;uniform vec2 uView;uniform vec2 uPts;uniform float uTime;uniform vec4 uP;uniform vec4 uT;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}
+float fb(vec2 p){float s=0.0,a=0.5;for(int i=0;i<4;i++){s+=a*vn(p);p*=2.03;a*=0.5;}return s;}
+vec3 hrot(vec3 c,float a){vec3 k=vec3(0.57735);float cs=cos(a);return c*cs+cross(k,c)*sin(a)+k*dot(k,c)*(1.0-cs);}
+float lm(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
+vec4 S(vec2 uv){return texture2D(uIn,uv);}
+void main(){vec2 uv=gl_FragCoord.xy/uView;vec2 asp=vec2(uView.x/uView.y,1.0);vec2 ctr=uT.w>0.5?uT.xy:vec2(0.5);vec4 c;
+`;
+const CH_TAIL = '\ngl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}';
+// [id, name, group, [[param, default]...], glsl]   groups: shape / color / time
+const BLOCKS = Object.fromEntries([
+  ['wave', '물결', 'shape', [['세기', 0.4], ['촘촘함', 0.4], ['속도', 0.4]], 'vec2 d=vec2(sin(uv.y*(4.0+uP.y*60.0)+uTime*uP.z*8.0),cos(uv.x*(4.0+uP.y*60.0)+uTime*uP.z*7.0))*uP.x*0.04;c=S(uv+d);'],
+  ['swirl', '소용돌이', 'shape', [['세기', 0.5], ['크기', 0.5]], 'vec2 d=(uv-ctr)*asp;float r=length(d);float R=0.1+uP.y*0.8;float a=uP.x*8.0*pow(max(0.0,1.0-r/R),2.0);float s=sin(a),co=cos(a);d=mat2(co,-s,s,co)*d;c=S(ctr+d/asp);'],
+  ['liquid', '흐물흐물', 'shape', [['세기', 0.4], ['크기', 0.4], ['속도', 0.3]], 'vec2 q=uv*asp*(2.0+uP.y*10.0);float t=uTime*uP.z*2.0;vec2 d=vec2(fb(q+t),fb(q+vec2(5.2,1.3)-t))-0.5;c=S(uv+d*uP.x*0.12);'],
+  ['zoom', '줌 · 회전', 'shape', [['배율', 0.5], ['회전', 0]], 'float z=pow(2.0,(uP.x-0.5)*2.0);float a=uP.y*6.2832;vec2 d=(uv-ctr)*asp/z;float s=sin(a),co=cos(a);d=mat2(co,-s,s,co)*d;c=S(ctr+d/asp);'],
+  ['kaleido', '만화경', 'shape', [['조각', 0.4], ['돌기', 0.2]], 'vec2 d=(uv-0.5)*asp;float n=floor(2.0+uP.x*10.0);float a=atan(d.y,d.x)+uTime*uP.y;float r=length(d);float sg=6.2832/n;a=mod(a,sg);a=abs(a-sg*0.5);d=vec2(cos(a),sin(a))*r;c=S(0.5+d/asp);'],
+  ['mirror', '거울', 'shape', [['방향', 0]], 'vec2 m=uv;if(uP.x<0.34){m.x=0.5-abs(m.x-0.5);}else if(uP.x<0.67){m.y=0.5-abs(m.y-0.5);}else{m=0.5-abs(m-0.5);}c=S(m);'],
+  ['pixel', '픽셀', 'shape', [['크기', 0.3]], 'vec2 px=uPts/(2.0+uP.x*60.0);c=S((floor(uv*px)+0.5)/px);'],
+  ['glitch', '글리치', 'shape', [['세기', 0.4], ['속도', 0.5]], 'float t=floor(uTime*(2.0+uP.y*20.0));float row=floor(uv.y*24.0);float sh=h21(vec2(row,t))>1.0-uP.x*0.6?(h21(vec2(t,row))-0.5)*uP.x*0.3:0.0;c=vec4(S(uv+vec2(sh+0.01*uP.x,0.0)).r,S(uv+vec2(sh,0.0)).g,S(uv+vec2(sh-0.01*uP.x,0.0)).b,1.0);'],
+  ['rgb', '색 분리', 'color', [['세기', 0.4], ['방향', 0]], 'float a=uP.y*6.2832;vec2 o=vec2(cos(a),sin(a))*uP.x*0.025/asp;c=vec4(S(uv+o).r,S(uv).g,S(uv-o).b,1.0);'],
+  ['hue', '색조 회전', 'color', [['회전', 0.3], ['채도', 0.5]], 'c=S(uv);c.rgb=hrot(c.rgb,uP.x*6.2832);c.rgb=mix(vec3(lm(c.rgb)),c.rgb,uP.y*2.0);'],
+  ['tint', '색 입히기', 'color', [['색', 0.9], ['세기', 0.5]], 'c=S(uv);vec3 col=0.5+0.5*cos(6.2832*(uP.x+vec3(0.0,0.33,0.67)));c.rgb=mix(c.rgb,lm(c.rgb)*col*1.6,uP.y);'],
+  ['thermal', '열화상', 'color', [['섞기', 0.8], ['색 이동', 0]], 'c=S(uv);float l=lm(c.rgb);vec3 th=0.5+0.5*cos(6.2832*(l*0.85+vec3(0.5,0.7,0.9)+uP.y));c.rgb=mix(c.rgb,th,uP.x);'],
+  ['poster', '포스터', 'color', [['단계', 0.3]], 'c=S(uv);float n=2.0+floor(uP.x*10.0);c.rgb=floor(c.rgb*n+0.5)/n;'],
+  ['invert', '반전', 'color', [['섞기', 1]], 'c=S(uv);c.rgb=mix(c.rgb,1.0-c.rgb,uP.x);'],
+  ['edge', '네온 윤곽', 'color', [['세기', 0.6], ['원본', 0.3]], 'vec2 o=1.5/uView;float gx=lm(S(uv+vec2(o.x,0.0)).rgb)-lm(S(uv-vec2(o.x,0.0)).rgb);float gy=lm(S(uv+vec2(0.0,o.y)).rgb)-lm(S(uv-vec2(0.0,o.y)).rgb);float e=clamp(length(vec2(gx,gy))*(4.0+uP.x*20.0),0.0,1.0);c=vec4(S(uv).rgb*uP.y+e*(0.5+0.5*cos(6.2832*(uv.x+uv.y+uTime*0.2+vec3(0.0,0.33,0.67)))),1.0);'],
+  ['bright', '밝기 · 대비', 'color', [['밝기', 0.5], ['대비', 0.5]], 'c=S(uv);c.rgb=(c.rgb-0.5)*(0.3+uP.y*1.4)+0.5+(uP.x-0.5)*0.8;'],
+  ['blur', '블러', 'time', [['크기', 0.3]], 'vec2 r=(0.5+uP.x*20.0)/uPts;vec4 a=S(uv);for(int i=0;i<12;i++){float t=float(i)*0.5236;a+=S(uv+vec2(cos(t),sin(t))*r)+S(uv+vec2(cos(t+0.26),sin(t+0.26))*r*0.5);}c=a/25.0;'],
+  ['grain', '노이즈', 'time', [['세기', 0.3]], 'c=S(uv);c.rgb+=(h21(gl_FragCoord.xy+fract(uTime*7.0)*91.0)-0.5)*uP.x*0.5;'],
+  ['trail', '잔상', 'time', [['길이', 0.6], ['퍼짐', 0.3]], 'c=S(uv);vec4 p=texture2D(uPrev,(uv-0.5)*(1.0-uP.y*0.03)+0.5);c.rgb=max(c.rgb,p.rgb*(0.55+uP.x*0.43));'],
+  ['strobe', '깜빡임', 'time', [['세기', 0.5], ['속도', 0.4]], 'c=S(uv);float f=step(0.5,fract(uTime*(1.0+uP.y*uP.w)));c.rgb=mix(c.rgb,1.0-c.rgb,f*uP.x);'],
+].map(([id, name, group, params, glsl]) => [id, { id, name, group, params, glsl }]));
+const BLOCK_GROUPS = [['shape', '모양'], ['color', '색'], ['time', '시간 · 질감']];
+const MOD_SRC = [['none', '연결 없음'], ['touch', '터치 누름'], ['fx', '손가락 좌우'], ['fy', '손가락 위아래'], ['bass', '저음'], ['mid', '중음'], ['high', '고음'], ['level', '소리 크기'], ['lfo', '느린 물결'], ['lfo2', '빠른 물결']];
+const CHAIN_MAX = 8;
+const RECIPES = [
+  ['손가락 소용돌이', [['swirl', [0.2, 0.5], { 0: ['touch', 0.8] }], ['hue', [0.3, 0.6], { 0: ['lfo', 0.6] }], ['trail', [0.6, 0.3]]]],
+  ['베이스 펀치', [['zoom', [0.5, 0], { 0: ['bass', 0.35] }], ['rgb', [0.1, 0], { 0: ['high', 0.8] }], ['edge', [0.5, 0.6], { 0: ['level', 0.5] }]]],
+  ['꿈 잔상', [['liquid', [0.3, 0.3, 0.3], { 0: ['level', 0.6] }], ['tint', [0.8, 0.4], { 0: ['lfo', 0.5] }], ['trail', [0.8, 0.5]], ['blur', [0.1]]]],
+];
+const newBlock = (type, p, mods) => {
+  const B = BLOCKS[type];
+  const m = B.params.map((_, k) => (mods && mods[k] ? { src: mods[k][0], dep: mods[k][1] } : { src: 'none', dep: 0.5 }));
+  return { type, on: true, p: B.params.map(([, d], k) => (p && p[k] != null ? p[k] : d)), m };
+};
+const chainActive = (ch) => !!(ch && ch.blocks && ch.blocks.some((b) => b.on && BLOCKS[b.type]));
+const cloneChain = (ch) => (ch ? JSON.parse(JSON.stringify(ch)) : null);
+const _chTarget = target, CHP = {}, CH = { t: [], h: [], w: 0, hh: 0, cur: 0 }, CHM = { touch: 0, fx: 0.5, fy: 0.5 };
+const chainProg = (type) => CHP[type] || (CHP[type] = program(CH_HEAD + BLOCKS[type].glsl + CH_TAIL));
+function chainTargets(w, h) {
+  if (CH.w === w && CH.hh === h) return;
+  [...CH.t, ...CH.h].forEach((x) => { gl.deleteTexture(x.tex); gl.deleteFramebuffer(x.fb); });
+  gl.activeTexture(gl.TEXTURE3); CH.t = [_chTarget(w, h), _chTarget(w, h)]; CH.h = [_chTarget(w, h), _chTarget(w, h)]; CH.w = w; CH.hh = h;
+}
+// inputs for wiring, all 0..1. fingers: [{x,y,hold}] in points; tx/ty = where the first finger is (uv, y up)
+function chainMods(fingersArr, ptsW, ptsH, band, level, time, dt) {
+  const f = fingersArr[0], down = fingersArr.length > 0;
+  const hold = fingersArr.reduce((a, g) => Math.max(a, g.hold || 0), 0);
+  CHM.touch += ((down ? 0.35 + 0.65 * hold : 0) - CHM.touch) * (1 - Math.exp(-dt * 10));
+  if (f) { CHM.fx = Math.min(1, Math.max(0, f.x / ptsW)); CHM.fy = Math.min(1, Math.max(0, 1 - f.y / ptsH)); }
+  return { touch: CHM.touch, fx: CHM.fx, fy: CHM.fy, bass: band.b.s, mid: band.m.s, high: band.h.s, level, lfo: 0.5 + 0.5 * Math.sin(time * 1.5708), lfo2: 0.5 + 0.5 * Math.sin(time * 9.42), tx: CHM.fx, ty: CHM.fy, down: down ? 1 : 0 };
+}
+const blockVals = (b, M) => [0, 1, 2, 3].map((k) => { const base = b.p[k] != null ? b.p[k] : 0, m = b.m && b.m[k]; return Math.min(1, Math.max(0, base + (m && m.src !== 'none' ? m.dep * (M[m.src] || 0) : 0))); });
+// runs every switched-on block; returns the target holding the result. tmp = {t:[a,b], out} renders somewhere else (photos)
+function runChain(ch, inTex, w, h, pts, time, M, tmp) {
+  const list = ch.blocks.filter((b) => b.on && BLOCKS[b.type]); let src = inTex;
+  const T = tmp ? tmp.t : CH.t, out = tmp ? tmp.out : CH.h[CH.cur], hist = CH.h.length ? CH.h[1 - CH.cur].tex : inTex;
+  list.forEach((b, i) => {
+    const dst = i === list.length - 1 ? out : T[i % 2], P = chainProg(b.type), v = blockVals(b, M);
+    if (b.type === 'strobe') v[3] = MASTER ? 12 : 2;
+    gl.useProgram(P.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb); gl.viewport(0, 0, w, h);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, hist);
+    gl.uniform1i(P.u.uIn, 0); gl.uniform1i(P.u.uPrev, 1); gl.uniform2f(P.u.uView, w, h); gl.uniform2f(P.u.uPts, pts[0], pts[1]); gl.uniform1f(P.u.uTime, time);
+    gl.uniform4f(P.u.uP, v[0], v[1], v[2], v[3]); gl.uniform4f(P.u.uT, M.tx, M.ty, M.touch, M.down);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); src = dst.tex;
+  });
+  return out;
+}
+function runChainPhoto(ch, inTex, PW, PH, pts, time, M) {
+  gl.activeTexture(gl.TEXTURE3); const tmp = { t: [_chTarget(PW, PH), _chTarget(PW, PH)], out: _chTarget(PW, PH) };
+  const out = runChain(ch, inTex, PW, PH, pts, time, M, tmp); gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb);
+  return () => [...tmp.t, tmp.out].forEach((x) => { gl.deleteTexture(x.tex); gl.deleteFramebuffer(x.fb); });
+}
+// ---- builder panel: node cards joined by wires. get() → chain or null; set(chain) after every change; onSave() opens the save dialog
+function chainUI(box, get, set, onSave) {
+  let sig = '', picking = false;
+  const esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ch = () => get() || { blocks: [] };
+  const draw = () => {
+    const C = ch(), n = C.blocks.length;
+    let h = '<div class="nd io"><i class="port"></i><b>입력</b><small>카메라 + 켜진 효과</small></div>';
+    C.blocks.forEach((b, i) => {
+      const B = BLOCKS[b.type]; if (!B) return;
+      h += `<div class="nd g-${B.group}${b.on ? '' : ' off'}" data-i="${i}"><div class="nh"><i class="port"></i><b>${B.name}</b><span class="sp"></span>`
+        + `<button data-a="on" aria-pressed="${b.on}" title="켜기/끄기">${b.on ? '켜짐' : '꺼짐'}</button><button data-a="up" aria-label="위로" ${i ? '' : 'disabled'}>↑</button><button data-a="down" aria-label="아래로" ${i < n - 1 ? '' : 'disabled'}>↓</button><button data-a="del" aria-label="삭제">✕</button></div>`;
+      B.params.forEach(([lab], k) => {
+        const m = b.m[k];
+        h += `<div class="pr"><span>${lab}</span><input type="range" min="0" max="100" data-k="${k}" value="${Math.round(b.p[k] * 100)}" aria-label="${B.name} ${lab}">`
+          + `<select data-mk="${k}" class="${m.src !== 'none' ? 'on' : ''}" aria-label="${lab} 연결">${MOD_SRC.map(([v, l]) => `<option value="${v}"${v === m.src ? ' selected' : ''}>${v === 'none' ? '연결' : l}</option>`).join('')}</select></div>`;
+        if (m.src !== 'none') h += `<div class="pr dep"><span>↳ ${MOD_SRC.find((s) => s[0] === m.src)[1]}</span><input type="range" min="-100" max="100" data-dk="${k}" value="${Math.round(m.dep * 100)}" aria-label="연결 세기"><em>${Math.round(m.dep * 100)}</em></div>`;
+      });
+      h += '</div>';
+    });
+    h += n < CHAIN_MAX ? `<div class="nd add"><button data-a="add" aria-expanded="${picking}">＋ 블록 추가</button>${picking ? BLOCK_GROUPS.map(([g, gl2]) => `<p class="gh">${gl2}</p><div class="pick">${Object.values(BLOCKS).filter((B) => B.group === g).map((B) => `<button class="g-${g}" data-type="${B.id}">${B.name}</button>`).join('')}</div>`).join('') : ''}</div>` : '<div class="nd add"><small>블록은 8개까지 넣을 수 있어요</small></div>';
+    h += '<div class="nd io"><i class="port"></i><b>출력</b><small>화면 · 사진 · 녹화</small></div>';
+    h += `<div class="cfoot">${n ? '' : `<p class="gh">예시로 시작하기</p><div class="pick">${RECIPES.map(([nm], i) => `<button data-recipe="${i}">${esc2(nm)}</button>`).join('')}</div>`}<div class="acts"><button data-a="save" class="go" ${n ? '' : 'disabled'}>효과 줄에 저장</button><button data-a="clear" ${n ? '' : 'disabled'}>비우기</button></div>`
+      + '<p class="hint2">블록은 위에서 아래로 차례로 적용돼요. ‘연결’에서 터치·소리·시간을 고르면 그 값이 움직여요.</p></div>';
+    box.innerHTML = h;
+  };
+  const sigOf = (C) => JSON.stringify(C.blocks.map((b) => [b.type, b.on, b.m.map((m) => m.src)])) + picking;
+  const sync = () => {
+    const C = ch(), s = sigOf(C);
+    if (s !== sig) { sig = s; draw(); return; }
+    box.querySelectorAll('[data-i]').forEach((nd) => { const b = C.blocks[+nd.dataset.i]; if (!b) return;
+      nd.querySelectorAll('[data-k]').forEach((el) => { if (el !== document.activeElement) el.value = Math.round(b.p[+el.dataset.k] * 100); });
+      nd.querySelectorAll('[data-dk]').forEach((el) => { if (el !== document.activeElement) el.value = Math.round(b.m[+el.dataset.dk].dep * 100); el.nextElementSibling.textContent = Math.round(b.m[+el.dataset.dk].dep * 100); }); });
+  };
+  const edit = (fn) => { const C = cloneChain(ch()); fn(C); set(C.blocks.length ? C : null); sync(); };
+  box.addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t || t.disabled) return;
+    const nd = t.closest('[data-i]'), i = nd ? +nd.dataset.i : -1, a = t.dataset.a;
+    if (t.dataset.type) { picking = false; edit((C) => C.blocks.push(newBlock(t.dataset.type))); return; }
+    if (t.dataset.recipe != null) { const R = RECIPES[+t.dataset.recipe][1]; edit((C) => { C.blocks = R.map(([ty, p, md]) => newBlock(ty, p, md)); }); return; }
+    if (a === 'add') { picking = !picking; sync(); return; }
+    if (a === 'save') { onSave(); return; }
+    if (a === 'clear') { edit((C) => { C.blocks = []; }); return; }
+    if (i < 0) return;
+    edit((C) => {
+      if (a === 'on') C.blocks[i].on = !C.blocks[i].on;
+      if (a === 'del') C.blocks.splice(i, 1);
+      if (a === 'up' && i > 0) C.blocks.splice(i - 1, 0, C.blocks.splice(i, 1)[0]);
+      if (a === 'down' && i < C.blocks.length - 1) C.blocks.splice(i + 1, 0, C.blocks.splice(i, 1)[0]);
+    });
+  });
+  box.addEventListener('input', (e) => {
+    const el = e.target, nd = el.closest('[data-i]'); if (!nd) return; const i = +nd.dataset.i;
+    if (el.dataset.k != null) edit((C) => { C.blocks[i].p[+el.dataset.k] = el.value / 100; });
+    if (el.dataset.dk != null) edit((C) => { C.blocks[i].m[+el.dataset.dk].dep = el.value / 100; });
+  });
+  box.addEventListener('change', (e) => { const el = e.target; if (el.dataset.mk == null) return; const i = +el.closest('[data-i]').dataset.i; edit((C) => { C.blocks[i].m[+el.dataset.mk].src = el.value; }); });
+  return sync;
+}
+
 // points space: the short side is always 720 points, so finger sizes and patterns look the same at 720p and at 4K
 const ptsFor = (sw, sh) => (sw >= sh ? [Math.round(SHORT * sw / sh), SHORT] : [SHORT, Math.round(SHORT * sh / sw)]);
 
 // ---- settings (everything a take can change over time)
 const G0 = { hue: 0, hueSpeed: 0, sat: 1.05, con: 1.05, tint: [1, 1, 1, 0], vig: 0.35, grain: 0.03, scan: 0, poster: 0, bloom: 0, mirror: 0 };
 const PRESETS = [
-  { name: '블레이지 네온', fx: ['breathe', 'iris', 'prism', 'radial', 'smear', 'liquid'], base: 0.2, g: { sat: 1.35, con: 1.1, bloom: 0.45, vig: 0.45 } },
-  { name: 'LSD 트립', fx: ['breathe', 'drift', 'tracer', 'contour', 'fractal', 'smear'], base: 0.55, g: { hueSpeed: 0.15, sat: 1.5, con: 1.1, bloom: 0.5, vig: 0.5 } },
+  { name: '네온 드림', mname: '블레이지 네온', fx: ['breathe', 'iris', 'prism', 'radial', 'smear', 'liquid'], base: 0.2, g: { sat: 1.35, con: 1.1, bloom: 0.45, vig: 0.45 } },
+  { name: '컬러 트립', mname: 'LSD 트립', fx: ['breathe', 'drift', 'tracer', 'contour', 'fractal', 'smear'], base: 0.55, g: { hueSpeed: 0.15, sat: 1.5, con: 1.1, bloom: 0.5, vig: 0.5 } },
   { name: '트레이서', fx: ['tracer', 'breathe', 'chroma', 'smear'], base: 0.3, g: { sat: 1.35, bloom: 0.35 } },
   { name: '녹는 벽', fx: ['drift', 'breathe', 'liquid', 'smear', 'chroma'], base: 0.7, g: { hueSpeed: 0.06, sat: 1.3 } },
   { name: '리퀴드', fx: ['liquid', 'smear', 'swirl', 'lens', 'chroma'], base: 0, g: {} },
   { name: '사이키델릭', fx: ['liquid', 'smear', 'chroma', 'echo', 'swirl'], base: 0.3, g: { hueSpeed: 0.35, sat: 1.7, con: 1.15, bloom: 0.5 } },
-  { name: 'VHS 테이프', fx: ['vhs', 'smear', 'glitch'], base: 0.15, g: { sat: 0.85, con: 1.1, tint: [1.05, 0.9, 0.75, 0.35], vig: 0.7, grain: 0.12, scan: 0.7 } },
+  { name: '비디오테이프', fx: ['vhs', 'smear', 'glitch'], base: 0.15, g: { sat: 0.85, con: 1.1, tint: [1.05, 0.9, 0.75, 0.35], vig: 0.7, grain: 0.12, scan: 0.7 } },
   { name: '데이터모시', fx: ['mosaic', 'glitch', 'echo', 'smear', 'rgbsplit'], base: 0.2, g: { sat: 1.3, con: 1.2, grain: 0.05 } },
   { name: '네온 나이트', fx: ['neon', 'echo', 'smear', 'swirl'], base: 1, g: { sat: 1.4, bloom: 0.9, vig: 0.6 } },
   { name: '액체 금속', fx: ['chrome', 'lens', 'swirl', 'smear', 'liquid'], base: 0.85, g: { con: 1.2, bloom: 0.4 } },
@@ -583,7 +785,7 @@ function manualUI(box, get, set) {
   return sync;
 }
 
-const S = { adj: { ...A0 }, on: {}, grade: { ...G0 }, base: 0, amount: 0.6, motion: true, sound: true, zoom: 1, colorMode: 0, cam: { on: false, s: 4, iso: 2, f: 2, auto: true } };
+const S = { chain: null, adj: { ...A0 }, on: {}, grade: { ...G0 }, base: 0, amount: 0.6, motion: true, sound: true, zoom: 1, colorMode: 0, cam: { on: false, s: 4, iso: 2, f: 2, auto: true } };
 // ---- DSLR simulation: shutter = how long each frame keeps exposing (long = trails), ISO = gain + sensor noise, aperture = depth-of-field blur around the focus point
 const SHUTTERS = [1 / 1000, 1 / 500, 1 / 250, 1 / 125, 1 / 60, 1 / 30, 1 / 15, 1 / 8, 1 / 4, 1 / 2, 1, 2, 4];
 const ISOS = [100, 200, 400, 800, 1600, 3200, 6400, 12800];
@@ -679,6 +881,7 @@ function render(o) {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, field[0].tex);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, frames[0].tex);
   const g = S.grade, B = sim.band, tm = time % 1000;
+  const CM = chainMods([...sim.fingers.values()], pw, ph, B, sim.level, tm, dt);
   u = P.main.u; gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uField, 1); gl.uniform1i(u.uPrevFrame, 2);
   gl.uniform2f(u.uView, w, h); gl.uniform2f(u.uViewPts, pw, ph); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uFit, 0); gl.uniform1f(u.uZoom, S.zoom || 1);
   gl.uniform1f(u.uTime, tm); gl.uniform1f(u.uUnit, w / pw); gl.uniform1f(u.uGain, 1 + sim.level * BOOST); gl.uniform1f(u.uAmt, Math.min(1.3, S.amount * sim.xyAmt)); gl.uniform1f(u.uLevel, sim.level); gl.uniform1f(u.uNF, nf);
@@ -702,12 +905,16 @@ function render(o) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, pt.fb); gl.viewport(0, 0, PWx, PHx);
     gl.uniform2f(u.uView, PWx, PHx); gl.uniform1f(u.uUnit, PWx / pw);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const done = chainActive(S.chain) ? runChainPhoto(S.chain, pt.tex, PWx, PHx, [pw, ph], tm, CM) : null;
     try { grabPhoto(PWx, PHx); } catch (e) { say('사진을 만들지 못했어요'); }
-    gl.deleteTexture(pt.tex); gl.deleteFramebuffer(pt.fb); gl.bindFramebuffer(gl.FRAMEBUFFER, frames[1].fb); gl.viewport(0, 0, w, h);
+    if (done) done(); gl.deleteTexture(pt.tex); gl.deleteFramebuffer(pt.fb); gl.bindFramebuffer(gl.FRAMEBUFFER, frames[1].fb); gl.viewport(0, 0, w, h);
   }
   if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; }
   gl.useProgram(P.copy.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, frames[1].tex);
+  let shown = frames[1].tex;
+  if (chainActive(S.chain)) { chainTargets(w, h); shown = runChain(S.chain, frames[1].tex, w, h, [pw, ph], tm, CM).tex; CH.cur = 1 - CH.cur; }
+  gl.useProgram(P.copy.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shown);
   gl.uniform1i(P.copy.u.uT, 0); gl.uniform2f(P.copy.u.uView, w, h);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); frames.reverse();
 }
@@ -901,7 +1108,7 @@ cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up)
 
 // ---- controls
 $('fx').innerHTML = '<button class="chip" id="allOff">모두 끄기</button>' + EFFECTS.map(([k, label, , isNew]) => `<button class="chip${isNew ? ' new' : ''}" data-k="${k}" aria-pressed="false">${label}</button>`).join('');
-const grab = () => ({ fx: EFFECTS.map(([k]) => k).filter((k) => S.on[k]), base: S.base, g: { ...S.grade }, amount: S.amount, colorMode: S.colorMode, cam: { ...S.cam }, adj: { ...A0, ...S.adj } });
+const grab = () => ({ fx: EFFECTS.map(([k]) => k).filter((k) => S.on[k]), base: S.base, g: { ...S.grade }, amount: S.amount, colorMode: S.colorMode, cam: { ...S.cam }, adj: { ...A0, ...S.adj }, chain: cloneChain(S.chain) });
 // ---- my presets: saved on this device (shared by the phone and computer pages on the same site)
 const MY_KEY = 'touchVisual.myPresets';
 const loadMine = () => { try { const a = JSON.parse(localStorage.getItem(MY_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
@@ -911,7 +1118,7 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 function rebuildPresets() {
   const mine = loadMine(); mineN = mine.length; PRESETS.length = 0;
   mine.forEach((m) => PRESETS.push({ ...m, mine: true })); BUILTIN.forEach((p) => PRESETS.push(p));
-  $('presets').innerHTML = PRESETS.map((pr, i) => `<button class="chip${pr.mine ? ' mine' : ''}" data-i="${i}" aria-pressed="false">${pr.mine ? '★ ' : ''}${esc(pr.name)}${!pr.mine && i - mineN < 9 ? ` <span class="kbd">${i - mineN + 1}</span>` : ''}</button>`).join('');
+  $('presets').innerHTML = PRESETS.map((pr, i) => `<button class="chip${pr.mine ? ' mine' : ''}" data-i="${i}" aria-pressed="false">${pr.mine ? '★ ' : ''}${esc(preName(pr))}${!pr.mine && i - mineN < 9 ? ` <span class="kbd">${i - mineN + 1}</span>` : ''}</button>`).join('');
   $('myList').innerHTML = mine.length ? mine.map((m, i) => `<li><span>★ ${esc(m.name)}</span><button data-del="${i}" aria-label="${esc(m.name)} 삭제">삭제</button></li>`).join('') : '';
 }
 function openSave() { $('saveName').value = '내 효과 ' + (loadMine().length + 1); $('saveBox').hidden = false; setTimeout(() => { $('saveName').focus(); $('saveName').select(); }, 30); }
@@ -927,6 +1134,8 @@ $('saveGo').onclick = () => {
 $('myList').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (!b) return; const mine = loadMine(); const keep = PRESETS[presetIdx]; mine.splice(+b.dataset.del, 1); storeMine(mine); rebuildPresets(); ((i) => { presetIdx = i; syncUI(); if (i >= 0) centreOn(i); })(PRESETS.indexOf(keep)); });
 
 let presetIdx = 0;
+const chainTabOpen = () => !document.querySelector('#side [data-p=chain]').hidden;
+const syncChain = chainUI($('chainBox'), () => S.chain, (c) => { S.chain = c; presetIdx = -1; changed(); }, () => openSave());
 const syncMan = manualUI($('manual'), () => ({ cam: S.cam, adj: S.adj }), (p) => { if (p.cam) S.cam = { ...S.cam, ...p.cam }; if (p.adj) S.adj = { ...A0, ...S.adj, ...p.adj }; changed(); });
 const syncAdj = adjUI($('adj'), () => S.adj, (k, v) => { S.adj = { ...A0, ...S.adj, [k]: v }; presetIdx = -1; changed(); });
 function syncUI() {
@@ -939,10 +1148,10 @@ function syncUI() {
   const cm = S.colorMode || 0, c = S.cam;
   $('colorSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.c === cm)));
   $('camMode').querySelectorAll('[data-am]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.am === (c.on ? 1 : 0)))); $('manual').hidden = !c.on; syncMan();
-  syncAdj(); $('ptabs').querySelector('[data-t=adj]').classList.toggle('dot', adjIsSet(S.adj));
+  syncAdj(); $('ptabs').querySelector('[data-t=adj]').classList.toggle('dot', adjIsSet(S.adj)); syncChain(); $('ptabs').querySelector('[data-t=chain]').classList.toggle('dot', chainActive(S.chain));
 }
 const changed = () => { syncUI(); logEv({ k: 's', s: snap() }); };
-function applyPreset(i) { const pr = PRESETS[i]; if (!pr) return; presetIdx = i; if (pr.amount != null) S.amount = pr.amount; if (pr.colorMode != null) S.colorMode = pr.colorMode; if (pr.cam) S.cam = { ...pr.cam }; if (pr.adj) S.adj = { ...A0, ...pr.adj }; EFFECTS.forEach(([k]) => S.on[k] = pr.fx.includes(k)); S.grade = { ...G0, ...pr.g }; S.base = pr.base; changed(); centreOn(i); }
+function applyPreset(i) { const pr = PRESETS[i]; if (!pr) return; presetIdx = i; if (pr.amount != null) S.amount = pr.amount; if (pr.colorMode != null) S.colorMode = pr.colorMode; if (pr.cam) S.cam = { ...pr.cam }; if (pr.adj) S.adj = { ...A0, ...pr.adj }; if (!chainTabOpen()) S.chain = cloneChain(pr.chain || null); EFFECTS.forEach(([k]) => S.on[k] = pr.fx.includes(k)); S.grade = { ...G0, ...pr.g }; S.base = pr.base; changed(); centreOn(i); }
 function randomize() {
   const pick = (arr, n) => arr.slice().sort(() => Math.random() - 0.5).slice(0, n), r = (a, b) => a + Math.random() * (b - a);
   const geo = ['liquid', 'smear', 'swirl', 'lens', 'shatter', 'particles', 'drip', 'tunnel', 'kaleido', 'mosaic', 'glitch', 'vhs', 'breathe', 'drift'];
@@ -1159,7 +1368,7 @@ function loop(ts) {
   $('hud').textContent = srcEl ? `원본 ${sw}×${sh} · 미리보기 ${w}×${h} · ${fpsShow}fps` : '';
   if (mode === 'clip' && clip) { $('tcur').textContent = fmt(video.currentTime - clip.start, 1); if (document.activeElement !== $('seek')) $('seek').value = String(video.currentTime); }
 }
-rebuildPresets(); syncUI(); applyPreset(mineN); setMode('cam'); startCam();
+rebuildPresets(); syncUI(); applyPreset(mineN); setMode('cam'); startCam(); $('masterBadge').hidden = !MASTER;
 requestAnimationFrame(loop);
 })();
 </script>
