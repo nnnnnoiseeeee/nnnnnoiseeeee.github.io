@@ -404,7 +404,12 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <div class="lab"><div class="lh">실험실<small>써 보고 남길지 정해 주세요</small></div>
   <button class="mi lt" id="labBeat" aria-pressed="false">비트 싱크<small>쿵 소리마다 화면이 튀고 8박마다 효과가 바뀌어요</small></button>
   <button class="mi lt" id="labVJ" aria-pressed="false">VJ 모드<small>메뉴를 숨기고 박자에 맞춰 효과를 자동으로 돌려요</small></button>
-  <div class="mi sgw">사람 인식<small>효과를 사람에게만, 또는 배경에만</small><div class="seg3" id="labSeg" role="group" aria-label="사람 인식"><button data-sg="0" aria-pressed="true">끔</button><button data-sg="1" aria-pressed="false">사람만</button><button data-sg="2" aria-pressed="false">배경만</button></div></div>
+  <div class="mi sgw">사람 인식<small>효과를 사람에게만, 배경에만, 또는 배경을 초록 스크린으로</small><div class="seg3" id="labSeg" role="group" aria-label="사람 인식"><button data-sg="0" aria-pressed="true">끔</button><button data-sg="1" aria-pressed="false">사람만</button><button data-sg="2" aria-pressed="false">배경만</button><button data-sg="3" aria-pressed="false">그린</button></div></div>
+  <button class="mi lt" id="labCol" aria-pressed="false">창 콜라주<small>레트로 창·알림 카드·휴대용 게임기 모양 창에 화면 조각을 띄워요</small></button>
+  <button class="mi lt" id="labStretch" data-lb="stretch" aria-pressed="false">픽셀 늘이기<small>줄 단위로 픽셀이 옆으로 쭉 늘어나요</small></button>
+  <button class="mi lt" id="labMosh" data-lb="mosh" aria-pressed="false">데이터모시<small>지난 화면이 깨진 블록으로 남아 흘러요</small></button>
+  <button class="mi lt" id="labLcd" data-lb="lcd" aria-pressed="false">초록 액정<small>옛날 휴대용 게임기 같은 4단계 초록 화면</small></button>
+  <button class="mi lt" id="labSmear" data-lb="smear" aria-pressed="false">시간 번짐<small>움직이면 긴 노출처럼 흐려지며 남아요</small></button>
   <button class="mi" id="labBoom">부메랑 찍기<small>1초 남짓 찍어서 앞뒤로 반복되는 영상</small></button>
   <button class="mi" id="labPoster">라이브 포스터<small>지금 화면 + 날짜·효과 이름·소리 막대</small></button>
   <button class="mi" id="labShare">지금 효과를 링크로 보내기<small>받은 사람이 열면 ★ 효과로 추가돼요</small></button>
@@ -667,7 +672,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
  if(uIso>0.0){float n=hash21(p+fract(uTime*13.7)*77.0)-0.5;vec3 cn=vec3(hash21(p*1.31+fract(uTime*5.1)*31.0),hash21(p*0.77+19.0+fract(uTime*3.3)*17.0),hash21(p*1.7+7.0+fract(uTime*2.9)*23.0))-0.5;
   c.rgb+=(vec3(n)+cn*0.6)*uIso*(1.25-lum(c.rgb));}
  if(uShut>0.0){vec4 pv=texture2D(uPrevFrame,gl_FragCoord.xy/uView);c.rgb=mix(clamp(c.rgb,0.0,1.0),pv.rgb,uShut);}
- if(uSegMode>0.5){vec2 q0=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit;float sm=smoothstep(0.3,0.7,texture2D(uSeg,srcUV(q0)).r);c.rgb=mix(srcAt(q0).rgb,c.rgb,uSegMode<1.5?sm:1.0-sm);}
+ if(uSegMode>0.5){vec2 q0=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit;float sm=smoothstep(0.3,0.7,texture2D(uSeg,srcUV(q0)).r);c.rgb=uSegMode>2.5?mix(vec3(0.12,0.72,0.24),c.rgb,sm):mix(srcAt(q0).rgb,c.rgb,uSegMode<1.5?sm:1.0-sm);}
  if(uLensFx>0.5&&uLensFx<1.5)c.rgb=peep(clamp(c.rgb,0.0,1.0),vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit,uViewPts,uLensR);
  gl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}`;
 
@@ -744,6 +749,10 @@ const BLOCKS = Object.fromEntries([
   ['blur', '블러', 'time', [['크기', 0.3]], 'vec2 r=(0.5+uP.x*20.0)/uPts;vec4 a=S(uv);for(int i=0;i<12;i++){float t=float(i)*0.5236;a+=S(uv+vec2(cos(t),sin(t))*r)+S(uv+vec2(cos(t+0.26),sin(t+0.26))*r*0.5);}c=a/25.0;'],
   ['grain', '노이즈', 'time', [['세기', 0.3]], 'c=S(uv);c.rgb+=(h21(gl_FragCoord.xy+fract(uTime*7.0)*91.0)-0.5)*uP.x*0.5;'],
   ['trail', '잔상', 'time', [['길이', 0.6], ['퍼짐', 0.3]], 'c=S(uv);vec4 p=texture2D(uPrev,(uv-0.5)*(1.0-uP.y*0.03)+0.5);c.rgb=max(c.rgb,p.rgb*(0.55+uP.x*0.43));'],
+  ['stretch', '픽셀 늘이기', 'shape', [['세기', 0.5], ['속도', 0.3]], 'float t=floor(uTime*(1.0+uP.y*10.0));float row=floor(uv.y*(30.0+uP.x*90.0));float x0=h21(vec2(row,t));vec2 m=uv;if(h21(vec2(t,row+3.0))>1.0-uP.x*0.7&&uv.x>x0)m.x=x0;c=S(m);'],
+  ['mosh', '데이터모시', 'time', [['세기', 0.5], ['흐름', 0.4]], 'vec2 bl=floor(uv*uPts/14.0);float t=floor(uTime*8.0);vec2 mv=(vec2(h21(bl+t),h21(bl+t+7.0))-0.5)*0.012*(0.2+uP.y*2.0);vec4 p=texture2D(uPrev,uv+mv);float keep=step(h21(bl+floor(uTime*1.5)),uP.x*0.9);c=mix(S(uv),p,keep*0.94);'],
+  ['lcd', '초록 액정', 'color', [['칸 크기', 0.3], ['섞기', 1]], 'vec2 px=uPts/(2.0+uP.x*6.0);vec2 f=fract(uv*px);vec2 cl=(floor(uv*px)+0.5)/px;float l=lm(S(cl).rgb)+(h21(floor(uv*px))-0.5)*0.15;l=floor(clamp(l,0.0,0.999)*4.0)/3.0;vec3 pal=mix(vec3(0.07,0.2,0.12),vec3(0.62,0.86,0.42),l)*(0.82+0.18*step(0.14,f.x)*step(0.14,f.y));c=S(uv);c.rgb=mix(c.rgb,pal,uP.y);'],
+  ['smear', '시간 번짐', 'time', [['길이', 0.6]], 'c=mix(S(uv),texture2D(uPrev,uv),0.55+uP.x*0.4);'],
   ['strobe', '깜빡임', 'time', [['세기', 0.5], ['속도', 0.4]], 'c=S(uv);float f=step(0.5,fract(uTime*(1.0+uP.y*uP.w)));c.rgb=mix(c.rgb,1.0-c.rgb,f*uP.x);'],
 ].map(([id, name, group, params, glsl]) => [id, { id, name, group, params, glsl }]));
 const BLOCK_GROUPS = [['shape', '모양'], ['color', '색'], ['time', '시간 · 질감']];
@@ -795,7 +804,7 @@ function runChain(ch, inTex, w, h, pts, time, M, tmp) {
 function runChainPhoto(ch, inTex, PW, PH, pts, time, M) {
   gl.activeTexture(gl.TEXTURE3); const tmp = { t: [_chTarget(PW, PH), _chTarget(PW, PH)], out: _chTarget(PW, PH) };
   const out = runChain(ch, inTex, PW, PH, pts, time, M, tmp); gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb);
-  return () => [...tmp.t, tmp.out].forEach((x) => { gl.deleteTexture(x.tex); gl.deleteFramebuffer(x.fb); });
+  const f = () => [...tmp.t, tmp.out].forEach((x) => { gl.deleteTexture(x.tex); gl.deleteFramebuffer(x.fb); }); f.tex = out.tex; return f;
 }
 // ---- builder panel: node cards joined by wires. get() → chain or null; set(chain) after every change; onSave() opens the save dialog
 function chainUI(box, get, set, onSave) {
@@ -1401,6 +1410,116 @@ function segStep(el, now) {
     gl.activeTexture(gl.TEXTURE0); r.close && r.close();
   } catch (e) {}
 }
+// ---- 실험실 2: 창 콜라주 (our own window / notice card / handheld designs, no real brands) + extra blocks switched on from the menu
+const LABFX = new Set();
+const effChain = () => {
+  if (!LABFX.size) return chain;
+  const base = chain && chain.blocks ? chain.blocks.filter((b) => b.on && BLOCKS[b.type]) : [];
+  const key = JSON.stringify(base) + [...LABFX].join();
+  if (effChain.k !== key) { effChain.k = key; effChain.v = { blocks: [...base, ...[...LABFX].map((t) => newBlock(t))] }; }
+  return effChain.v;
+};
+const COLLAGE_FS = `precision highp float;uniform sampler2D uIn;uniform sampler2D uOv;uniform vec2 uView;uniform vec2 uPts;uniform float uTime;uniform vec4 uR[4];uniform vec4 uM;uniform vec2 uCtr;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float lm(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
+vec3 treat(float k,vec2 r,vec4 R,float id){vec2 hs=R.zw;float ar=(hs.x*uView.x)/(hs.y*uView.y);
+ if(k>0.5&&k<1.5){vec2 d=(r-0.5)*vec2(ar,1.0);float a=atan(d.y,d.x);float rr=length(d);vec2 su=vec2(a/6.2832+0.5,fract(0.12/(rr+0.04)-uTime*0.25));return texture2D(uIn,su).rgb*smoothstep(0.0,0.25,rr);}
+ if(k>1.5&&k<2.5){float t=floor(uTime*3.0+id*5.0);float row=floor(r.y*42.0);float x0=h21(vec2(row,t));if(h21(vec2(t,row+id))>0.5&&r.x>x0)r.x=x0;}
+ vec2 su=uCtr+(r-0.5)*hs/1.5;
+ if(k>2.5){vec2 g=vec2(72.0,72.0/ar);vec2 cl=(floor(r*g)+0.5)/g;su=uCtr+(cl-0.5)*hs/1.3;float l=lm(texture2D(uIn,su).rgb);vec2 f=fract(r*g);l+=(h21(floor(r*g))-0.5)*0.18;l=floor(clamp(l,0.0,0.999)*4.0)/3.0;
+  vec3 pal=mix(vec3(0.07,0.2,0.12),vec3(0.62,0.86,0.42),l);return pal*(0.82+0.18*step(0.14,f.x)*step(0.14,f.y));}
+ return texture2D(uIn,su).rgb;}
+void main(){vec2 uv=gl_FragCoord.xy/uView;vec4 c=texture2D(uIn,uv);
+ for(int i=0;i<4;i++){vec4 R=uR[i];if(R.z>0.0){vec2 r=(uv-R.xy)/R.zw;if(r.x>=0.0&&r.x<=1.0&&r.y>=0.0&&r.y<=1.0){float k=i==0?uM.x:i==1?uM.y:i==2?uM.z:uM.w;c.rgb=treat(k,r,R,float(i));}}}
+ vec4 ov=texture2D(uOv,vec2(uv.x,1.0-uv.y));c.rgb=mix(c.rgb,ov.rgb,ov.a);
+ gl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}`;
+const COL = { on: false, items: null, seed: 1, t: 0, prog: null, ovTex: null, ovKey: '', tgt: null, tw: 0, th: 0 };
+const rnd = (() => { let s = 1; return { seed: (v) => { s = v; }, next: () => ((s = (s * 16807) % 2147483647) / 2147483647) }; })();
+// layout in points (portrait phone space). Four content items + one coordinate label; each content item has a hole (screen content) and a treatment.
+function colLayout(cw, ch) {
+  rnd.seed(COL.seed); const R = rnd.next, it = [];
+  const kinds = ['win', 'note', 'win', 'hand'].sort(() => R() - 0.5);
+  const treats = [0, 1, 2]; treats.sort(() => R() - 0.5);
+  kinds.forEach((k, i) => {
+    const w = k === 'hand' ? Math.min(230, cw * 0.62) : cw * (0.46 + R() * 0.2), h = k === 'hand' ? w * 0.62 : w * (0.8 + R() * 0.5);
+    const x = R() * (cw - w), y = 60 + (i / 4) * (ch - 260) + (R() - 0.5) * 60;
+    it.push({ k, x, y: Math.max(50, Math.min(ch - h - 170, y)), w, h, tr: k === 'hand' ? 3 : treats[i % 3], n: Math.floor(R() * 90) + 1 });
+  });
+  COL.label = { x: 16 + R() * (cw * 0.4), y: 120 + R() * (ch * 0.5), a: (R() * 300).toFixed(1), b: (R() * 600).toFixed(1), n: Math.floor(R() * 20) + 1 };
+  return it;
+}
+// draws chrome into a 2D canvas of size W×H (scale s = W / cw) and returns the hole rects (uv, y up) for the shader
+function colDraw(items, W, H, s) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.scale(s, s); const holes = [];
+  const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+  const hole = (X, Y, w, h, circle) => { x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); if (circle) x.arc(X + w / 2, Y + h / 2, Math.min(w, h) / 2, 0, 6.2832); else x.rect(X, Y, w, h); x.fill(); x.restore(); holes.push([X, Y, w, h]); };
+  const mono = (sz, wt) => (wt || 500) + ' ' + sz + 'px ui-monospace, Menlo, monospace';
+  items.forEach((t) => {
+    x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 18; x.shadowOffsetY = 6;
+    if (t.k === 'win') { // retro window: black title bar with our own file name, light frame, square buttons
+      x.fillStyle = '#d8d8dc'; x.fillRect(t.x, t.y, t.w, t.h); x.restore();
+      x.fillStyle = '#0d0d10'; x.fillRect(t.x + 3, t.y + 3, t.w - 6, 22);
+      x.fillStyle = '#ffd23f'; x.font = mono(11, 600); x.textBaseline = 'middle'; x.fillText('cam_' + String(t.n).padStart(2, '0') + '.raw', t.x + 10, t.y + 14);
+      x.strokeStyle = '#d8d8dc'; x.lineWidth = 1.2; for (let b = 0; b < 2; b++) x.strokeRect(t.x + t.w - 20 - b * 15, t.y + 9, 9, 9);
+      hole(t.x + 4, t.y + 28, t.w - 8, t.h - 32);
+    } else if (t.k === 'note') { // notice card: our own round wave icon, no app names
+      x.fillStyle = 'rgba(28,28,34,.96)'; rr(t.x, t.y, t.w, t.h, 16); x.fill(); x.restore();
+      const g = x.createLinearGradient(t.x + 12, t.y + 12, t.x + 40, t.y + 40); g.addColorStop(0, '#ffd23f'); g.addColorStop(1, '#ff3d8b');
+      x.fillStyle = g; x.beginPath(); x.arc(t.x + 26, t.y + 26, 14, 0, 6.2832); x.fill();
+      x.strokeStyle = '#111'; x.lineWidth = 2; x.beginPath(); for (let q = 0; q <= 16; q++) { const px = t.x + 18 + q, py = t.y + 26 + Math.sin(q * 0.8) * 4; q ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
+      x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = '700 14px "Red Hat Display", system-ui, sans-serif'; x.fillText('새 장면', t.x + 48, t.y + 24);
+      x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '500 12px "Red Hat Text", system-ui, sans-serif'; x.fillText('소리 감지 · 장면 ' + t.n, t.x + 48, t.y + 41);
+      x.textAlign = 'right'; x.fillText('지금', t.x + t.w - 12, t.y + 22); x.textAlign = 'left';
+      hole(t.x + 8, t.y + 52, t.w - 16, t.h - 60);
+    } else { // fictional handheld 'TVC-1': landscape mint body, round screen, one big dial and two pill keys
+      x.fillStyle = '#9ad1c9'; rr(t.x, t.y, t.w, t.h, 28); x.fill(); x.restore();
+      const sr = t.h * 0.36, cx = t.x + t.h * 0.5, cy = t.y + t.h * 0.5;
+      x.fillStyle = '#24303a'; x.beginPath(); x.arc(cx, cy, sr + 7, 0, 6.2832); x.fill();
+      const kx = t.x + t.w - t.h * 0.36;
+      x.fillStyle = '#f2b134'; x.beginPath(); x.arc(kx, t.y + t.h * 0.38, t.h * 0.17, 0, 6.2832); x.fill();
+      x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 2; x.beginPath(); x.arc(kx, t.y + t.h * 0.38, t.h * 0.11, 0, 6.2832); x.stroke();
+      x.fillStyle = '#2f3a44'; rr(kx - t.h * 0.2, t.y + t.h * 0.68, t.h * 0.16, 10, 5); x.fill(); rr(kx + t.h * 0.04, t.y + t.h * 0.68, t.h * 0.16, 10, 5); x.fill();
+      x.fillStyle = 'rgba(36,48,58,.5)'; for (let q = 0; q < 4; q++) x.fillRect(cx + sr + 18 + q * 7, t.y + t.h * 0.7, 3, 16);
+      x.fillStyle = '#24303a'; x.font = '700 11px "Red Hat Display", system-ui, sans-serif'; x.fillText('TVC-1', cx + sr + 16, t.y + 22);
+      hole(cx - sr, cy - sr, sr * 2, sr * 2, true);
+    }
+  });
+  const L = COL.label; x.fillStyle = 'rgba(220,255,230,.85)'; x.font = mono(12); x.fillText('SCAN ' + String(L.n).padStart(3, '0') + ' // ' + L.a + ',' + L.b, L.x, L.y);
+  return { canvas: c, rects: holes.map(([X, Y, w, h]) => [X * s / W, 1 - (Y + h) * s / H, w * s / W, h * s / H]) };
+}
+function colUpload(cv, tex) {
+  gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+// one collage pass: inTex → dst (w×h). ov = { tex, rects }
+function colPass(inTex, dst, w, h, cw, ch, time, ov) {
+  if (!COL.prog) COL.prog = program(COLLAGE_FS); const P = COL.prog, items = COL.items;
+  gl.useProgram(P.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb); gl.viewport(0, 0, w, h);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, inTex); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, ov.tex); gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(P.u.uIn, 0); gl.uniform1i(P.u.uOv, 5); gl.uniform2f(P.u.uView, w, h); gl.uniform2f(P.u.uPts, cw, ch); gl.uniform1f(P.u.uTime, time);
+  const r = new Float32Array(16); ov.rects.forEach((q, i) => r.set(q, i * 4)); gl.uniform4fv(P.u['uR[0]'], r);
+  gl.uniform4f(P.u.uM, items[0] ? items[0].tr : 0, items[1] ? items[1].tr : 0, items[2] ? items[2].tr : 0, items[3] ? items[3].tr : 0);
+  const f = [...fingers.values()].pop(); gl.uniform2f(P.u.uCtr, f ? f.x / cw : 0.5, f ? 1 - f.y / ch : 0.5);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+// screen pass; the layout reshuffles every 6 s (and on beats when beat sync is on)
+function colScreen(inTex, w, h, cw, ch, time, now) {
+  if (now - COL.t > 6000 || !COL.items) { COL.t = now; COL.seed = (COL.seed * 48271) % 2147483647 || 7; COL.items = colLayout(cw, ch); COL.ovKey = ''; }
+  const key = COL.seed + ':' + w + 'x' + h;
+  if (COL.ovKey !== key) { const o = colDraw(COL.items, w, h, w / cw); if (!COL.ovTex) COL.ovTex = gl.createTexture(); colUpload(o.canvas, COL.ovTex); COL.rects = o.rects; COL.ovKey = key; }
+  if (!COL.tgt || COL.tw !== w || COL.th !== h) { gl.activeTexture(gl.TEXTURE3); if (COL.tgt) { gl.deleteTexture(COL.tgt.tex); gl.deleteFramebuffer(COL.tgt.fb); } COL.tgt = mkTarget(w, h); COL.tw = w; COL.th = h; }
+  colPass(inTex, COL.tgt, w, h, cw, ch, time, { tex: COL.ovTex, rects: COL.rects });
+  return COL.tgt.tex;
+}
+function colPhoto(inTex, PW, PH, cw, ch, time) {
+  gl.activeTexture(gl.TEXTURE3); const t = mkTarget(PW, PH), o = colDraw(COL.items, PW, PH, PW / cw), tex = gl.createTexture(); colUpload(o.canvas, tex);
+  colPass(inTex, t, PW, PH, cw, ch, time, { tex, rects: o.rects });
+  return () => { gl.deleteTexture(tex); gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); };
+}
+$('labCol').onclick = () => { COL.on = !COL.on; labToggle('labCol', COL.on); COL.items = null; if (COL.on) { try { document.fonts.load('700 14px "Red Hat Display"'); } catch (e) {} } };
+document.querySelectorAll('#menu [data-lb]').forEach((b) => { b.onclick = () => { const t = b.dataset.lb; if (LABFX.has(t)) LABFX.delete(t); else LABFX.add(t); labToggle(b.id, LABFX.has(t)); effChain.k = null; }; });
 { // hide / show everything above the shutter: the arrow tab on the right slides it in and out
   const up = $('dockUp'), tab = $('dockTab');
   const setTuck = (on) => { up.classList.toggle('tucked', on); tab.setAttribute('aria-expanded', String(!on)); tab.setAttribute('aria-label', on ? '위 패널 보이기' : '위 패널 숨기기'); try { localStorage.setItem('touchVisual.tuck', on ? '1' : ''); } catch (e) {} };
@@ -1633,15 +1752,17 @@ function frame(now) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, pt.fb); gl.viewport(0, 0, PW, PH);
     gl.uniform2f(u.uView, PW, PH); gl.uniform1f(u.uUnit, PW / cw);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    const done = chainActive(chain) ? runChainPhoto(chain, pt.tex, PW, PH, [cw, ch], time, CM) : null;
+    const EC = effChain(), done = chainActive(EC) ? runChainPhoto(EC, pt.tex, PW, PH, [cw, ch], time, CM) : null;
+    const cdone = COL.on && COL.items ? colPhoto(done ? done.tex : pt.tex, PW, PH, cw, ch, time) : null;
     try { grabPhoto(PW, PH); } catch (e) { $('shot').classList.remove('busy'); say('사진을 만들지 못했어요'); }
-    if (done) done(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(pt.tex); gl.deleteFramebuffer(pt.fb);
+    if (cdone) cdone(); if (done) done(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(pt.tex); gl.deleteFramebuffer(pt.fb);
   }
 
   if (!shotThisFrame && !recorder && !phone.classList.contains('clean') && ++thumbTick % 4 === 0) { try { drawThumb(u, cw, ch, time); } catch (e) {} }
   // 3b) my own effect chain (blocks) on top
   let shown = frames[1].tex;
-  if (chainActive(chain)) { chainTargets(w, h); shown = runChain(chain, frames[1].tex, w, h, [cw, ch], time, CM).tex; CH.cur = 1 - CH.cur; }
+  { const EC = effChain(); if (chainActive(EC)) { chainTargets(w, h); shown = runChain(EC, frames[1].tex, w, h, [cw, ch], time, CM).tex; CH.cur = 1 - CH.cur; } }
+  if (COL.on) shown = colScreen(shown, w, h, cw, ch, time, now);
   // 4) copy to screen
   gl.useProgram(P.copy.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shown);

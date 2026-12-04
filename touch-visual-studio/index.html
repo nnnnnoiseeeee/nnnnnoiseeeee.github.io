@@ -522,7 +522,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
  if(uIso>0.0){float n=hash21(p+fract(uTime*13.7)*77.0)-0.5;vec3 cn=vec3(hash21(p*1.31+fract(uTime*5.1)*31.0),hash21(p*0.77+19.0+fract(uTime*3.3)*17.0),hash21(p*1.7+7.0+fract(uTime*2.9)*23.0))-0.5;
   c.rgb+=(vec3(n)+cn*0.6)*uIso*(1.25-lum(c.rgb));}
  if(uShut>0.0){vec4 pv=texture2D(uPrevFrame,gl_FragCoord.xy/uView);c.rgb=mix(clamp(c.rgb,0.0,1.0),pv.rgb,uShut);}
- if(uSegMode>0.5){vec2 q0=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit;float sm=smoothstep(0.3,0.7,texture2D(uSeg,srcUV(q0)).r);c.rgb=mix(srcAt(q0).rgb,c.rgb,uSegMode<1.5?sm:1.0-sm);}
+ if(uSegMode>0.5){vec2 q0=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit;float sm=smoothstep(0.3,0.7,texture2D(uSeg,srcUV(q0)).r);c.rgb=uSegMode>2.5?mix(vec3(0.12,0.72,0.24),c.rgb,sm):mix(srcAt(q0).rgb,c.rgb,uSegMode<1.5?sm:1.0-sm);}
  if(uLensFx>0.5&&uLensFx<1.5)c.rgb=peep(clamp(c.rgb,0.0,1.0),vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit,uViewPts,uLensR);
  gl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}`;
 
@@ -612,6 +612,10 @@ const BLOCKS = Object.fromEntries([
   ['blur', '블러', 'time', [['크기', 0.3]], 'vec2 r=(0.5+uP.x*20.0)/uPts;vec4 a=S(uv);for(int i=0;i<12;i++){float t=float(i)*0.5236;a+=S(uv+vec2(cos(t),sin(t))*r)+S(uv+vec2(cos(t+0.26),sin(t+0.26))*r*0.5);}c=a/25.0;'],
   ['grain', '노이즈', 'time', [['세기', 0.3]], 'c=S(uv);c.rgb+=(h21(gl_FragCoord.xy+fract(uTime*7.0)*91.0)-0.5)*uP.x*0.5;'],
   ['trail', '잔상', 'time', [['길이', 0.6], ['퍼짐', 0.3]], 'c=S(uv);vec4 p=texture2D(uPrev,(uv-0.5)*(1.0-uP.y*0.03)+0.5);c.rgb=max(c.rgb,p.rgb*(0.55+uP.x*0.43));'],
+  ['stretch', '픽셀 늘이기', 'shape', [['세기', 0.5], ['속도', 0.3]], 'float t=floor(uTime*(1.0+uP.y*10.0));float row=floor(uv.y*(30.0+uP.x*90.0));float x0=h21(vec2(row,t));vec2 m=uv;if(h21(vec2(t,row+3.0))>1.0-uP.x*0.7&&uv.x>x0)m.x=x0;c=S(m);'],
+  ['mosh', '데이터모시', 'time', [['세기', 0.5], ['흐름', 0.4]], 'vec2 bl=floor(uv*uPts/14.0);float t=floor(uTime*8.0);vec2 mv=(vec2(h21(bl+t),h21(bl+t+7.0))-0.5)*0.012*(0.2+uP.y*2.0);vec4 p=texture2D(uPrev,uv+mv);float keep=step(h21(bl+floor(uTime*1.5)),uP.x*0.9);c=mix(S(uv),p,keep*0.94);'],
+  ['lcd', '초록 액정', 'color', [['칸 크기', 0.3], ['섞기', 1]], 'vec2 px=uPts/(2.0+uP.x*6.0);vec2 f=fract(uv*px);vec2 cl=(floor(uv*px)+0.5)/px;float l=lm(S(cl).rgb)+(h21(floor(uv*px))-0.5)*0.15;l=floor(clamp(l,0.0,0.999)*4.0)/3.0;vec3 pal=mix(vec3(0.07,0.2,0.12),vec3(0.62,0.86,0.42),l)*(0.82+0.18*step(0.14,f.x)*step(0.14,f.y));c=S(uv);c.rgb=mix(c.rgb,pal,uP.y);'],
+  ['smear', '시간 번짐', 'time', [['길이', 0.6]], 'c=mix(S(uv),texture2D(uPrev,uv),0.55+uP.x*0.4);'],
   ['strobe', '깜빡임', 'time', [['세기', 0.5], ['속도', 0.4]], 'c=S(uv);float f=step(0.5,fract(uTime*(1.0+uP.y*uP.w)));c.rgb=mix(c.rgb,1.0-c.rgb,f*uP.x);'],
 ].map(([id, name, group, params, glsl]) => [id, { id, name, group, params, glsl }]));
 const BLOCK_GROUPS = [['shape', '모양'], ['color', '색'], ['time', '시간 · 질감']];
@@ -663,7 +667,7 @@ function runChain(ch, inTex, w, h, pts, time, M, tmp) {
 function runChainPhoto(ch, inTex, PW, PH, pts, time, M) {
   gl.activeTexture(gl.TEXTURE3); const tmp = { t: [_chTarget(PW, PH), _chTarget(PW, PH)], out: _chTarget(PW, PH) };
   const out = runChain(ch, inTex, PW, PH, pts, time, M, tmp); gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb);
-  return () => [...tmp.t, tmp.out].forEach((x) => { gl.deleteTexture(x.tex); gl.deleteFramebuffer(x.fb); });
+  const f = () => [...tmp.t, tmp.out].forEach((x) => { gl.deleteTexture(x.tex); gl.deleteFramebuffer(x.fb); }); f.tex = out.tex; return f;
 }
 // ---- builder panel: node cards joined by wires. get() → chain or null; set(chain) after every change; onSave() opens the save dialog
 function chainUI(box, get, set, onSave) {
