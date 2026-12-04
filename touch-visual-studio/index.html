@@ -212,6 +212,9 @@ main.wide aside{display:none}
  aside{position:absolute;right:0;top:0;bottom:0;width:min(320px,86vw);z-index:5;background:rgba(19,19,24,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-left:1px solid var(--line2);border-top:0}
  main:not(.wide) aside{display:block}}
 
+.vj{display:flex;flex-direction:column;gap:8px}.vjr{display:flex;align-items:center;gap:10px}.vjr span{width:64px;color:var(--soft);flex:none}.vjr select{flex:1;min-width:0}
+.vjb{display:flex;gap:8px}.vjb button{flex:1;border:1px solid var(--line2);background:var(--panel2);border-radius:9px;padding:7px 10px;cursor:pointer;color:inherit;font:inherit}
+.vjb button[aria-pressed=true]{background:#ffd23f;color:#000;border-color:#ffd23f}.vjn{margin:0;font-size:12px;line-height:1.45;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -292,6 +295,9 @@ main.wide aside{display:none}
     <div class="row"><span style="flex:1;color:var(--soft)">좌우 반전</span><button class="sw" id="mirror" role="switch" aria-checked="true" aria-label="좌우 반전"></button></div>
     <p class="note time" id="camInfo"></p>
     </div>
+    <h2>VJ · 외부 장비</h2>
+    <p class="note">HDMI 캡처 카드나 무선 영상 수신기를 꽂으면 영상 입력에 나와요. 그 영상 위에 지금 효과가 그대로 들어가요.</p>
+    <div class="vj" id="vjBox"></div>
     <h2>색 · 카메라</h2>
   <div class="dslr">
     <div class="tg"><span>색</span><div class="seg" id="colorSeg" role="group" aria-label="색 모드"><button data-c="0" aria-pressed="true">컬러</button><button data-c="1" aria-pressed="false">자연색</button><button data-c="2" aria-pressed="false">원본</button></div></div>
@@ -671,6 +677,7 @@ const BLOCKS = Object.fromEntries([
   ['cool', '쿨톤', 'color', [['세기', 0.5]], 'c=S(uv);float l=lm(c.rgb);vec3 k=c.rgb*vec3(0.84,0.98,1.15)+vec3(-0.02,0.005,0.035);k=mix(k,k*vec3(0.92,1.0,1.06),1.0-smoothstep(0.0,0.5,l));c.rgb=mix(c.rgb,k,uP.x*1.25);'],
   ['superzoom', '슈퍼줌', 'shape', [['배율', 0.55], ['박자 반응', 0.6]], 'float env=uP.w;float amt=max(env,uT.z>1.5?0.0:uT.w*step(0.5,uT.z));float snap=smoothstep(0.75,1.0,env);vec2 zc=uT.w>0.5?uT.xy:ctr;float zz=1.0+uP.x*2.6*amt;vec2 jit=vec2(h21(vec2(floor(uTime*30.0),1.0))-0.5,h21(vec2(floor(uTime*30.0),2.0))-0.5)*0.004*snap;vec2 d=(uv-zc)/zz+jit;vec4 a=vec4(0.0);for(int i=0;i<6;i++){float f=float(i)/5.0;a+=S(zc+d*(1.0+snap*0.22*f));}c=a/6.0;'],
   ['dolly', '달리 줌', 'shape', [['세기', 0.6], ['길이', 0.5], ['방향', 0]], 'float T=4.0+uP.y*14.0;float ph=fract(uTime/T);float pr=smoothstep(0.0,0.86,ph)*(1.0-smoothstep(0.9,1.0,ph));float ph2=fract((uTime-0.08)/T);float pr2=smoothstep(0.0,0.86,ph2)*(1.0-smoothstep(0.9,1.0,ph2));float spd=clamp(abs(pr-pr2)*25.0,0.0,1.0);float dir=uP.z>0.5?-1.0:1.0;vec2 d=(uv-ctr)*asp;float r=length(d);float w=smoothstep(0.05,0.8,r);float A=uP.x*0.6*pr;vec2 m=d*(1.0-dir*A*w)/(1.0+dir*A*0.08*(1.0-w));vec2 tg=d/max(r,1e-4);vec4 a=vec4(0.0);for(int i=0;i<7;i++){float f=(float(i)/6.0-0.5)*w*(0.004+spd*0.03);a+=S(ctr+(m+tg*f)/asp);}c=a/7.0;'],
+  ['pillar', '빛기둥', 'shape', [['굵기', 0.3], ['물결', 0.5], ['색', 0.0]], 'float amp=uT.w>0.5?1.0:0.0;vec2 cc=uT.xy;c=S(uv);float src=smoothstep(0.5,0.9,lm(S(cc).rgb));amp*=0.35+0.65*src;float y=uv.y;float below=smoothstep(0.0,0.06,cc.y-y);float wob=(vn(vec2(y*70.0,uTime*1.6))-0.5)*0.018*below*(0.3+uP.y)+(vn(vec2(y*9.0,uTime*0.5))-0.5)*0.004;float dx=(uv.x-cc.x-wob)*asp.x;float w=0.006+uP.x*0.035;float core=exp(-dx*dx/(w*w*0.08));float halo=exp(-abs(dx)/(w*1.6));float wide=exp(-abs(dx)/(w*9.0))*0.3;float dy=abs(y-cc.y);float along=0.5+0.5*exp(-dy*2.2);float fl=0.82+0.36*vn(vec2(y*7.0-uTime*0.9,uTime*0.7));float glint=mix(1.0,0.35+1.1*vn(vec2(dx*30.0/w*0.02+uTime*0.3,y*160.0+uTime*2.5)),below*(0.4+0.6*uP.y));vec3 col=clamp(hrot(vec3(0.82,0.32,1.0),uP.z*6.2832),0.0,1.0);vec3 beam=(col*(halo*2.2+wide*0.9)+mix(col,vec3(1.0),0.7)*core*2.2)*along*fl*glint*amp;float me=lm(c.rgb);float side=0.5*(lm(S(uv+vec2(0.1,0.0)).rgb)+lm(S(uv-vec2(0.1,0.0)).rgb));float occ=1.0-smoothstep(0.04,0.14,side-me)*smoothstep(0.14,0.04,me);beam*=occ;c.rgb=1.0-(1.0-c.rgb)*exp(-beam*1.5);c.rgb+=col*0.05*amp*exp(-length((uv-cc)*asp)*5.0);'],
   ['lburst', '빛 폭발', 'shape', [['길이', 0.6], ['흐름', 0.4], ['빛', 0.7]], 'float amp=uT.w>0.5?1.0:0.0;vec2 cc=uT.xy;vec2 d=uv-cc;vec3 g=vec3(0.0);vec2 dn=normalize(d*asp+1e-5);float L=(0.25+uP.x*0.6)*(0.75+0.45*max(-dn.y,0.0));for(int i=1;i<25;i++){float f=float(i)/24.0;vec3 s=S(cc+d*(1.0-f*L)).rgb;g+=max(s-0.5,0.0)*(1.0-f*0.6);}g/=12.0;vec2 dd=d*asp;float r=length(dd);float ang=atan(dd.y,dd.x);float ray=0.35+0.65*vn(vec2(ang*26.0,log(r+0.01)*2.2-uTime*(0.2+uP.y*1.2)));vec3 warm=vec3(1.0,0.6,0.26);c=S(uv);c.rgb+=(lm(g)*warm*2.4+g*0.6)*ray*amp*(0.4+uP.z);c.rgb+=warm*0.06*amp*uP.z*exp(-r*r*6.0);'],
   ['longexp', '장노출', 'time', [['잔상', 0.6], ['빛기둥', 0.6]], 'c=S(uv);vec4 p=texture2D(uPrev,uv);vec3 g=vec3(0.0);for(int i=1;i<13;i++){float o=float(i)*0.02*(0.4+uP.y);g+=max(S(uv-vec2(0.0,o)).rgb-0.68,0.0)*(1.0-float(i)/13.0);}float k=0.55+uP.x*0.4;vec3 m=mix(c.rgb,p.rgb,k);m=mix(m,max(c.rgb,p.rgb*0.97),0.35);c.rgb=m+g*0.45*uP.y+vec3(lm(g))*0.1*uP.y;'],
   ['kglow', '네온 만화경', 'shape', [['칸', 0.4], ['번짐', 0.6]], 'vec2 m=uv*vec2(2.0,3.0)*(0.5+uP.x*0.9)+vec2(uTime*0.025,sin(uTime*0.2)*0.05);m=abs(fract(m*0.5)*2.0-1.0);vec4 a=vec4(0.0);for(int i=0;i<8;i++){float an=float(i)*0.785;a+=S(m+vec2(cos(an),sin(an))*0.014*uP.y);}a/=8.0;vec3 g=vec3(0.0);for(int i=1;i<10;i++){float o=float(i)*0.022;g+=(max(S(m+vec2(0.0,o)).rgb-0.55,0.0)+max(S(m-vec2(0.0,o)).rgb-0.55,0.0))*(1.0-float(i)/10.0);}c=vec4(a.rgb*1.1+g*0.5,1.0);c.rgb=mix(c.rgb,hrot(c.rgb,uTime*0.25),0.35);'],
@@ -1059,6 +1066,7 @@ function makeOfflineAnalyser(sr) {
 
 // ---- sources
 const video = document.createElement('video'); video.playsInline = true;
+let camDev = '', audDev = '';
 let mode = 'cam', camStream = null, mirrorCam = true, clip = null;
 const RES = { 720: [1280, 720], 1080: [1920, 1080], 1440: [2560, 1440], 2160: [3840, 2160] };
 function setMode(m) {
@@ -1071,8 +1079,8 @@ async function startCam() {
   if (taking) stopTake();
   video.pause(); setMode('cam'); stopCam();
   const [rw, rh] = RES[$('camRes').value];
-  const vc = { width: { ideal: rw }, height: { ideal: rh }, frameRate: { ideal: 30 } };
-  try { camStream = await navigator.mediaDevices.getUserMedia({ video: vc, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  const vc = { ...(camDev ? { deviceId: { exact: camDev } } : {}), width: { ideal: rw }, height: { ideal: rh }, frameRate: { ideal: 30 } };
+  try { camStream = await navigator.mediaDevices.getUserMedia({ video: vc, audio: { ...(audDev ? { deviceId: { exact: audDev } } : {}), echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
   catch (e) { try { camStream = await navigator.mediaDevices.getUserMedia({ video: vc }); } catch (e2) { camStream = null; } }
   if (!camStream) { $('camInfo').textContent = ''; say('웹캠을 켤 수 없어요. 브라우저 주소창 옆에서 카메라 권한을 허용해 주세요. 영상 파일은 바로 열 수 있어요.'); return; }
   video.removeAttribute('src'); video.srcObject = new MediaStream(camStream.getVideoTracks()); video.muted = true; video.loop = false;
@@ -1479,6 +1487,114 @@ rebuildPresets(); syncUI(); applyPreset(mineN); setMode('cam'); startCam(); $('m
   el.addEventListener('pointerdown', () => { stop(); tm = setTimeout(() => { setMaster(!MASTER); $('masterBadge').hidden = !MASTER; rebuildPresets(); syncUI(); say(MASTER ? '마스터 기능 켜짐' : '마스터 기능 꺼짐'); setTimeout(() => say(''), 1500); }, 900); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop)); }
 requestAnimationFrame(loop);
+// ---- VJ 장비: 영상 입력(HDMI 캡처 카드·무선 수신기) 고르기, 소리 입력 고르기, MIDI 컨트롤러, 키보드, 프로젝터용 출력 창
+// Shared by the phone page and the 4K studio; each page passes a small adapter (A) for its own camera, presets and slider.
+const VJK = (() => {
+  const K = { midi: null, cc: null, learn: false, out: null, stream: null, raf: 0, amt: -1 };
+  let A = null;
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem('touchVisual.vj.' + k); localStorage.setItem('touchVisual.vj.' + k, String(v)); } catch (e) { return null; } return null; };
+  const q = (id) => document.getElementById(id);
+  const st = (t) => { const el = q('vjSt'); if (el) el.textContent = t; };
+  const nm = (i) => { try { return A.name ? A.name(i) : String(i + 1); } catch (e) { return String(i + 1); } };
+  // devices: the browser only gives names after a camera permission, so the list is refreshed whenever it is opened
+  async function fill() {
+    let ds = []; try { ds = await navigator.mediaDevices.enumerateDevices(); } catch (e) { return; }
+    const put = (sel, kind, first) => {
+      if (!sel) return; const cur = sel.value; let n = 0;
+      sel.innerHTML = `<option value="">${first}</option>` + ds.filter((d) => d.kind === kind && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications')
+        .map((d) => `<option value="${d.deviceId}">${(d.label || (kind === 'videoinput' ? '영상 장치 ' : '소리 장치 ') + (++n)).replace(/[<>&"]/g, '')}</option>`).join('');
+      if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+    };
+    put(q('vjVid'), 'videoinput', A.vidDefault || '기본 카메라'); put(q('vjAud'), 'audioinput', '기본 마이크');
+  }
+  // ---- MIDI: pads/keys pick an effect, a knob or fader sets the strength, program change also picks an effect
+  function setAmt(v) {
+    K.amt = Math.max(0, Math.min(1, v)); if (K.raf) return;
+    K.raf = requestAnimationFrame(() => { K.raf = 0; const el = q('quickAmt'); if (!el) return; el.value = Math.round(K.amt * 100); el.dispatchEvent(new Event('input', { bubbles: true })); });
+  }
+  const curAmt = () => { const el = q('quickAmt'); return el ? el.value / 100 : 0.6; };
+  function onMsg(e) {
+    const [s, d1, d2] = e.data, t = s & 0xf0, n = A.count(); if (s >= 0xf0) return; // clock and system messages are ignored
+    if (t === 0x90 && d2 > 0 && n) { const i = (((d1 - 36) % n) + n) % n; A.go(i); st(`노트 ${d1} → ${nm(i)}`); }
+    else if (t === 0xc0 && n) { const i = d1 % n; A.go(i); st(`프로그램 ${d1} → ${nm(i)}`); }
+    else if (t === 0xb0) {
+      if (K.learn) { K.learn = false; K.cc = d1; ls('cc', d1); const b = q('vjLearn'); if (b) b.setAttribute('aria-pressed', 'false'); st(`${d1}번 노브가 강도가 됐어요`); return; }
+      if (K.cc == null || d1 === K.cc) { setAmt(d2 / 127); st(`노브 ${d1} → 강도 ${Math.round(d2 / 1.27)}`); }
+    }
+  }
+  function hook() {
+    const names = []; K.midi.inputs.forEach((i) => { i.onmidimessage = onMsg; names.push(i.name); });
+    st(names.length ? '연결됨: ' + names.join(', ') : 'MIDI 장비가 안 보여요. 케이블을 꽂거나 블루투스로 짝지은 뒤 잠깐 기다려 주세요');
+  }
+  async function midi() {
+    const b = q('vjMidi');
+    if (K.midi) { K.midi.inputs.forEach((i) => { i.onmidimessage = null; }); K.midi.onstatechange = null; K.midi = null; b.setAttribute('aria-pressed', 'false'); st('MIDI 끔'); return; }
+    if (!navigator.requestMIDIAccess) { st('이 브라우저는 MIDI를 못 써요. 컴퓨터의 Chrome·Edge·Firefox에서 열어 주세요. 아이폰·아이패드 사파리는 MIDI를 지원하지 않아요.'); return; }
+    try { K.midi = await navigator.requestMIDIAccess(); } catch (e) { st('MIDI 권한이 거부됐어요. 주소창 옆 설정에서 허용해 주세요.'); return; }
+    K.midi.onstatechange = hook; hook(); b.setAttribute('aria-pressed', 'true');
+  }
+  // ---- output: the finished picture in its own window, to drag onto the projector / HDMI screen and make full screen
+  function out() {
+    if (K.out && !K.out.closed) { K.out.focus(); return; }
+    if (!A.cvs.captureStream) { st('이 브라우저는 출력 창을 못 만들어요. 전체 화면을 써 주세요.'); return; }
+    const w = window.open('', 'tvcOut', 'popup,width=960,height=540'); if (!w) { st('팝업이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.'); return; }
+    K.stream = K.stream || A.cvs.captureStream(60);
+    w.document.write('<!doctype html><meta charset="utf-8"><title>Touch Visual 출력</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}video{width:100%;height:100%;object-fit:contain;display:block}p{position:fixed;left:0;right:0;bottom:16px;margin:0;text-align:center;font:13px system-ui,sans-serif;color:#aaa;transition:opacity .6s}</style><video autoplay muted playsinline></video><p>이 창을 프로젝터 화면으로 옮기고 더블클릭하면 전체 화면이 돼요</p>');
+    w.document.close(); const v = w.document.querySelector('video'); v.srcObject = K.stream; v.play().catch(() => {});
+    w.document.addEventListener('dblclick', () => { const d = w.document; if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen().catch(() => {}); });
+    setTimeout(() => { const p = w.document.querySelector('p'); if (p) p.style.opacity = '0'; }, 4000);
+    K.out = w; st('출력 창을 열었어요. 이 창은 계속 열어 두세요 (최소화하면 출력이 멈출 수 있어요)');
+  }
+  function full() {
+    const el = A.fullEl || document.documentElement, d = document;
+    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    const f = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!f) { st('이 브라우저는 전체 화면을 못 써요. 아이폰은 공유 → 홈 화면에 추가로 열면 화면을 꽉 채워요.'); return; }
+    try { const r = f.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {} if (A.onFull) A.onFull();
+  }
+  function keys(e) {
+    if (e.target.closest && e.target.closest('input,select,textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const n = A.count(), i = A.index(), k = e.key;
+    if (k === 'ArrowRight' && n) { e.preventDefault(); A.go(((i < 0 ? -1 : i) + 1) % n); }
+    else if (k === 'ArrowLeft' && n) { e.preventDefault(); A.go(((i < 0 ? 0 : i) - 1 + n) % n); }
+    else if (k === 'ArrowUp') { e.preventDefault(); setAmt(curAmt() + 0.05); }
+    else if (k === 'ArrowDown') { e.preventDefault(); setAmt(curAmt() - 0.05); }
+    else if (k === 'z' || k === 'Z') A.random();
+    else if (k === 'f' || k === 'F') full();
+    else if (k === 'o' || k === 'O') out();
+    else if (k === 'h' || k === 'H') A.hide();
+    else if (A.digits && /^[1-9]$/.test(k)) A.go(A.digits() + +k - 1);
+  }
+  function init(adapter) {
+    A = adapter; const ui = A.ui; if (!ui) return;
+    const c = ls('cc'); K.cc = c != null && c !== '' ? +c : null;
+    ui.innerHTML = '<div class="vjr"><span>영상 입력</span><select id="vjVid" aria-label="영상 입력 장치"></select></div>'
+      + '<div class="vjr"><span>소리 입력</span><select id="vjAud" aria-label="소리 입력 장치"></select></div>'
+      + '<div class="vjb"><button id="vjMidi" aria-pressed="false">MIDI 연결</button><button id="vjLearn" aria-pressed="false">강도 노브 정하기</button></div>'
+      + '<div class="vjb"><button id="vjOut">출력 창 열기</button><button id="vjFull">전체 화면</button></div>'
+      + '<p class="vjn" id="vjSt">HDMI 캡처 카드나 무선 영상 수신기를 꽂으면 영상 입력에 나와요</p>'
+      + '<p class="vjn">키보드: ←→ 효과 · ↑↓ 강도 · Z 랜덤 · F 전체 화면 · O 출력 창 · H 버튼 숨기기</p>';
+    ['pointerdown', 'focus'].forEach((ev) => { q('vjVid').addEventListener(ev, fill); q('vjAud').addEventListener(ev, fill); });
+    q('vjVid').onchange = async (e) => { const o = e.target.selectedOptions[0]; st('영상 입력: ' + (o ? o.textContent : '')); await A.setVideo(e.target.value); fill(); };
+    q('vjAud').onchange = async (e) => { const o = e.target.selectedOptions[0]; st('소리 입력: ' + (o ? o.textContent : '')); await A.setAudio(e.target.value); };
+    q('vjMidi').onclick = midi;
+    q('vjLearn').onclick = () => { if (!K.midi) { st('먼저 MIDI 연결을 눌러 주세요'); return; } K.learn = !K.learn; q('vjLearn').setAttribute('aria-pressed', String(K.learn)); st(K.learn ? '강도로 쓸 노브나 페이더를 돌려 주세요' : (K.cc == null ? '아무 노브나 강도가 돼요' : `${K.cc}번 노브가 강도예요`)); };
+    q('vjOut').onclick = out; q('vjFull').onclick = full;
+    document.addEventListener('keydown', keys);
+    try { navigator.mediaDevices.addEventListener('devicechange', fill); } catch (e) {}
+    fill();
+  }
+  window.__VJK = { onMsg: (d) => onMsg({ data: d }), K };
+  return { init, fill, onMsg, K };
+})();
+
+VJK.init({
+  ui: $('vjBox'), cvs, vidDefault: '기본 웹캠',
+  setVideo: async (id) => { camDev = id; if (id && mirrorCam) $('mirror').click(); await startCam(); },
+  setAudio: async (id) => { audDev = id; if (mode === 'cam') await startCam(); },
+  count: () => PRESETS.length, index: () => presetIdx, go: (i) => applyPreset(i), random: () => applyPreset(Math.floor(Math.random() * PRESETS.length)), name: (i) => PRESETS[i].name,
+  hide: () => setPanel(mainEl.classList.contains('wide')), fullEl: cvs,
+});
 })();
 </script>
 </body>

@@ -381,6 +381,12 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 #dock .bar .fx.pre{gap:4px;padding-top:2px;padding-bottom:2px}
 #status{top:calc(env(safe-area-inset-top,0px) + 60px)}
 #hint{top:38%}
+#menu .vj{display:flex;flex-direction:column;gap:6px;padding:4px 12px 8px}
+#menu .vjr{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--soft)}#menu .vjr span{flex:none;white-space:nowrap}
+#menu .vjr select{flex:1;min-width:0;background:rgba(255,255,255,.06);color:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 8px;font:500 12.5px "Red Hat Text",system-ui,sans-serif}
+#menu .vjb{display:flex;gap:6px}#menu .vjb button{flex:1;border:1px solid var(--line);background:transparent;color:#fff;border-radius:999px;padding:7px 4px;font:500 12px "Red Hat Text",system-ui,sans-serif;cursor:pointer}
+#menu .vjb button[aria-pressed=true]{background:#ffd23f;color:#000;border-color:#ffd23f}
+#menu .vjn{margin:0;font-size:11.5px;line-height:1.4;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -414,6 +420,8 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <div class="lab"><div class="lh">실험실<small>써 보고 남길지 정해 주세요</small></div>
   <button class="mi lt" id="labBeat" aria-pressed="false">비트 싱크<small>쿵 소리마다 화면이 튀고 8박마다 효과가 바뀌어요</small></button>
   <button class="mi lt" id="labVJ" aria-pressed="false">VJ 모드<small>메뉴를 숨기고 박자에 맞춰 효과를 자동으로 돌려요</small></button>
+  <button class="mi lt" id="labBurstPhoto" aria-pressed="false">빛 폭발 사진<small>사진 모드에서 찍으면 화면 속 불빛이 따뜻한 빛줄기로 길게 터져 나와요. 찍은 뒤 고화질로 따로 그려요</small></button>
+  <div class="lh" style="margin-top:6px">VJ 장비 연결<small>캡처 카드·무선 수신기 영상, MIDI 컨트롤러, 프로젝터 출력. 컴퓨터 Chrome에서 가장 잘 돼요</small></div><div class="vj" id="vjBox"></div>
   <div class="mi sgw">사람 인식<small>효과를 사람에게만, 배경에만, 또는 배경을 초록 스크린으로</small><div class="seg3" id="labSeg" role="group" aria-label="사람 인식"><button data-sg="0" aria-pressed="true">끔</button><button data-sg="1" aria-pressed="false">사람만</button><button data-sg="2" aria-pressed="false">배경만</button><button data-sg="3" aria-pressed="false">그린</button></div></div>
   <button class="mi lt" id="labCol" aria-pressed="false">창 콜라주<small>레트로 창·알림 카드·휴대용 게임기 모양 창에 화면 조각을 띄워요</small></button>
   <button class="mi lt" id="labStretch" data-lb="stretch" aria-pressed="false">픽셀 늘이기<small>줄 단위로 픽셀이 옆으로 쭉 늘어나요</small></button>
@@ -432,6 +440,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="mi lt" id="labCool" data-lb="cool" aria-pressed="false">쿨톤<small>차갑고 맑은 푸른 색감</small></button>
   <button class="mi lt" id="labSuperzoom" data-lb="superzoom" aria-pressed="false">슈퍼줌<small>누르고 있으면 그곳으로 확 당겨져요. 큰 박자가 오면 화면 속 불빛 쪽으로 쾅 줌</small></button>
   <button class="mi lt" id="labDolly" data-lb="dolly" aria-pressed="false">달리 줌<small>영화처럼 몇 초에 걸쳐 천천히, 가운데는 그대로 두고 배경만 쭉 당겨지는 현기증 줌</small></button>
+  <button class="mi lt" id="labPillar" data-lb="pillar" aria-pressed="false">빛기둥<small>화면 속 가장 밝은 빛(해, 가로등)에서 하늘부터 땅까지 세로 빛기둥이 서요. 물이나 바닥 쪽은 반사처럼 일렁이고, 박자에 굵기가 숨 쉬어요</small></button>
   <button class="mi lt" id="labLburst" data-lb="lburst" aria-pressed="false">빛 폭발<small>밝은 불빛만 한 점에서 쏟아지듯 번지고, 그 점이 천천히 아래로 흘러요. 누르면 그곳에서 터져요</small></button>
   <button class="mi lt" id="labDual" aria-pressed="false">두 카메라 겹치기<small>앞뒤 카메라 화면을 잔상처럼 겹쳐요. 브라우저가 동시에 못 켜면 다른 카메라를 한 장 찍어 겹쳐요</small></button>
   <button class="mi lt" id="labLongexp" data-lb="longexp" aria-pressed="false">장노출<small>사람은 흐릿하게 남고 밝은 빛은 기둥처럼 위로 뻗어요</small></button>
@@ -858,6 +867,7 @@ const BLOCKS = Object.fromEntries([
   ['cool', '쿨톤', 'color', [['세기', 0.5]], 'c=S(uv);float l=lm(c.rgb);vec3 k=c.rgb*vec3(0.84,0.98,1.15)+vec3(-0.02,0.005,0.035);k=mix(k,k*vec3(0.92,1.0,1.06),1.0-smoothstep(0.0,0.5,l));c.rgb=mix(c.rgb,k,uP.x*1.25);'],
   ['superzoom', '슈퍼줌', 'shape', [['배율', 0.55], ['박자 반응', 0.6]], 'float env=uP.w;float amt=max(env,uT.z>1.5?0.0:uT.w*step(0.5,uT.z));float snap=smoothstep(0.75,1.0,env);vec2 zc=uT.w>0.5?uT.xy:ctr;float zz=1.0+uP.x*2.6*amt;vec2 jit=vec2(h21(vec2(floor(uTime*30.0),1.0))-0.5,h21(vec2(floor(uTime*30.0),2.0))-0.5)*0.004*snap;vec2 d=(uv-zc)/zz+jit;vec4 a=vec4(0.0);for(int i=0;i<6;i++){float f=float(i)/5.0;a+=S(zc+d*(1.0+snap*0.22*f));}c=a/6.0;'],
   ['dolly', '달리 줌', 'shape', [['세기', 0.6], ['길이', 0.5], ['방향', 0]], 'float T=4.0+uP.y*14.0;float ph=fract(uTime/T);float pr=smoothstep(0.0,0.86,ph)*(1.0-smoothstep(0.9,1.0,ph));float ph2=fract((uTime-0.08)/T);float pr2=smoothstep(0.0,0.86,ph2)*(1.0-smoothstep(0.9,1.0,ph2));float spd=clamp(abs(pr-pr2)*25.0,0.0,1.0);float dir=uP.z>0.5?-1.0:1.0;vec2 d=(uv-ctr)*asp;float r=length(d);float w=smoothstep(0.05,0.8,r);float A=uP.x*0.6*pr;vec2 m=d*(1.0-dir*A*w)/(1.0+dir*A*0.08*(1.0-w));vec2 tg=d/max(r,1e-4);vec4 a=vec4(0.0);for(int i=0;i<7;i++){float f=(float(i)/6.0-0.5)*w*(0.004+spd*0.03);a+=S(ctr+(m+tg*f)/asp);}c=a/7.0;'],
+  ['pillar', '빛기둥', 'shape', [['굵기', 0.3], ['물결', 0.5], ['색', 0.0]], 'float amp=uT.w>0.5?1.0:0.0;vec2 cc=uT.xy;c=S(uv);float src=smoothstep(0.5,0.9,lm(S(cc).rgb));amp*=0.35+0.65*src;float y=uv.y;float below=smoothstep(0.0,0.06,cc.y-y);float wob=(vn(vec2(y*70.0,uTime*1.6))-0.5)*0.018*below*(0.3+uP.y)+(vn(vec2(y*9.0,uTime*0.5))-0.5)*0.004;float dx=(uv.x-cc.x-wob)*asp.x;float w=0.006+uP.x*0.035;float core=exp(-dx*dx/(w*w*0.08));float halo=exp(-abs(dx)/(w*1.6));float wide=exp(-abs(dx)/(w*9.0))*0.3;float dy=abs(y-cc.y);float along=0.5+0.5*exp(-dy*2.2);float fl=0.82+0.36*vn(vec2(y*7.0-uTime*0.9,uTime*0.7));float glint=mix(1.0,0.35+1.1*vn(vec2(dx*30.0/w*0.02+uTime*0.3,y*160.0+uTime*2.5)),below*(0.4+0.6*uP.y));vec3 col=clamp(hrot(vec3(0.82,0.32,1.0),uP.z*6.2832),0.0,1.0);vec3 beam=(col*(halo*2.2+wide*0.9)+mix(col,vec3(1.0),0.7)*core*2.2)*along*fl*glint*amp;float me=lm(c.rgb);float side=0.5*(lm(S(uv+vec2(0.1,0.0)).rgb)+lm(S(uv-vec2(0.1,0.0)).rgb));float occ=1.0-smoothstep(0.04,0.14,side-me)*smoothstep(0.14,0.04,me);beam*=occ;c.rgb=1.0-(1.0-c.rgb)*exp(-beam*1.5);c.rgb+=col*0.05*amp*exp(-length((uv-cc)*asp)*5.0);'],
   ['lburst', '빛 폭발', 'shape', [['길이', 0.6], ['흐름', 0.4], ['빛', 0.7]], 'float amp=uT.w>0.5?1.0:0.0;vec2 cc=uT.xy;vec2 d=uv-cc;vec3 g=vec3(0.0);vec2 dn=normalize(d*asp+1e-5);float L=(0.25+uP.x*0.6)*(0.75+0.45*max(-dn.y,0.0));for(int i=1;i<25;i++){float f=float(i)/24.0;vec3 s=S(cc+d*(1.0-f*L)).rgb;g+=max(s-0.5,0.0)*(1.0-f*0.6);}g/=12.0;vec2 dd=d*asp;float r=length(dd);float ang=atan(dd.y,dd.x);float ray=0.35+0.65*vn(vec2(ang*26.0,log(r+0.01)*2.2-uTime*(0.2+uP.y*1.2)));vec3 warm=vec3(1.0,0.6,0.26);c=S(uv);c.rgb+=(lm(g)*warm*2.4+g*0.6)*ray*amp*(0.4+uP.z);c.rgb+=warm*0.06*amp*uP.z*exp(-r*r*6.0);'],
   ['longexp', '장노출', 'time', [['잔상', 0.6], ['빛기둥', 0.6]], 'c=S(uv);vec4 p=texture2D(uPrev,uv);vec3 g=vec3(0.0);for(int i=1;i<13;i++){float o=float(i)*0.02*(0.4+uP.y);g+=max(S(uv-vec2(0.0,o)).rgb-0.68,0.0)*(1.0-float(i)/13.0);}float k=0.55+uP.x*0.4;vec3 m=mix(c.rgb,p.rgb,k);m=mix(m,max(c.rgb,p.rgb*0.97),0.35);c.rgb=m+g*0.45*uP.y+vec3(lm(g))*0.1*uP.y;'],
   ['kglow', '네온 만화경', 'shape', [['칸', 0.4], ['번짐', 0.6]], 'vec2 m=uv*vec2(2.0,3.0)*(0.5+uP.x*0.9)+vec2(uTime*0.025,sin(uTime*0.2)*0.05);m=abs(fract(m*0.5)*2.0-1.0);vec4 a=vec4(0.0);for(int i=0;i<8;i++){float an=float(i)*0.785;a+=S(m+vec2(cos(an),sin(an))*0.014*uP.y);}a/=8.0;vec3 g=vec3(0.0);for(int i=1;i<10;i++){float o=float(i)*0.022;g+=(max(S(m+vec2(0.0,o)).rgb-0.55,0.0)+max(S(m-vec2(0.0,o)).rgb-0.55,0.0))*(1.0-float(i)/10.0);}c=vec4(a.rgb*1.1+g*0.5,1.0);c.rgb=mix(c.rgb,hrot(c.rgb,uTime*0.25),0.35);'],
@@ -1124,12 +1134,12 @@ function routeVideoAudio() {
   if (!vidSrc) { try { vidSrc = ac.createMediaElementSource(video); vidSrc.connect(analyser); vidSrc.connect(ac.destination); vidSrc.connect(recDest); } catch (e) { vidSrc = null; } }
   micGain.gain.value = src === 'file' && !img ? 0 : 1;
 }
-let micOn = false;
+let micOn = false, micDev = '', micSrc = null, micStream = null;
 async function startMic() {
   ensureAudio(); routeVideoAudio(); if (micOn) return;
   try {
-    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    ac.createMediaStreamSource(st).connect(micGain); micOn = true;
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { ...(micDev ? { deviceId: { exact: micDev } } : {}), echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    micStream = st; micSrc = ac.createMediaStreamSource(st); micSrc.connect(micGain); micOn = true;
   } catch (e) { micOn = false; }
 }
 const bandAvg = (lo, hi) => { let s = 0, n = 0; for (let i = Math.max(1, Math.floor(lo / binHz)); i <= Math.min(fbuf.length - 1, Math.ceil(hi / binHz)); i++) { s += fbuf[i]; n++; } return n ? s / n / 255 : 0; };
@@ -1552,7 +1562,7 @@ function segStep(el, now) {
 // ---- 실험실 2: 창 콜라주 (our own window / notice card / handheld designs, no real brands) + extra blocks switched on from the menu
 const LABFX = new Set();
 // sound links for the lab blocks: [source, depth] per parameter
-const LAB_MODS = { tunnel: { 0: ['bass', 0.5] }, crumble: { 0: ['level', 0.5] }, radar: { 1: ['bass', 0.4] }, streak: { 0: ['high', 0.5] }, film16: { 2: ['level', 0.4] }, zblur: { 0: ['bass', 0.4] }, warp: { 1: ['bass', 0.5] }, ctunnel: { 1: ['level', 0.3] }, starf: { 0: ['high', 0.4] } };
+const LAB_MODS = { tunnel: { 0: ['bass', 0.5] }, crumble: { 0: ['level', 0.5] }, radar: { 1: ['bass', 0.4] }, streak: { 0: ['high', 0.5] }, film16: { 2: ['level', 0.4] }, zblur: { 0: ['bass', 0.4] }, warp: { 1: ['bass', 0.5] }, ctunnel: { 1: ['level', 0.3] }, starf: { 0: ['high', 0.4] }, pillar: { 0: ['bass', 0.3] } };
 const effChain = () => {
   if (!LABFX.size) return chain;
   const base = chain && chain.blocks ? chain.blocks.filter((b) => b.on && BLOCKS[b.type]) : [];
@@ -1754,7 +1764,7 @@ syncZone();
 // Phones' browsers usually allow one camera at a time; then we take one still from the other camera and lay that over instead.
 // ---- where the real light is: the brightest patch of the camera picture, followed smoothly (used by 빛 폭발)
 const LIGHT = { x: 0.5, y: 0.6, ok: 0, n: 0, cv: null };
-const LIGHT_FX = new Set(['lburst', 'zblur', 'warp', 'superzoom']);
+const LIGHT_FX = new Set(['lburst', 'zblur', 'warp', 'superzoom', 'pillar']);
 const SZ = { env: 0, last: 0 }; window.__SZ = SZ;
 function lightTrack(el, sw, sh, cw, ch, mirror) {
   if (!el || !sw || (LIGHT.n++ % 6)) return;
@@ -1879,12 +1889,13 @@ function grabPhoto(PW, PH) {
   for (let y = 0; y < PH; y++) id.data.set(px.subarray((PH - 1 - y) * row, (PH - y) * row), y * row);
   x.putImageData(id, 0, 0);
   const poster = posterNext; if (posterNext) { posterNext = false; c2 = makePoster(c2); }
+  const burst = !poster && BURSTP.on; if (burst) { try { c2 = burstPhoto(c2); } catch (e) { console.warn(e); } }
   const f = $('flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on')));
   c2.toBlob((b) => {
     $('shot').classList.remove('busy'); if (!b) { say('사진을 만들지 못했어요'); return; }
     recBlob = b; recExt = 'jpg'; $('review').pause(); $('review').hidden = true;
     const im = $('reviewImg'); if (im.src.startsWith('blob:')) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b); im.hidden = false;
-    $('sheetMsg').textContent = poster ? '포스터가 만들어졌어요 (1080×1350)' : '사진을 찍었어요 (' + PW + '×' + PH + ')'; $('sheet').hidden = false;
+    $('sheetMsg').textContent = poster ? '포스터가 만들어졌어요 (1080×1350)' : (burst ? '빛 폭발 사진을 찍었어요 (' : '사진을 찍었어요 (') + PW + '×' + PH + ')'; $('sheet').hidden = false;
   }, 'image/jpeg', 0.95);
 }
 $('save').onclick = async () => {
@@ -2060,6 +2071,180 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+// ---- 빛 폭발 사진: after the shutter, the photo's own bright lights are pulled into long warm streaks bursting out from the
+// brightest light, longer toward the bottom (like a slow zoom while the shutter is open). Done once at full size, so it can
+// take far more samples than the live effect. Runs in its own small WebGL canvas so the live engine is untouched.
+const BURSTP = { on: false, gl: null, cv: null, P: {} };
+function burstGL() {
+  if (BURSTP.gl) return BURSTP.gl;
+  const cv = document.createElement('canvas'), g = cv.getContext('webgl', { preserveDrawingBuffer: true, premultipliedAlpha: false });
+  if (!g) return null;
+  const vs = 'attribute vec2 p;varying vec2 uv;void main(){uv=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}';
+  const head = 'precision highp float;varying vec2 uv;uniform sampler2D T;uniform sampler2D B;uniform vec2 C;uniform vec2 R;uniform float L;uniform float K;\n'
+    + 'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}\n';
+  const FS = {
+    // bright parts only, warmed, with shafts that vary around the circle so it reads as separate rays of light
+    bright: head + 'void main(){vec3 c=texture2D(T,uv).rgb;float l=dot(c,vec3(0.3,0.59,0.11));vec3 b=max(c-vec3(K),0.0)/(1.0-K);b*=smoothstep(K-0.05,K+0.25,l);'
+      + 'vec2 d=(uv-C)*R;float a=atan(d.y,d.x);float ray=0.45+0.8*pow(vn(vec2(a*28.0,0.5)),1.3)+0.3*vn(vec2(a*90.0,3.0));'
+      + 'vec3 warm=mix(vec3(1.0,0.42,0.1),vec3(1.0,0.72,0.42),clamp(l*1.4-0.4,0.0,1.0));gl_FragColor=vec4(b*warm*ray*1.6,1.0);}',
+    // one radial pass: each pixel gathers light from the points between it and the burst centre (streaks grow outward)
+    radial: head + 'void main(){vec2 d=uv-C;vec2 dn=normalize(d*R+1e-5);float len=L*(0.7+0.6*max(-dn.y,0.0));vec3 a=vec3(0.0);float w=0.0;'
+      + 'for(int i=0;i<32;i++){float f=float(i)/31.0;float k=1.0-f*0.75;a+=texture2D(B,C+d*(1.0-f*len)).rgb*k;w+=k;}gl_FragColor=vec4(a/w,1.0);}',
+    // put the streaks back over the photo: the scene a little darker so the light stands out, soft filmic roll-off
+    comp: head + 'void main(){vec3 c=texture2D(T,uv).rgb;vec3 s=texture2D(B,uv).rgb;vec2 d=(uv-C)*R;float r=length(d);'
+      + 'vec3 base=c*(0.82+0.18*smoothstep(0.0,0.6,r));vec3 glow=vec3(1.0,0.62,0.3)*0.10*exp(-r*r*9.0);vec3 lit=s*L*3.2+glow;'
+      + 'lit*=vec3(1.0,0.82,0.62);vec3 o=1.0-(1.0-base)*exp(-lit*1.6);gl_FragColor=vec4(o,1.0);}',
+  };
+  const mk = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
+  for (const k in FS) {
+    const pr = g.createProgram(); g.attachShader(pr, mk(g.VERTEX_SHADER, vs)); g.attachShader(pr, mk(g.FRAGMENT_SHADER, FS[k])); g.bindAttribLocation(pr, 0, 'p'); g.linkProgram(pr);
+    BURSTP.P[k] = { pr, u: {} }; ['T', 'B', 'C', 'R', 'L', 'K'].forEach((n) => { BURSTP.P[k].u[n] = g.getUniformLocation(pr, n); });
+  }
+  const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+  g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+  BURSTP.gl = g; BURSTP.cv = cv; return g;
+}
+// where the light is in this photo: centre of its brightest patch (falls back to a bit above the middle)
+function burstCentre(c2) {
+  const N = 48, t = document.createElement('canvas'); t.width = N; t.height = N; const x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(c2, 0, 0, N, N);
+  const d = x.getImageData(0, 0, N, N).data, L = new Float32Array(N * N); let mx = 0;
+  for (let i = 0; i < N * N; i++) { L[i] = (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255; if (L[i] > mx) mx = L[i]; }
+  const so = Float32Array.from(L).sort(), p97 = so[Math.floor(N * N * 0.97)];
+  if (mx < 0.45) return { x: 0.5, y: 0.62, mx, p97 };
+  let sx = 0, sy = 0, sw = 0; for (let i = 0; i < N * N; i++) { const w = Math.max(0, L[i] - (mx - 0.15)) ** 2; sx += (i % N + 0.5) / N * w; sy += (Math.floor(i / N) + 0.5) / N * w; sw += w; }
+  return { x: sx / sw, y: 1 - sy / sw, mx, p97 };
+}
+function burstPhoto(c2) {
+  const g = burstGL(); if (!g) return c2;
+  const W = c2.width, H = c2.height, cv = BURSTP.cv; cv.width = W; cv.height = H;
+  const ctr = burstCentre(c2), K = Math.max(0.45, Math.min(0.86, Math.max(ctr.p97 - 0.04, ctr.mx - 0.3)));
+  const tex = (w, h, src) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER].forEach((p) => g.texParameteri(g.TEXTURE_2D, p, g.LINEAR)); [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T].forEach((p) => g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE));
+    if (src) { g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); }
+    else g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null); return t; };
+  const tgt = (w, h) => { const t = tex(w, h), f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); return { t, f, w, h }; };
+  // streaks are soft, so they are worked out at half size; three passes of 32 samples act like ~32 000 samples for smooth rays
+  const hw = Math.max(2, W >> 1), hh = Math.max(2, H >> 1), src = tex(0, 0, c2), A = tgt(hw, hh), Bt = tgt(hw, hh);
+  const R = W > H ? [W / H, 1] : [1, H / W];
+  const run = (name, out, T, B, Lv) => { const p = BURSTP.P[name]; g.useProgram(p.pr); g.bindFramebuffer(g.FRAMEBUFFER, out ? out.f : null); g.viewport(0, 0, out ? out.w : W, out ? out.h : H);
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, T); g.uniform1i(p.u.T, 0); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, B || T); g.uniform1i(p.u.B, 1);
+    g.uniform2f(p.u.C, ctr.x, ctr.y); g.uniform2f(p.u.R, R[0], R[1]); g.uniform1f(p.u.L, Lv); g.uniform1f(p.u.K, K); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); };
+  run('bright', A, src, null, 0);
+  run('radial', Bt, src, A.t, 0.06); run('radial', A, src, Bt.t, 0.22); run('radial', Bt, src, A.t, 0.78);
+  run('comp', null, src, Bt.t, 1.0);
+  const out = document.createElement('canvas'); out.width = W; out.height = H; out.getContext('2d').drawImage(cv, 0, 0);
+  [src, A.t, Bt.t].forEach((t) => g.deleteTexture(t)); [A.f, Bt.f].forEach((f) => g.deleteFramebuffer(f));
+  cv.width = cv.height = 1; return out;
+}
+$('labBurstPhoto').onclick = () => { BURSTP.on = !BURSTP.on; labToggle('labBurstPhoto', BURSTP.on); if (BURSTP.on && capMode !== 'photo') document.querySelector('#capMode [data-cm=photo]').click(); say(BURSTP.on ? '사진을 찍으면 화면 속 불빛이 빛줄기로 터져요. 어두운 곳의 불빛에서 가장 예뻐요' : ''); if (BURSTP.on) setTimeout(() => { if (status.textContent.startsWith('사진을 찍으면')) say(''); }, 3200); };
+// ---- VJ 장비: 영상 입력(HDMI 캡처 카드·무선 수신기) 고르기, 소리 입력 고르기, MIDI 컨트롤러, 키보드, 프로젝터용 출력 창
+// Shared by the phone page and the 4K studio; each page passes a small adapter (A) for its own camera, presets and slider.
+const VJK = (() => {
+  const K = { midi: null, cc: null, learn: false, out: null, stream: null, raf: 0, amt: -1 };
+  let A = null;
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem('touchVisual.vj.' + k); localStorage.setItem('touchVisual.vj.' + k, String(v)); } catch (e) { return null; } return null; };
+  const q = (id) => document.getElementById(id);
+  const st = (t) => { const el = q('vjSt'); if (el) el.textContent = t; };
+  const nm = (i) => { try { return A.name ? A.name(i) : String(i + 1); } catch (e) { return String(i + 1); } };
+  // devices: the browser only gives names after a camera permission, so the list is refreshed whenever it is opened
+  async function fill() {
+    let ds = []; try { ds = await navigator.mediaDevices.enumerateDevices(); } catch (e) { return; }
+    const put = (sel, kind, first) => {
+      if (!sel) return; const cur = sel.value; let n = 0;
+      sel.innerHTML = `<option value="">${first}</option>` + ds.filter((d) => d.kind === kind && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications')
+        .map((d) => `<option value="${d.deviceId}">${(d.label || (kind === 'videoinput' ? '영상 장치 ' : '소리 장치 ') + (++n)).replace(/[<>&"]/g, '')}</option>`).join('');
+      if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+    };
+    put(q('vjVid'), 'videoinput', A.vidDefault || '기본 카메라'); put(q('vjAud'), 'audioinput', '기본 마이크');
+  }
+  // ---- MIDI: pads/keys pick an effect, a knob or fader sets the strength, program change also picks an effect
+  function setAmt(v) {
+    K.amt = Math.max(0, Math.min(1, v)); if (K.raf) return;
+    K.raf = requestAnimationFrame(() => { K.raf = 0; const el = q('quickAmt'); if (!el) return; el.value = Math.round(K.amt * 100); el.dispatchEvent(new Event('input', { bubbles: true })); });
+  }
+  const curAmt = () => { const el = q('quickAmt'); return el ? el.value / 100 : 0.6; };
+  function onMsg(e) {
+    const [s, d1, d2] = e.data, t = s & 0xf0, n = A.count(); if (s >= 0xf0) return; // clock and system messages are ignored
+    if (t === 0x90 && d2 > 0 && n) { const i = (((d1 - 36) % n) + n) % n; A.go(i); st(`노트 ${d1} → ${nm(i)}`); }
+    else if (t === 0xc0 && n) { const i = d1 % n; A.go(i); st(`프로그램 ${d1} → ${nm(i)}`); }
+    else if (t === 0xb0) {
+      if (K.learn) { K.learn = false; K.cc = d1; ls('cc', d1); const b = q('vjLearn'); if (b) b.setAttribute('aria-pressed', 'false'); st(`${d1}번 노브가 강도가 됐어요`); return; }
+      if (K.cc == null || d1 === K.cc) { setAmt(d2 / 127); st(`노브 ${d1} → 강도 ${Math.round(d2 / 1.27)}`); }
+    }
+  }
+  function hook() {
+    const names = []; K.midi.inputs.forEach((i) => { i.onmidimessage = onMsg; names.push(i.name); });
+    st(names.length ? '연결됨: ' + names.join(', ') : 'MIDI 장비가 안 보여요. 케이블을 꽂거나 블루투스로 짝지은 뒤 잠깐 기다려 주세요');
+  }
+  async function midi() {
+    const b = q('vjMidi');
+    if (K.midi) { K.midi.inputs.forEach((i) => { i.onmidimessage = null; }); K.midi.onstatechange = null; K.midi = null; b.setAttribute('aria-pressed', 'false'); st('MIDI 끔'); return; }
+    if (!navigator.requestMIDIAccess) { st('이 브라우저는 MIDI를 못 써요. 컴퓨터의 Chrome·Edge·Firefox에서 열어 주세요. 아이폰·아이패드 사파리는 MIDI를 지원하지 않아요.'); return; }
+    try { K.midi = await navigator.requestMIDIAccess(); } catch (e) { st('MIDI 권한이 거부됐어요. 주소창 옆 설정에서 허용해 주세요.'); return; }
+    K.midi.onstatechange = hook; hook(); b.setAttribute('aria-pressed', 'true');
+  }
+  // ---- output: the finished picture in its own window, to drag onto the projector / HDMI screen and make full screen
+  function out() {
+    if (K.out && !K.out.closed) { K.out.focus(); return; }
+    if (!A.cvs.captureStream) { st('이 브라우저는 출력 창을 못 만들어요. 전체 화면을 써 주세요.'); return; }
+    const w = window.open('', 'tvcOut', 'popup,width=960,height=540'); if (!w) { st('팝업이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.'); return; }
+    K.stream = K.stream || A.cvs.captureStream(60);
+    w.document.write('<!doctype html><meta charset="utf-8"><title>Touch Visual 출력</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}video{width:100%;height:100%;object-fit:contain;display:block}p{position:fixed;left:0;right:0;bottom:16px;margin:0;text-align:center;font:13px system-ui,sans-serif;color:#aaa;transition:opacity .6s}</style><video autoplay muted playsinline></video><p>이 창을 프로젝터 화면으로 옮기고 더블클릭하면 전체 화면이 돼요</p>');
+    w.document.close(); const v = w.document.querySelector('video'); v.srcObject = K.stream; v.play().catch(() => {});
+    w.document.addEventListener('dblclick', () => { const d = w.document; if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen().catch(() => {}); });
+    setTimeout(() => { const p = w.document.querySelector('p'); if (p) p.style.opacity = '0'; }, 4000);
+    K.out = w; st('출력 창을 열었어요. 이 창은 계속 열어 두세요 (최소화하면 출력이 멈출 수 있어요)');
+  }
+  function full() {
+    const el = A.fullEl || document.documentElement, d = document;
+    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    const f = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!f) { st('이 브라우저는 전체 화면을 못 써요. 아이폰은 공유 → 홈 화면에 추가로 열면 화면을 꽉 채워요.'); return; }
+    try { const r = f.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {} if (A.onFull) A.onFull();
+  }
+  function keys(e) {
+    if (e.target.closest && e.target.closest('input,select,textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const n = A.count(), i = A.index(), k = e.key;
+    if (k === 'ArrowRight' && n) { e.preventDefault(); A.go(((i < 0 ? -1 : i) + 1) % n); }
+    else if (k === 'ArrowLeft' && n) { e.preventDefault(); A.go(((i < 0 ? 0 : i) - 1 + n) % n); }
+    else if (k === 'ArrowUp') { e.preventDefault(); setAmt(curAmt() + 0.05); }
+    else if (k === 'ArrowDown') { e.preventDefault(); setAmt(curAmt() - 0.05); }
+    else if (k === 'z' || k === 'Z') A.random();
+    else if (k === 'f' || k === 'F') full();
+    else if (k === 'o' || k === 'O') out();
+    else if (k === 'h' || k === 'H') A.hide();
+    else if (A.digits && /^[1-9]$/.test(k)) A.go(A.digits() + +k - 1);
+  }
+  function init(adapter) {
+    A = adapter; const ui = A.ui; if (!ui) return;
+    const c = ls('cc'); K.cc = c != null && c !== '' ? +c : null;
+    ui.innerHTML = '<div class="vjr"><span>영상 입력</span><select id="vjVid" aria-label="영상 입력 장치"></select></div>'
+      + '<div class="vjr"><span>소리 입력</span><select id="vjAud" aria-label="소리 입력 장치"></select></div>'
+      + '<div class="vjb"><button id="vjMidi" aria-pressed="false">MIDI 연결</button><button id="vjLearn" aria-pressed="false">강도 노브 정하기</button></div>'
+      + '<div class="vjb"><button id="vjOut">출력 창 열기</button><button id="vjFull">전체 화면</button></div>'
+      + '<p class="vjn" id="vjSt">HDMI 캡처 카드나 무선 영상 수신기를 꽂으면 영상 입력에 나와요</p>'
+      + '<p class="vjn">키보드: ←→ 효과 · ↑↓ 강도 · Z 랜덤 · F 전체 화면 · O 출력 창 · H 버튼 숨기기</p>';
+    ['pointerdown', 'focus'].forEach((ev) => { q('vjVid').addEventListener(ev, fill); q('vjAud').addEventListener(ev, fill); });
+    q('vjVid').onchange = async (e) => { const o = e.target.selectedOptions[0]; st('영상 입력: ' + (o ? o.textContent : '')); await A.setVideo(e.target.value); fill(); };
+    q('vjAud').onchange = async (e) => { const o = e.target.selectedOptions[0]; st('소리 입력: ' + (o ? o.textContent : '')); await A.setAudio(e.target.value); };
+    q('vjMidi').onclick = midi;
+    q('vjLearn').onclick = () => { if (!K.midi) { st('먼저 MIDI 연결을 눌러 주세요'); return; } K.learn = !K.learn; q('vjLearn').setAttribute('aria-pressed', String(K.learn)); st(K.learn ? '강도로 쓸 노브나 페이더를 돌려 주세요' : (K.cc == null ? '아무 노브나 강도가 돼요' : `${K.cc}번 노브가 강도예요`)); };
+    q('vjOut').onclick = out; q('vjFull').onclick = full;
+    document.addEventListener('keydown', keys);
+    try { navigator.mediaDevices.addEventListener('devicechange', fill); } catch (e) {}
+    fill();
+  }
+  window.__VJK = { onMsg: (d) => onMsg({ data: d }), K };
+  return { init, fill, onMsg, K };
+})();
+
+VJK.init({
+  ui: $('vjBox'), cvs, vidDefault: '기본 카메라 (후면)',
+  setVideo: async (id) => { camId = id || null; facing = 'environment'; await startCam(); },
+  setAudio: async (id) => { micDev = id; if (micOn) { try { micSrc.disconnect(); micStream.getTracks().forEach((t) => t.stop()); } catch (e) {} micOn = false; } soundOn = true; $('soundOn').setAttribute('aria-checked', 'true'); await startMic(); },
+  count: () => PRESETS.length, index: () => current, go: (i) => applyPreset(i), random: () => labNext(true), name: (i) => preName(PRESETS[i]),
+  digits: () => mineN, hide: () => { menuOpen(false); setClean(!phone.classList.contains('clean')); },
+  fullEl: document.documentElement, onFull: () => { menuOpen(false); setClean(true); },
+});
 })();
 </script>
 
