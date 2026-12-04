@@ -488,6 +488,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 (() => {
 const MAXR = 16, MAXF = 5, LIFE = 3.2, ATTACK = 0.03, RELEASE = 0.45, BOOST = 2.5, FLOOR = -55, CEIL = -12, SMEAR = 70, FIELD_DIV = 4;
 const EFFECTS = [
+  ['mirrorx', '좌우 거울', 0, 1], ['mirrory', '위아래 거울', 0, 1],
   ['liquid', '물결', 1], ['smear', '물감 번짐', 1], ['swirl', '소용돌이', 1], ['lens', '렌즈', 1], ['chroma', '색수차', 1],
   ['echo', '잔상', 0], ['glitch', '글리치', 0], ['mosaic', '모자이크', 0], ['thermal', '열화상', 0], ['kaleido', '만화경', 0],
   ['shatter', '유리 조각', 0, 1], ['particles', '입자 흩어짐', 0, 1], ['drip', '픽셀 흘러내림', 0, 1], ['halftone', '하프톤', 0, 1],
@@ -537,7 +538,7 @@ const MAIN_FS = COMMON + ENC + `
 uniform sampler2D uTex;uniform sampler2D uField;uniform sampler2D uPrevFrame;
 uniform vec2 uView;uniform vec2 uViewPts;uniform vec2 uSrc;uniform float uMirror;uniform float uTime;uniform float uUnit;uniform float uGain;uniform float uAmt;uniform float uLevel;uniform float uNF;
 uniform vec4 uRipples[${MAXR}];uniform vec4 uRipD[${MAXR}];uniform vec4 uF[${MAXF}];
-uniform float e_liquid;uniform float e_smear;uniform float e_swirl;uniform float e_lens;uniform float e_chroma;uniform float e_echo;uniform float e_glitch;uniform float e_mosaic;uniform float e_thermal;uniform float e_kaleido;uniform float e_shatter;uniform float e_particles;uniform float e_drip;uniform float e_halftone;uniform float e_ascii;uniform float e_neon;uniform float e_chrome;uniform float e_tunnel;uniform vec4 uTC;uniform float e_vhs;uniform float e_rgbsplit;uniform float e_breathe;uniform float e_drift;uniform float e_contour;uniform float e_fractal;uniform float e_tracer;uniform float e_iris;uniform float e_prism;uniform float e_radial;
+uniform float e_mirrorx;uniform float e_mirrory;uniform float e_liquid;uniform float e_smear;uniform float e_swirl;uniform float e_lens;uniform float e_chroma;uniform float e_echo;uniform float e_glitch;uniform float e_mosaic;uniform float e_thermal;uniform float e_kaleido;uniform float e_shatter;uniform float e_particles;uniform float e_drip;uniform float e_halftone;uniform float e_ascii;uniform float e_neon;uniform float e_chrome;uniform float e_tunnel;uniform vec4 uTC;uniform float e_vhs;uniform float e_rgbsplit;uniform float e_breathe;uniform float e_drift;uniform float e_contour;uniform float e_fractal;uniform float e_tracer;uniform float e_iris;uniform float e_prism;uniform float e_radial;
 uniform float uBase;uniform float uPunch;uniform float uMirrorMode;uniform float uHue;uniform float uSat;uniform float uCon;uniform vec4 uTint;uniform float uVig;uniform float uGrain;uniform float uScan;uniform float uPoster;uniform float uBloom;uniform float uBass;uniform float uMid;uniform float uHigh;
 uniform float uFit;uniform float uZoom;uniform float uColorMode;uniform float uShut;uniform float uIso;uniform float uExpo;uniform float uDof;uniform vec2 uFocus;uniform vec4 uAdj1;uniform vec4 uAdj2;uniform vec3 uWB;
 uniform float uLensFx;uniform float uLensAmt;uniform float uLensR;
@@ -591,6 +592,8 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
  {vec2 c0=uViewPts*0.5;sq=c0+(sq-c0)/(1.0+uPunch);}
  if(uMirrorMode>0.5&&sq.x>uViewPts.x*0.5)sq.x=uViewPts.x-sq.x;
  if(uMirrorMode>1.5&&sq.y>uViewPts.y*0.5)sq.y=uViewPts.y-sq.y;
+ if(e_mirrorx>0.5&&sq.x>uViewPts.x*0.5)sq.x=uViewPts.x-sq.x;
+ if(e_mirrory>0.5&&sq.y>uViewPts.y*0.5)sq.y=uViewPts.y-sq.y;
  if(e_kaleido>0.5){vec2 c=uViewPts*0.5;vec2 r=sq-c;float seg=6.2831853/8.0;float ang=mod(atan(r.y,r.x)+uTime*0.12,seg);ang=abs(ang-seg*0.5);sq=c+vec2(cos(ang),sin(ang))*length(r);}
  float fmask=0.0;
  for(int i=0;i<${MAXF};i++){vec4 f=uF[i];if(f.w>0.5){vec2 rel=sq-f.xy;float dd=dot(rel,rel);float hold=f.z;
@@ -1087,7 +1090,7 @@ function drawThumb(u, cw, ch, time) {
 }
 const G0 = { hue: 0, hueSpeed: 0, sat: 1.05, con: 1.05, tint: [1, 1, 1, 0], vig: 0.35, grain: 0.03, scan: 0, poster: 0, bloom: 0, mirror: 0 };
 const PRESETS = [
-  { name: '기본 카메라', plain: true, fx: [], base: 0, g: { sat: 1, con: 1, vig: 0, grain: 0 }, colorMode: 2, adj: {}, lens: { fx: 0, amt: 0.7 } },
+  { name: '기본 카메라', plain: true, fx: [], base: 0, g: { sat: 1, con: 1, vig: 0, grain: 0 }, colorMode: 0, adj: {}, lens: { fx: 0, amt: 0.7 } },
   { name: '네온 드림', mname: '블레이지 네온', fx: ['breathe', 'iris', 'prism', 'radial', 'smear', 'liquid'], base: 0.2, g: { sat: 1.35, con: 1.1, bloom: 0.45, vig: 0.45 } },
   { name: '컬러 트립', mname: 'LSD 트립', fx: ['breathe', 'drift', 'tracer', 'contour', 'fractal', 'smear'], base: 0.55, g: { hueSpeed: 0.15, sat: 1.5, con: 1.1, bloom: 0.5, vig: 0.5 } },
   { name: '트레이서', fx: ['tracer', 'breathe', 'chroma', 'smear'], base: 0.3, g: { sat: 1.35, bloom: 0.35 } },
@@ -1247,7 +1250,7 @@ $('saveGo').onclick = () => {
 };
 $('myList').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (!b) return; const mine = loadMine(); const keep = PRESETS[current]; mine.splice(+b.dataset.del, 1); storeMine(mine); rebuildPresets(); ((i) => { current = i; markPreset(i); })(PRESETS.indexOf(keep)); });
 
-const syncFx = () => { $('fx').querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', String(on[x.dataset.k]))); const pc = $('plainCam'); if (pc) pc.setAttribute('aria-pressed', String(!!(PRESETS[current] && PRESETS[current].plain) && !EFFECTS.some(([k]) => on[k]))); };
+const syncFx = () => { $('fx').querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', String(on[x.dataset.k]))); const pc = $('plainCam'); if (pc) pc.setAttribute('aria-pressed', String(!!(PRESETS[current] && PRESETS[current].plain) && !EFFECTS.some(([k]) => on[k] && !k.startsWith('mirror')))); };
 const setSlider = (id, v) => { const el = $(id); el.value = Math.round(v * 100); $(id + 'V').textContent = el.value; el.style.setProperty('--p', el.value + '%'); if (id === 'dist') { const q = $('quickAmt'); q.value = el.value; $('quickAmtV').textContent = el.value; q.style.setProperty('--p', el.value + '%'); } };
 $('quickAmt').oninput = (e) => { amount = e.target.value / 100; setSlider('dist', amount); };
 // swipe strip of presets, like a camera app's filter row: whatever stops in the middle is applied
@@ -1606,7 +1609,7 @@ const endTap = (e) => {
   tapAt = null;
 };
 document.addEventListener('pointerup', endTap, true); document.addEventListener('pointercancel', endTap, true);
-$('fx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; markPreset(-1); if (b.id === 'plainCam') { applyPreset(PRESETS.findIndex((p) => p.plain)); return; } if (b.id === 'allOff') { EFFECTS.forEach(([k]) => on[k] = false); syncFx(); return; } const k = b.dataset.k; on[k] = !on[k]; b.setAttribute('aria-pressed', String(on[k])); });
+$('fx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; markPreset(-1); if (b.id === 'plainCam') { applyPreset(PRESETS.findIndex((p) => p.plain)); return; } if (b.id === 'allOff') { EFFECTS.forEach(([k]) => on[k] = false); syncFx(); return; } const k = b.dataset.k; on[k] = !on[k]; b.setAttribute('aria-pressed', String(on[k])); syncFx(); });
 $('soundOn').onclick = () => { soundOn = !soundOn; $('soundOn').setAttribute('aria-checked', String(soundOn)); if (soundOn && !micOn && !(src === 'file' && !img)) startMic(); };
 $('dist').oninput = (e) => { amount = e.target.value / 100; setSlider('dist', amount); };
 $('base').oninput = (e) => { baseAmt = e.target.value / 100; setSlider('base', baseAmt); };
@@ -1814,7 +1817,7 @@ function frame(now) {
   gl.uniform1f(u.uColorMode, colorMode); gl.uniform1f(u.uShut, D.shut); gl.uniform1f(u.uIso, D.iso); gl.uniform1f(u.uExpo, D.expo); gl.uniform1f(u.uDof, D.dof);
   gl.uniform2f(u.uFocus, focusPt ? focusPt[0] : cw / 2, focusPt ? focusPt[1] : ch / 2);
   gl.uniform1f(u.uSegMode, SEG.mode && SEG.tex ? SEG.mode : 0); gl.uniform1i(u.uSeg, 4); if (SEG.tex) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, SEG.tex); gl.activeTexture(gl.TEXTURE0); }
-  { const TW = (PRESETS[current] && PRESETS[current].plain && !EFFECTS.some(([k]) => on[k])) ? new Float32Array(8) : touchWeights(on, touchS); gl.uniform4f(u.uTS1, TW[0], TW[1], TW[2], TW[3]); gl.uniform4f(u.uTS2, TW[4], TW[5], TW[6], TW[7]); gl.uniform1f(u.uTAmt, touchS.amt); }
+  { const TW = (PRESETS[current] && PRESETS[current].plain && !EFFECTS.some(([k]) => on[k] && !k.startsWith('mirror'))) ? new Float32Array(8) : touchWeights(on, touchS); gl.uniform4f(u.uTS1, TW[0], TW[1], TW[2], TW[3]); gl.uniform4f(u.uTS2, TW[4], TW[5], TW[6], TW[7]); gl.uniform1f(u.uTAmt, touchS.amt); }
   gl.uniform1f(u.uLensFx, lensFx); gl.uniform1f(u.uLensAmt, lensAmt); gl.uniform1f(u.uLensR, peepR(cw, ch)); PEEP = [lensFx === 1 ? 1 : 0, peepR(cw, ch)];
   if (lensFx === 2) gl.uniform1f(u.uDof, Math.max(D.dof, 4 + lensAmt * 14));
   { const A = adjUniforms(adj); gl.uniform4fv(u.uAdj1, A.a1); gl.uniform4fv(u.uAdj2, A.a2); gl.uniform3fv(u.uWB, A.wb); }
