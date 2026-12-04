@@ -319,6 +319,12 @@ h1{display:none}
 .phone.manual #panel,.phone.manual #builder{bottom:calc(var(--dockH,240px) + 150px)!important}
 .phone.clean #dock,.phone.clean #menu{opacity:0;pointer-events:none}
 #dock{transition:opacity .25s}
+.tset{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.tset button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;border-radius:12px;padding:8px 10px;text-align:left;font:600 13px "Red Hat Text",system-ui,sans-serif;cursor:pointer}
+.tset button small{font:500 11px "Red Hat Text",system-ui,sans-serif;color:var(--soft)}
+.tset button[aria-pressed=true]{border-color:#ffd23f;background:rgba(255,210,63,.14)}
+.tset.auto button[aria-pressed=true]{border-style:dashed}
+.tset button[aria-pressed=true] b::before{content:"● ";color:#ffd23f}
 #dockUp{position:relative;overflow:clip}
 #dockTop{display:flex;flex-direction:column;align-items:stretch;gap:6px;transition:transform .32s cubic-bezier(.3,.7,.2,1),opacity .32s}
 #dockUp.tucked #dockTop{transform:translateX(100%);opacity:0;pointer-events:none}
@@ -425,7 +431,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 <div id="hint">빠르게 긁고, 꾹 누르고, 두 손가락으로 벌려 보세요<br><small>누른 채 좌우는 색, 위아래는 세기 · 두 손가락으로 줌</small></div>
 <div id="builder" hidden><div class="ph"><b>내 효과 만들기</b><button class="chip" id="builderClose">닫기</button></div><div class="chain" id="chainBox"></div></div>
 <div id="panel" hidden>
-  <div class="ph"><div class="seg tabs" id="ptabs" role="group" aria-label="패널"><button data-t="fx" aria-pressed="true">효과</button><button data-t="adj" aria-pressed="false">보정</button><button data-t="cam" aria-pressed="false">카메라</button></div><button class="chip" id="panelClose">닫기</button></div>
+  <div class="ph"><div class="seg tabs" id="ptabs" role="group" aria-label="패널"><button data-t="fx" aria-pressed="true">효과</button><button data-t="adj" aria-pressed="false">보정</button><button data-t="cam" aria-pressed="false">카메라</button><button data-t="touch" aria-pressed="false">터치</button></div><button class="chip" id="panelClose">닫기</button></div>
   <div class="pt" data-p="fx">
   <label class="sl" for="dist"><span>강도</span><input id="dist" type="range" min="0" max="100" value="60"><span class="val" id="distV">60</span></label>
   <label class="sl" for="base"><span>전체</span><input id="base" type="range" min="0" max="100" value="0"><span class="val" id="baseV">0</span></label>
@@ -437,6 +443,12 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
     <div class="adj" id="adj"></div>
     <button class="chip" id="adjReset" style="align-self:flex-start;min-height:30px;padding:4px 12px;font-size:12px">보정 초기화</button>
     <p class="note2">이름을 두 번 누르면 그 값만 원래대로 돌아가요. 컬러·자연색·원본 모두에 적용돼요.</p>
+  </div>
+  <div class="pt" data-p="touch" hidden>
+    <p class="note2">화면을 만졌을 때의 반응이에요. ‘효과마다 자동’이면 켜진 효과에 맞는 반응이 섞여요. 아래에서 고르면 어떤 효과에든 그 반응을 쓸 수 있어요(여러 개 가능).</p>
+    <div class="tg"><span>효과마다 자동</span><button class="sw" id="touchAuto" role="switch" aria-checked="true" aria-label="효과마다 자동"></button></div>
+    <div class="tset" id="touchSet"></div>
+    <label class="sl" for="touchAmt"><span>터치 세기</span><input id="touchAmt" type="range" min="0" max="200" value="100"><span class="val" id="touchAmtV">100</span></label>
   </div>
   <div class="pt" data-p="cam" hidden>
   <div class="dslr">
@@ -549,6 +561,21 @@ float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(0.5,a.y*0.75)));}
 float bayer4(vec2 a){return b2(0.5*a)*0.25+b2(a);}
 float fieldE(vec2 q){return texture2D(uField,vec2(q.x/uViewPts.x,1.0-q.y/uViewPts.y)).b;}
 float glyph(float n,vec2 p){p=floor(p*vec2(4.0,-4.0)+2.5);if(clamp(p.x,0.0,4.0)==p.x&&clamp(p.y,0.0,4.0)==p.y){if(mod(floor(n/exp2(p.x+5.0*p.y)),2.0)>0.5)return 1.0;}return 0.0;}
+uniform vec4 uTS1;uniform vec4 uTS2;uniform float uTAmt;
+// touch reactions: 0 ripple(uTS1.x) 1 tear 2 block 3 glow | 4 twist(uTS2.x) 5 melt 6 bulge 7 shard. tc: x tear-split, y glow, z block, w shard
+vec2 tsWarp(vec2 q,vec2 sq,vec2 c,float k,inout vec4 tcv,inout float tmk){
+ vec2 rel=q-c;float R=50.0+110.0*k;float w=exp(-dot(rel,rel)/(R*R))*k*uTAmt;
+ if(uTS2.y>0.0){float dy=q.y-c.y;float wx=exp(-pow((q.x-c.x)/(R*0.8),2.0));float col=0.35+0.65*hash21(vec2(floor(q.x/6.0),1.7));
+  if(dy>0.0){float lift=min(dy,R*2.4);sq.y-=lift*0.85*wx*col*k*uTAmt*uTS2.y;tmk=max(tmk,wx*k*uTAmt*(1.0-smoothstep(0.0,R*2.6,dy))*uTS2.y);}}
+ if(uTS1.w>0.0){float wg=exp(-dot(rel,rel)/(R*R*1.5))*k*uTAmt;tcv.y=max(tcv.y,wg*uTS1.w);}
+ if(w<0.003)return sq;tmk=max(tmk,w);
+ if(uTS1.y>0.0){float bh=4.0+10.0*hash21(vec2(floor(q.y/11.0),3.1));float band=floor(q.y/bh);float o=hash21(vec2(band,floor(uTime*14.0)))-0.5;sq.x+=o*150.0*w*uTS1.y*step(0.3,abs(o)*2.0);tcv.x=max(tcv.x,w*uTS1.y);}
+ if(uTS1.z>0.0){float s=9.0+20.0*k;vec2 cl=floor(q/s);vec2 h=vec2(hash21(cl),hash21(cl+7.3))-0.5;float pop=step(0.35,hash21(cl+floor(uTime*6.0)));sq=mix(sq,(cl+0.5)*s+h*s*3.0*pop,clamp(w*1.8,0.0,1.0)*uTS1.z);tcv.z=max(tcv.z,w*uTS1.z);}
+ if(uTS1.w>0.0){sq=c+(sq-c)*(1.0+0.08*w*uTS1.w);}
+ if(uTS2.x>0.0){float a=(1.6+3.2*k)*w*uTS2.x;float cs=cos(a),sn=sin(a);vec2 r2=sq-c;sq=c+vec2(cs*r2.x-sn*r2.y,sn*r2.x+cs*r2.y);}
+ if(uTS2.z>0.0){sq=c+(sq-c)*(1.0-0.62*min(w,1.0)*uTS2.z);}
+ if(uTS2.w>0.0){float s=36.0;vec2 g=q/s+vec2(vnoise(q*0.021),vnoise(q*0.021+9.0))*0.9;vec2 cl=floor(g);vec2 h=vec2(hash21(cl+1.1),hash21(cl+5.7))-0.5;sq+=h*70.0*w*uTS2.w;vec2 fe2=abs(fract(g)-0.5);tcv.w=max(tcv.w,w*uTS2.w*smoothstep(0.42,0.5,max(fe2.x,fe2.y)));}
+ return sq;}
 vec4 dofAt(vec2 sq,vec2 q){float d=length(q-uFocus)/length(uViewPts);float r=uDof*smoothstep(0.05,0.42,d);if(r<0.6)return srcAt(sq);
  vec4 acc=vec4(0.0);float ws=0.0;for(int i=0;i<16;i++){float fi=float(i);float a=fi*2.39996;float rr=sqrt((fi+0.5)/16.0)*r;vec4 s=srcAt(sq+vec2(cos(a),sin(a))*rr);float w=1.0+4.0*smoothstep(0.72,1.0,lum(s.rgb));acc+=s*w;ws+=w;}return acc/ws;}
 void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
@@ -564,11 +591,14 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
   if(e_swirl>0.5){float ang=(0.4+3.6*hold)*w*uAmt*uGain;float cs=cos(ang);float sn=sin(ang);rel=vec2(cs*rel.x-sn*rel.y,sn*rel.x+cs*rel.y);}
   if(e_lens>0.5){float Lr=60.0+80.0*hold;float wl=exp(-dd/(Lr*Lr));rel*=1.0-(0.2+0.5*hold)*wl*uAmt;}
   sq=f.xy+rel;fmask=max(fmask,w*(0.25+0.75*hold));}}
+ vec4 tcv=vec4(0.0);float tmk=0.0;
+ for(int i=0;i<${MAXF};i++){vec4 f=uF[i];if(f.w>0.5)sq=tsWarp(q,sq,f.xy,0.45+0.55*f.z,tcv,tmk);}
+ for(int i=0;i<${MAXR};i++){vec4 r=uRipples[i];if(r.w>0.0&&r.z<2.5)sq=tsWarp(q,sq,r.xy,min(r.w,1.4)*exp(-r.z*1.5)*0.8,tcv,tmk);}
  if(uNF>1.5){vec2 a=uF[0].xy;vec2 ab=uF[1].xy-a;float L=length(ab);if(L>1.0){vec2 nn=ab/L;float t=clamp(dot(q-a,nn)/L,0.0,1.0);vec2 off=q-(a+ab*t);float dd=length(off);
   float w=exp(-dd*dd/1600.0)*sin(t*3.14159);sq+=nn*sin(dd*0.18-uTime*9.0)*16.0*w*uAmt*uGain-off*0.4*w*uAmt;fmask=max(fmask,w);}}
  if(e_smear>0.5)sq-=fd*${SMEAR}.0*uAmt*uGain;
- vec4 wf=vec4(0.0);if(e_liquid>0.5){wf=waveField(q)*uGain;sq+=wf.xy*46.0*uAmt;}
- float mask=clamp(smoothstep(0.04,0.55,wf.w+wf.z*0.25)+fe*1.3+fmask*0.6+length(fd)*0.9,0.0,1.0);float mx=max(mask,uBase);
+ vec4 wf=vec4(0.0);if(uTS1.x>0.0){wf=waveField(q)*uGain*uTS1.x;sq+=wf.xy*46.0*(e_liquid>0.5?uAmt:0.5*uAmt)*uTAmt;}
+ float mask=clamp(smoothstep(0.04,0.55,wf.w+wf.z*0.25)+fe*1.3+fmask*0.6+length(fd)*0.9+tmk*0.9,0.0,1.0);float mx=max(mask,uBase);
  if(e_breathe>0.5){float br=0.5+0.5*sin(uTime*1.1);vec2 c0=uViewPts*0.5;sq=c0+(sq-c0)*(1.0-0.018*br-0.03*uBass);vec2 bq=q*0.0045+vec2(uTime*0.03,uTime*0.02);
   vec2 bw=vec2(fbm(bq)-0.5,fbm(bq+vec2(5.2,1.3))-0.5);sq+=bw*(30.0+50.0*br+60.0*uBass)*(0.4+uAmt)*max(mx,0.35+uBase*0.65);
   vec2 sw2=vec2(fbm(q*0.00625+vec2(uTime*0.25,-uTime*0.18)),fbm(q*0.0125-vec2(uTime*0.35,uTime*0.22)))-0.5;sq+=sw2*13.0*uGain*(0.5+uAmt);}
@@ -594,6 +624,9 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
  if(e_vhs>0.5){sq.x+=sin(q.y*0.045+uTime*2.7)*1.6+(vnoise(vec2(q.y*0.3,uTime*20.0))-0.5)*3.0*(0.4+uHigh);
   float band=fract(q.y/uViewPts.y*0.7-uTime*0.13);sq.x+=smoothstep(0.0,0.02,band)*(1.0-smoothstep(0.02,0.07,band))*(18.0+30.0*uBass);}
  vec4 c=uDof>0.5?dofAt(sq,q):srcAt(sq);
+ if(tcv.x>0.01){float o=4.0+14.0*tcv.x;c.r=srcAt(sq+vec2(o,0.0)).r;c.b=srcAt(sq-vec2(o,0.0)).b;}
+ if(tcv.z>0.01){c.rgb=mix(c.rgb,floor(c.rgb*4.0+0.5)/4.0+0.06,min(tcv.z*1.2,1.0));}
+ if(tcv.w>0.01){c.rgb+=vec3(0.85,0.95,1.0)*tcv.w*0.8;}
  if(e_rgbsplit>0.5||e_vhs>0.5){float o=(e_rgbsplit>0.5?3.0+12.0*mx:0.0)+(e_vhs>0.5?2.5:0.0)+uHigh*6.0;c.r=srcAt(sq+vec2(o,0.0)).r;c.b=srcAt(sq-vec2(o,o*0.3)).b;}
  if(e_prism>0.5){float o=1.5;float gx=lum(srcAt(sq+vec2(o,0.0)).rgb)-lum(srcAt(sq-vec2(o,0.0)).rgb);float gy=lum(srcAt(sq+vec2(0.0,o)).rgb)-lum(srcAt(sq-vec2(0.0,o)).rgb);
   float edge=clamp(length(vec2(gx,gy))*4.0,0.0,1.0);float bd=clamp(mx*(1.0-mx)*4.0,0.0,1.0);
@@ -659,6 +692,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
   c.rgb=mix(c.rgb,acc*0.2,clamp(0.15+rr*0.55,0.0,0.85)*(0.5+0.5*uAmt));}
  if(e_tracer>0.5){vec4 pv=texture2D(uPrevFrame,gl_FragCoord.xy/uView);float df=length(pv.rgb-c.rgb);float k=smoothstep(0.08,0.4,df)*(0.6+0.3*uAmt);
   vec3 tr=uColorMode>0.5?pv.rgb:hueRotate(pv.rgb,0.35+uHigh*0.6);c.rgb=mix(c.rgb,tr,k*0.85);}
+ if(tcv.y>0.01){vec3 gc=0.5+0.5*cos(6.2832*(uTime*0.2+lum(c.rgb)*0.7+vec3(0.0,0.33,0.67)));float gy=min(tcv.y,1.0);c.rgb=mix(c.rgb,c.rgb*0.6+gc*0.75+0.15,gy*0.85);}
  c.rgb*=uExpo;
  if(uAdj2.w>0.5){vec3 a=max(c.rgb,0.0)*exp2(uAdj1.x)*uWB;
   a=pow(a,vec3(exp2(-uAdj1.y*0.9)));
@@ -1133,6 +1167,11 @@ function manualUI(box, get, set) {
   sl.addEventListener('input', () => { const v = +sl.value; set(cur === 'ex' || cur === 'k' ? { adj: { [cur]: v } } : { cam: { [cur]: v } }); });
   return sync;
 }
+// touch reactions: each effect has its own feel when you touch it; '자동' mixes the reactions of the effects that are on (up to 3)
+const TOUCH_STYLES = [['물결', '동그랗게 퍼지는 물결'], ['찢어짐', '줄이 찢어지며 색이 갈라짐'], ['블록 튐', '네모 블록이 튀어 오름'], ['빛 번짐', '손끝에서 빛이 번짐'], ['비틀림', '손끝 둘레가 감김'], ['녹아내림', '손끝 아래로 흘러내림'], ['볼록', '돋보기처럼 부풂'], ['부서짐', '유리처럼 조각나 밀림']];
+const FX_TOUCH = { liquid: 0, smear: 0, swirl: 4, lens: 6, chroma: 3, echo: 3, glitch: 1, mosaic: 2, thermal: 3, kaleido: 4, shatter: 7, particles: 2, drip: 5, halftone: 2, ascii: 2, neon: 3, chrome: 6, tunnel: 4, vhs: 1, rgbsplit: 1, tracer: 3, breathe: 6, drift: 5, contour: 3, fractal: 7, iris: 3, prism: 7, radial: 4 };
+function touchAuto(onMap) { const cnt = new Array(8).fill(0); Object.keys(FX_TOUCH).forEach((k) => { if (onMap[k]) cnt[FX_TOUCH[k]]++; }); const o = cnt.map((c, i) => [c, i]).filter((a) => a[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 3).map((a) => a[1]); return o.length ? o : [0]; }
+function touchWeights(onMap, T) { const w = new Float32Array(8); (T && !T.auto && T.set && T.set.length ? T.set : touchAuto(onMap)).forEach((i) => { w[i] = 1; }); return w; }
 // @ADJ-END
 let colorMode = 0, focusPt = null, hwExp = false, syncMan = null, manShow = true;
 const camS = { on: false, s: 4, iso: 2, f: 2, auto: true };
@@ -1169,7 +1208,7 @@ $('adjReset').onclick = () => { adj = { ...A0 }; syncAdj(); markTabs(); if (sync
 $('ptabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return;
   $('ptabs').querySelectorAll('[data-t]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   document.querySelectorAll('#panel .pt').forEach((p) => { p.hidden = p.dataset.p !== b.dataset.t; }); $('panel').scrollTop = 0; });
-const grab = () => ({ fx: EFFECTS.map(([k]) => k).filter((k) => on[k]), base: baseAmt, g: { ...grade }, amount, colorMode, cam: { ...camS, hw: undefined }, adj: { ...adj }, chain: cloneChain(chain), lens: lensFx ? { fx: lensFx, amt: lensAmt } : undefined });
+const grab = () => ({ fx: EFFECTS.map(([k]) => k).filter((k) => on[k]), base: baseAmt, g: { ...grade }, amount, colorMode, cam: { ...camS, hw: undefined }, adj: { ...adj }, chain: cloneChain(chain), lens: lensFx ? { fx: lensFx, amt: lensAmt } : undefined, touch: touchS.auto && touchS.amt === 1 ? undefined : { ...touchS, set: touchS.set.slice() } });
 // ---- my presets: saved on this device (shared by the phone and computer pages on the same site)
 const MY_KEY = 'touchVisual.myPresets';
 const loadMine = () => { try { const a = JSON.parse(localStorage.getItem(MY_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
@@ -1216,6 +1255,7 @@ function applyPreset(i) {
   if (pr.adj) { adj = { ...A0, ...pr.adj }; syncAdj(); markTabs(); if (syncMan) syncMan(); }
   if ($('builder').hidden) { chain = cloneChain(pr.chain || null); syncChain(); }
   if (pr.lens) { lensFx = pr.lens.fx; lensAmt = pr.lens.amt; syncLens(); }
+  touchS = pr.touch ? { auto: !!pr.touch.auto, set: (pr.touch.set || []).filter((x) => x >= 0 && x < 8), amt: +pr.touch.amt || 1 } : { auto: true, set: [], amt: touchS.amt }; syncTouch();
   syncFx(); markPreset(i);
 }
 function randomize() {
@@ -1554,6 +1594,20 @@ $('fx').addEventListener('click', (e) => { const b = e.target.closest('button');
 $('soundOn').onclick = () => { soundOn = !soundOn; $('soundOn').setAttribute('aria-checked', String(soundOn)); if (soundOn && !micOn && !(src === 'file' && !img)) startMic(); };
 $('dist').oninput = (e) => { amount = e.target.value / 100; setSlider('dist', amount); };
 $('base').oninput = (e) => { baseAmt = e.target.value / 100; setSlider('base', baseAmt); };
+var touchS = { auto: true, set: [], amt: 1 };
+function syncTouch() {
+  const act = touchS.auto ? touchAuto(on) : touchS.set; $('touchSet').classList.toggle('auto', touchS.auto);
+  $('touchSet').innerHTML = TOUCH_STYLES.map(([n, d], i) => `<button data-ts="${i}" aria-pressed="${act.includes(i)}"><b>${n}</b><small>${d}</small></button>`).join('');
+  $('touchAuto').setAttribute('aria-checked', String(touchS.auto)); $('touchAmt').value = Math.round(touchS.amt * 100); $('touchAmtV').textContent = Math.round(touchS.amt * 100);
+}
+$('touchAuto').onclick = () => { touchS.auto = !touchS.auto; if (!touchS.auto && !touchS.set.length) touchS.set = touchAuto(on).slice(); syncTouch(); };
+$('touchSet').addEventListener('click', (e) => { const b = e.target.closest('[data-ts]'); if (!b) return; const i = +b.dataset.ts;
+  if (touchS.auto) { touchS.auto = false; touchS.set = touchAuto(on).slice(); }
+  touchS.set = touchS.set.includes(i) ? touchS.set.filter((x) => x !== i) : [...touchS.set, i]; if (!touchS.set.length) touchS.auto = true; syncTouch(); });
+$('touchAmt').oninput = () => { touchS.amt = $('touchAmt').value / 100; $('touchAmtV').textContent = $('touchAmt').value; };
+$('ptabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t=touch]'); if (b) syncTouch(); });
+$('fx').addEventListener('click', () => setTimeout(() => { if (!document.querySelector('#panel [data-p=touch]').hidden) syncTouch(); }, 0));
+syncTouch();
 $('motionOn').onclick = () => { motion = !motion; $('motionOn').setAttribute('aria-checked', String(motion)); };
 rebuildPresets(); applyPreset(mineN); syncDslr(); $('masterBadge').hidden = !MASTER;
 setSrc('cam'); startCam();
@@ -1731,6 +1785,7 @@ function frame(now) {
   gl.uniform1f(u.uColorMode, colorMode); gl.uniform1f(u.uShut, D.shut); gl.uniform1f(u.uIso, D.iso); gl.uniform1f(u.uExpo, D.expo); gl.uniform1f(u.uDof, D.dof);
   gl.uniform2f(u.uFocus, focusPt ? focusPt[0] : cw / 2, focusPt ? focusPt[1] : ch / 2);
   gl.uniform1f(u.uSegMode, SEG.mode && SEG.tex ? SEG.mode : 0); gl.uniform1i(u.uSeg, 4); if (SEG.tex) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, SEG.tex); gl.activeTexture(gl.TEXTURE0); }
+  { const TW = touchWeights(on, touchS); gl.uniform4f(u.uTS1, TW[0], TW[1], TW[2], TW[3]); gl.uniform4f(u.uTS2, TW[4], TW[5], TW[6], TW[7]); gl.uniform1f(u.uTAmt, touchS.amt); }
   gl.uniform1f(u.uLensFx, lensFx); gl.uniform1f(u.uLensAmt, lensAmt); gl.uniform1f(u.uLensR, peepR(cw, ch)); PEEP = [lensFx === 1 ? 1 : 0, peepR(cw, ch)];
   if (lensFx === 2) gl.uniform1f(u.uDof, Math.max(D.dof, 4 + lensAmt * 14));
   { const A = adjUniforms(adj); gl.uniform4fv(u.uAdj1, A.a1); gl.uniform4fv(u.uAdj2, A.a2); gl.uniform3fv(u.uWB, A.wb); }
