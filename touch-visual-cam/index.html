@@ -1360,15 +1360,24 @@ function randomize() {
 }
 centreOn = carousel($('presets'), (i) => { if (i !== current || $('presets').querySelector('[aria-pressed=true]') == null) applyPreset(i); });
 $('rand').onclick = randomize;
-$('menuFx').addEventListener('click', (e) => { const b = e.target.closest('[data-mi]'); if (!b) return; applyPreset(+b.dataset.mi); setTimeout(() => menuOpen(false), 120); });
+$('menuFx').addEventListener('click', (e) => { const b = e.target.closest('[data-mi]'); if (!b) return; applyPreset(+b.dataset.mi); });
 const tuckManual = () => { if (camS.on && manShow) { manShow = false; syncDslr(); } };
 $('edit').onclick = () => { const open = $('panel').hidden; if (open) tuckManual(); if (open && !$('builder').hidden) $('build').click(); $('panel').hidden = !open; $('edit').setAttribute('aria-pressed', String(open)); };
 $('panelClose').onclick = () => $('edit').click();
 // menu: things used now and then live here instead of on the picture
 const menuOpen = (o) => { $('menu').hidden = !o; $('menuBtn').setAttribute('aria-expanded', String(o)); };
 $('menuBtn').onclick = () => menuOpen($('menu').hidden);
-$('menu').addEventListener('click', (e) => { if (e.target.closest('.mi')) setTimeout(() => menuOpen(false), 120); });
-document.addEventListener('pointerdown', (e) => { if (!$('menu').hidden && !e.target.closest('#menu,#menuBtn')) menuOpen(false); }, true);
+// on/off switches and quick tries keep the menu open so several can be tried in a row; only actions that open something else close it
+$('menu').addEventListener('click', (e) => { const b = e.target.closest('.mi'); if (b && !b.hasAttribute('aria-pressed') && !['rand', 'cmode', 'clap'].includes(b.id)) setTimeout(() => menuOpen(false), 120); });
+// tapping anywhere outside the menu (not on a button) closes it and shows the picture full screen; that tap does nothing else
+let menuEat = false;
+document.addEventListener('pointerdown', (e) => {
+  if ($('menu').hidden || e.target.closest('#menu,#menuBtn')) return;
+  menuOpen(false);
+  if (e.target.closest('button,input,select,a,label,[role=slider],[role=switch]')) return;
+  menuEat = true; e.preventDefault(); e.stopPropagation(); setClean(true);
+}, true);
+document.addEventListener('click', (e) => { if (menuEat) { menuEat = false; e.stopPropagation(); e.preventDefault(); } }, true);
 // master features: press and hold the title in the menu for a second to turn them on or off
 function longPress(el, fn, ms = 900) { let tm = 0; const stop = () => clearTimeout(tm); el.addEventListener('pointerdown', () => { stop(); tm = setTimeout(fn, ms); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop)); el.addEventListener('contextmenu', (e) => e.preventDefault()); }
 longPress(document.querySelector('#menu .mt'), () => { setMaster(!MASTER); $('masterBadge').hidden = !MASTER; rebuildPresets(); markPreset(current); try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} say(MASTER ? '마스터 기능 켜짐' : '마스터 기능 꺼짐'); setTimeout(() => { if (status.textContent.startsWith('마스터')) say(''); }, 1500); });
@@ -1667,6 +1676,7 @@ let cleanHinted = 0;
 function setClean(on) { phone.classList.toggle('clean', on); if (on && cleanHinted++ < 2) { say('화면을 톡 누르면 메뉴가 다시 나와요'); setTimeout(() => { if (status.textContent.startsWith('화면을 톡')) say(''); }, 1800); } }
 const downs = new Set();
 document.addEventListener('pointerdown', (e) => {
+  if (menuEat) { tapAt = null; return; }
   if (e.target !== cvs) return;
   downs.add(e.pointerId); if (downs.size > 1) { tapAt = null; return; }
   if (!$('menu').hidden) return;
@@ -1677,6 +1687,7 @@ document.addEventListener('pointerdown', (e) => {
 }, true);
 const endTap = (e) => {
   downs.delete(e.pointerId);
+  if (menuEat) { setTimeout(() => { menuEat = false; }, 350); tapAt = null; return; }
   if (!tapAt || e.target !== cvs || e.type === 'pointercancel') { tapAt = null; return; }
   if (performance.now() - tapAt.t < 250 && Math.hypot(e.clientX - tapAt.x, e.clientY - tapAt.y) < 12) setClean(!phone.classList.contains('clean'));
   tapAt = null;
