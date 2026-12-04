@@ -426,11 +426,11 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="mi lt" id="labStreak" data-lb="streak" aria-pressed="false">빛줄기<small>밝은 곳에서만 위아래·옆으로 무지개 빛줄기가 뻗어요</small></button>
   <button class="mi lt" id="labFilm" data-lb="film16" aria-pressed="false">16mm 필름<small>굵은 입자, 바랜 색, 빛 번짐과 흔들리는 프레임, 주황 빛샘</small></button>
   <button class="mi lt" id="labDotwin" data-lb="dotwin" aria-pressed="false">망점 창<small>파란 망점 바탕에 회색 점묘 창, 양옆은 손그림 선. 누르는 곳으로 창이 따라와요</small></button>
-  <button class="mi lt" id="labZblur" data-lb="zblur" aria-pressed="false">줌 블러<small>가운데나 누른 곳을 빼고 바깥으로 쭉 번져요</small></button>
+  <button class="mi lt" id="labZblur" data-lb="zblur" aria-pressed="false">줌 블러<small>화면 속 가장 밝은 불빛(또는 누른 곳)만 또렷하고 바깥으로 쭉 번져요</small></button>
   <button class="mi lt" id="labCinema" data-lb="cinema" aria-pressed="false">시네마<small>위아래 검은 띠와 청록·주황 영화 색감</small></button>
   <button class="mi lt" id="labWarm" data-lb="warm" aria-pressed="false">웜톤<small>따뜻한 노을빛 색감</small></button>
   <button class="mi lt" id="labCool" data-lb="cool" aria-pressed="false">쿨톤<small>차갑고 맑은 푸른 색감</small></button>
-  <button class="mi lt" id="labSuperzoom" data-lb="superzoom" aria-pressed="false">슈퍼줌<small>누르고 있으면 그곳으로 확 당겨져요. 자동이면 몇 초마다 쾅 줌</small></button>
+  <button class="mi lt" id="labSuperzoom" data-lb="superzoom" aria-pressed="false">슈퍼줌<small>누르고 있으면 그곳으로 확 당겨져요. 큰 박자가 오면 화면 속 불빛 쪽으로 쾅 줌</small></button>
   <button class="mi lt" id="labDolly" data-lb="dolly" aria-pressed="false">달리 줌<small>영화처럼 몇 초에 걸쳐 천천히, 가운데는 그대로 두고 배경만 쭉 당겨지는 현기증 줌</small></button>
   <button class="mi lt" id="labLburst" data-lb="lburst" aria-pressed="false">빛 폭발<small>밝은 불빛만 한 점에서 쏟아지듯 번지고, 그 점이 천천히 아래로 흘러요. 누르면 그곳에서 터져요</small></button>
   <button class="mi lt" id="labDual" aria-pressed="false">두 카메라 겹치기<small>앞뒤 카메라 화면을 잔상처럼 겹쳐요. 브라우저가 동시에 못 켜면 다른 카메라를 한 장 찍어 겹쳐요</small></button>
@@ -444,7 +444,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="mi lt" id="labLedtun" data-lb="ledtun" aria-pressed="false">빛 터널<small>무지개 회로 선이 가운데로 흐르는 사각 터널</small></button>
   <button class="mi lt" id="labOilfilm" data-lb="oilfilm" aria-pressed="false">기름막 무지개<small>밝은 곳에 기름막 같은 무지개와 프리즘 반짝임</small></button>
   <button class="mi lt" id="labThread" data-lb="thread" aria-pressed="false">실 드로잉<small>화면이 엉킨 실 같은 선 그림으로 바뀌어요</small></button>
-  <button class="mi lt" id="labWarp" data-lb="warp" aria-pressed="false">빛의 속도<small>가운데로 쏟아지는 무지개 빛줄기</small></button>
+  <button class="mi lt" id="labWarp" data-lb="warp" aria-pressed="false">빛의 속도<small>화면 속 불빛에서 쏟아져 나오는 무지개 빛줄기</small></button>
   <button class="mi" id="labBoom">부메랑 찍기<small>1초 남짓 찍어서 앞뒤로 반복되는 영상</small></button>
   <button class="mi" id="labPoster">라이브 포스터<small>지금 화면 + 날짜·효과 이름·소리 막대</small></button>
   <button class="mi" id="labShare">지금 효과를 링크로 보내기<small>받은 사람이 열면 ★ 효과로 추가돼요</small></button>
@@ -856,7 +856,7 @@ const BLOCKS = Object.fromEntries([
   ['cinema', '시네마', 'color', [['띠', 0.45], ['색감', 0.8]], 'c=S(uv);vec3 col=c.rgb;float l=lm(col);vec3 g=col;g=mix(g,g*vec3(1.1,1.0,0.86)+vec3(0.02,0.01,0.0),smoothstep(0.35,0.9,l));g=mix(g,g*vec3(0.82,0.98,1.08)+vec3(0.0,0.025,0.045),1.0-smoothstep(0.08,0.5,l));g=(g-0.5)*1.12+0.5;g=mix(vec3(lm(g)),g,0.85);vec2 vv=uv-0.5;g*=1.0-dot(vv,vv)*0.75;g+=(h21(gl_FragCoord.xy+fract(uTime*24.0)*61.0)-0.5)*0.035;col=mix(col,g,uP.y);float bh=0.03+uP.x*0.17;col*=1.0-max(step(uv.y,bh),step(1.0-bh,uv.y));c=vec4(col,1.0);'],
   ['warm', '웜톤', 'color', [['세기', 0.5]], 'c=S(uv);float l=lm(c.rgb);vec3 w=c.rgb*vec3(1.12,1.0,0.8)+vec3(0.035,0.012,-0.02);w=mix(w,w*vec3(1.04,0.96,0.86)+vec3(0.03,0.01,0.0),smoothstep(0.5,1.0,l));c.rgb=mix(c.rgb,w,uP.x*1.25);'],
   ['cool', '쿨톤', 'color', [['세기', 0.5]], 'c=S(uv);float l=lm(c.rgb);vec3 k=c.rgb*vec3(0.84,0.98,1.15)+vec3(-0.02,0.005,0.035);k=mix(k,k*vec3(0.92,1.0,1.06),1.0-smoothstep(0.0,0.5,l));c.rgb=mix(c.rgb,k,uP.x*1.25);'],
-  ['superzoom', '슈퍼줌', 'shape', [['배율', 0.55], ['자동', 0.4]], 'float per=1.2+(1.0-uP.y)*4.0;float ph=fract(uTime/per);float cyc=uP.y>0.02?smoothstep(0.0,0.06,ph)*(1.0-smoothstep(0.55,0.75,ph)):0.0;float snap=uP.y>0.02?(1.0-smoothstep(0.0,0.08,ph))*step(0.0,ph)*cyc:0.0;float amt=max(cyc,uT.w);vec2 zc=uT.w>0.5?uT.xy:ctr;float zz=1.0+uP.x*2.6*amt;float sh=amt*(1.0-uT.w)*0.004;vec2 jit=vec2(h21(vec2(floor(uTime*30.0),1.0))-0.5,h21(vec2(floor(uTime*30.0),2.0))-0.5)*sh;vec2 d=(uv-zc)/zz+jit;vec4 a=vec4(0.0);for(int i=0;i<6;i++){float f=float(i)/5.0;a+=S(zc+d*(1.0+snap*0.25*f));}c=a/6.0;'],
+  ['superzoom', '슈퍼줌', 'shape', [['배율', 0.55], ['박자 반응', 0.6]], 'float env=uP.w;float amt=max(env,uT.z>1.5?0.0:uT.w*step(0.5,uT.z));float snap=smoothstep(0.75,1.0,env);vec2 zc=uT.w>0.5?uT.xy:ctr;float zz=1.0+uP.x*2.6*amt;vec2 jit=vec2(h21(vec2(floor(uTime*30.0),1.0))-0.5,h21(vec2(floor(uTime*30.0),2.0))-0.5)*0.004*snap;vec2 d=(uv-zc)/zz+jit;vec4 a=vec4(0.0);for(int i=0;i<6;i++){float f=float(i)/5.0;a+=S(zc+d*(1.0+snap*0.22*f));}c=a/6.0;'],
   ['dolly', '달리 줌', 'shape', [['세기', 0.6], ['길이', 0.5], ['방향', 0]], 'float T=4.0+uP.y*14.0;float ph=fract(uTime/T);float pr=smoothstep(0.0,0.86,ph)*(1.0-smoothstep(0.9,1.0,ph));float ph2=fract((uTime-0.08)/T);float pr2=smoothstep(0.0,0.86,ph2)*(1.0-smoothstep(0.9,1.0,ph2));float spd=clamp(abs(pr-pr2)*25.0,0.0,1.0);float dir=uP.z>0.5?-1.0:1.0;vec2 d=(uv-ctr)*asp;float r=length(d);float w=smoothstep(0.05,0.8,r);float A=uP.x*0.6*pr;vec2 m=d*(1.0-dir*A*w)/(1.0+dir*A*0.08*(1.0-w));vec2 tg=d/max(r,1e-4);vec4 a=vec4(0.0);for(int i=0;i<7;i++){float f=(float(i)/6.0-0.5)*w*(0.004+spd*0.03);a+=S(ctr+(m+tg*f)/asp);}c=a/7.0;'],
   ['lburst', '빛 폭발', 'shape', [['길이', 0.6], ['흐름', 0.4], ['빛', 0.7]], 'float amp=uT.w>0.5?1.0:0.0;vec2 cc=uT.xy;vec2 d=uv-cc;vec3 g=vec3(0.0);vec2 dn=normalize(d*asp+1e-5);float L=(0.25+uP.x*0.6)*(0.75+0.45*max(-dn.y,0.0));for(int i=1;i<25;i++){float f=float(i)/24.0;vec3 s=S(cc+d*(1.0-f*L)).rgb;g+=max(s-0.5,0.0)*(1.0-f*0.6);}g/=12.0;vec2 dd=d*asp;float r=length(dd);float ang=atan(dd.y,dd.x);float ray=0.35+0.65*vn(vec2(ang*26.0,log(r+0.01)*2.2-uTime*(0.2+uP.y*1.2)));vec3 warm=vec3(1.0,0.6,0.26);c=S(uv);c.rgb+=(lm(g)*warm*2.4+g*0.6)*ray*amp*(0.4+uP.z);c.rgb+=warm*0.06*amp*uP.z*exp(-r*r*6.0);'],
   ['longexp', '장노출', 'time', [['잔상', 0.6], ['빛기둥', 0.6]], 'c=S(uv);vec4 p=texture2D(uPrev,uv);vec3 g=vec3(0.0);for(int i=1;i<13;i++){float o=float(i)*0.02*(0.4+uP.y);g+=max(S(uv-vec2(0.0,o)).rgb-0.68,0.0)*(1.0-float(i)/13.0);}float k=0.55+uP.x*0.4;vec3 m=mix(c.rgb,p.rgb,k);m=mix(m,max(c.rgb,p.rgb*0.97),0.35);c.rgb=m+g*0.45*uP.y+vec3(lm(g))*0.1*uP.y;'],
@@ -910,11 +910,12 @@ function runChain(ch, inTex, w, h, pts, time, M, tmp) {
   list.forEach((b, i) => {
     const dst = i === list.length - 1 ? out : T[i % 2], P = chainProg(b.type), v = blockVals(b, M);
     if (b.type === 'strobe') v[3] = MASTER ? 12 : 2;
-    const lb = b.type === 'lburst' && !M.down;
+    const lb = LIGHT_FX.has(b.type) && !M.down;
+    if (b.type === 'superzoom') v[3] = b.p[1] > 0.02 ? SZ.env * (0.5 + 0.5 * b.p[1]) : 0;
     gl.useProgram(P.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb); gl.viewport(0, 0, w, h);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, hist);
     gl.uniform1i(P.u.uIn, 0); gl.uniform1i(P.u.uPrev, 1); gl.uniform2f(P.u.uView, w, h); gl.uniform2f(P.u.uPts, pts[0], pts[1]); gl.uniform1f(P.u.uTime, time);
-    gl.uniform4f(P.u.uP, v[0], v[1], v[2], v[3]); gl.uniform2f(P.u.uPeep, PEEP[0], PEEP[1]); if (lb) gl.uniform4f(P.u.uT, LIGHT.x, LIGHT.y, 1, LIGHT.ok ? 1 : 0); else gl.uniform4f(P.u.uT, M.tx, M.ty, M.touch, M.down);
+    gl.uniform4f(P.u.uP, v[0], v[1], v[2], v[3]); gl.uniform2f(P.u.uPeep, PEEP[0], PEEP[1]); if (lb) gl.uniform4f(P.u.uT, LIGHT.x, LIGHT.y, 2, LIGHT.ok ? 1 : 0); else gl.uniform4f(P.u.uT, M.tx, M.ty, M.touch, M.down);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); src = dst.tex;
   });
   return out;
@@ -1397,6 +1398,7 @@ function labTick(now, dt, cw, ch) {
   LAB.lv[LAB.lvI = (LAB.lvI + 1) % LAB.lv.length] = level;
   LAB.punch *= Math.exp(-dt * 7);
   LAB.bAvg += (band.b.v - LAB.bAvg) * 0.04;
+  SZ.env *= Math.exp(-dt * 1.4); if (band.b.v > 0.42 && band.b.v > LAB.bAvg * 1.35 + 0.05 && now - SZ.last > 450) { SZ.last = now; SZ.env = 1; }
   if (!(LAB.beat || LAB.vj)) return;
   if (band.b.v > 0.42 && band.b.v > LAB.bAvg * 1.35 + 0.05 && now - LAB.lastBeat > 280) {
     LAB.lastBeat = now; LAB.beatN++; LAB.punch = 1;
@@ -1741,6 +1743,8 @@ syncZone();
 // Phones' browsers usually allow one camera at a time; then we take one still from the other camera and lay that over instead.
 // ---- where the real light is: the brightest patch of the camera picture, followed smoothly (used by 빛 폭발)
 const LIGHT = { x: 0.5, y: 0.6, ok: 0, n: 0, cv: null };
+const LIGHT_FX = new Set(['lburst', 'zblur', 'warp', 'superzoom']);
+const SZ = { env: 0, last: 0 }; window.__SZ = SZ;
 function lightTrack(el, sw, sh, cw, ch, mirror) {
   if (!el || !sw || (LIGHT.n++ % 6)) return;
   const N = 32; if (!LIGHT.cv) { LIGHT.cv = document.createElement('canvas'); LIGHT.cv.width = N; LIGHT.cv.height = N; }
@@ -1966,7 +1970,7 @@ function frame(now) {
   else if (src === 'file' && img) { srcEl = img; sw = img.naturalWidth; sh = img.naturalHeight; fresh = false; }
   else if (src === 'file' && video.readyState >= 2) { srcEl = video; sw = video.videoWidth; sh = video.videoHeight; fresh = video.currentTime !== lastVT; lastVT = video.currentTime; }
   else fresh = false;
-  if (LABFX.has('lburst') || (chain && JSON.stringify(chain).includes('lburst'))) lightTrack(srcEl, sw, sh, cw, ch, mirror);
+  if ([...LIGHT_FX].some((t) => LABFX.has(t)) || (chain && chain.blocks && chain.blocks.some((b) => b.on && LIGHT_FX.has(b.type)))) lightTrack(srcEl, sw, sh, cw, ch, mirror);
   if (fresh || srcW !== sw || srcH !== sh) { srcTex.reverse(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); }
   segStep(srcEl, now);
   if (srcW !== sw || srcH !== sh) { gl.bindTexture(gl.TEXTURE_2D, srcTex[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); srcW = sw; srcH = sh; }
