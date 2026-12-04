@@ -263,7 +263,7 @@ h1{display:none}
 #menu .lh{padding:2px 12px 4px;font:700 13px "Red Hat Display",system-ui,sans-serif;color:#ffd23f;letter-spacing:.02em}
 #menu .lh small{display:block;font:500 11px "Red Hat Text",system-ui,sans-serif;color:var(--soft);letter-spacing:0}
 #menu .lab .mi small{display:block;margin-top:2px;font-size:11.5px;line-height:1.35;color:var(--soft)}
-#menu .lt{position:relative;padding-right:52px}
+#menu .lt{position:relative;padding-right:52px}#menu .lt small{display:block;margin-top:2px;font-size:11.5px;line-height:1.35;color:var(--soft)}
 #menu .lt::after{content:"끔";position:absolute;right:12px;top:12px;font:600 11px "Red Hat Text",system-ui,sans-serif;color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 #menu .lt[aria-pressed=true]::after{content:"켬";background:#ffd23f;color:#000;border-color:#ffd23f}
 #menu .sgw{cursor:default}
@@ -278,6 +278,7 @@ h1{display:none}
 #diaryList li{display:flex;gap:6px}
 #diaryList li button{border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;border-radius:12px;padding:9px 12px;text-align:left;cursor:pointer;font:500 13px "Red Hat Text",system-ui,sans-serif}
 .zcol[hidden]{display:none}.zcol{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 4px}.zcol button.sw8{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}.zcol button.sw8[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}.zcol .chip{margin-left:auto}
+.mfx{display:flex;flex-wrap:wrap;gap:6px;padding:4px 2px 8px}.mfx button{font:inherit;font-size:13px;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 12px}.mfx button[aria-pressed=true]{background:#fff;color:#111}
 #diaryList li button[data-t]{flex:1;display:flex;flex-direction:column;gap:3px}
 #diaryList li small{color:var(--soft);font-size:11.5px}
 #diaryList li i{display:block;height:4px;border-radius:2px;background:#ffd23f}
@@ -409,6 +410,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="mi lt" id="randStart" aria-pressed="true">열 때마다 새 효과<small>앱을 열 때마다 지난번과 다른 효과로 시작해요</small></button>
   <button class="mi" id="cmode">색 모드 · <span id="cmodeL">컬러</span></button>
   <button class="mi" id="clap">박수 (번쩍)</button>
+  <div class="lab"><div class="lh">효과 목록<small>아래 효과 줄과 같은 효과예요</small></div><div class="mfx" id="menuFx"></div></div>
   <div class="lab"><div class="lh">실험실<small>써 보고 남길지 정해 주세요</small></div>
   <button class="mi lt" id="labBeat" aria-pressed="false">비트 싱크<small>쿵 소리마다 화면이 튀고 8박마다 효과가 바뀌어요</small></button>
   <button class="mi lt" id="labVJ" aria-pressed="false">VJ 모드<small>메뉴를 숨기고 박자에 맞춰 효과를 자동으로 돌려요</small></button>
@@ -430,6 +432,17 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="mi lt" id="labCool" data-lb="cool" aria-pressed="false">쿨톤<small>차갑고 맑은 푸른 색감</small></button>
   <button class="mi lt" id="labSuperzoom" data-lb="superzoom" aria-pressed="false">슈퍼줌<small>누르고 있으면 그곳으로 확 당겨져요. 자동이면 몇 초마다 쾅 줌</small></button>
   <button class="mi lt" id="labDolly" data-lb="dolly" aria-pressed="false">달리 줌<small>가운데는 그대로, 배경만 늘었다 줄었다 하는 현기증 줌</small></button>
+  <button class="mi lt" id="labLongexp" data-lb="longexp" aria-pressed="false">장노출<small>사람은 흐릿하게 남고 밝은 빛은 기둥처럼 위로 뻗어요</small></button>
+  <button class="mi lt" id="labKglow" data-lb="kglow" aria-pressed="false">네온 만화경<small>화면을 거울 칸으로 반복하고 빛을 세로로 번지게</small></button>
+  <button class="mi lt" id="labPixrain" data-lb="pixrain" aria-pressed="false">무지개 흘러내림<small>밝은 픽셀이 무지개빛으로 아래로 흘러내려요</small></button>
+  <button class="mi lt" id="labCtunnel" data-lb="ctunnel" aria-pressed="false">등고선 터널<small>밝기 등고선이 네온 선이 되어 가운데로 빨려 들어가요</small></button>
+  <button class="mi lt" id="labSpinflash" data-lb="spinflash" aria-pressed="false">회전 플래시<small>플래시 터뜨리고 돌린 것처럼 붉은 잔상이 돌아요</small></button>
+  <button class="mi lt" id="labStarf" data-lb="starf" aria-pressed="false">별빛 반짝임<small>밝은 점마다 여섯 갈래 별빛. 반전을 올리면 색이 뒤집혀요</small></button>
+  <button class="mi lt" id="labLpaint" data-lb="lpaint" aria-pressed="false">빛 그림<small>손끝으로 빛을 그리면 선이 남고, 움직이는 불빛도 꼬리를 남겨요</small></button>
+  <button class="mi lt" id="labLedtun" data-lb="ledtun" aria-pressed="false">빛 터널<small>무지개 회로 선이 가운데로 흐르는 사각 터널</small></button>
+  <button class="mi lt" id="labOilfilm" data-lb="oilfilm" aria-pressed="false">기름막 무지개<small>밝은 곳에 기름막 같은 무지개와 프리즘 반짝임</small></button>
+  <button class="mi lt" id="labThread" data-lb="thread" aria-pressed="false">실 드로잉<small>화면이 엉킨 실 같은 선 그림으로 바뀌어요</small></button>
+  <button class="mi lt" id="labWarp" data-lb="warp" aria-pressed="false">빛의 속도<small>가운데로 쏟아지는 무지개 빛줄기</small></button>
   <button class="mi" id="labBoom">부메랑 찍기<small>1초 남짓 찍어서 앞뒤로 반복되는 영상</small></button>
   <button class="mi" id="labPoster">라이브 포스터<small>지금 화면 + 날짜·효과 이름·소리 막대</small></button>
   <button class="mi" id="labShare">지금 효과를 링크로 보내기<small>받은 사람이 열면 ★ 효과로 추가돼요</small></button>
@@ -841,6 +854,17 @@ const BLOCKS = Object.fromEntries([
   ['cool', '쿨톤', 'color', [['세기', 0.5]], 'c=S(uv);float l=lm(c.rgb);vec3 k=c.rgb*vec3(0.84,0.98,1.15)+vec3(-0.02,0.005,0.035);k=mix(k,k*vec3(0.92,1.0,1.06),1.0-smoothstep(0.0,0.5,l));c.rgb=mix(c.rgb,k,uP.x*1.25);'],
   ['superzoom', '슈퍼줌', 'shape', [['배율', 0.55], ['자동', 0.4]], 'float per=1.2+(1.0-uP.y)*4.0;float ph=fract(uTime/per);float cyc=uP.y>0.02?smoothstep(0.0,0.06,ph)*(1.0-smoothstep(0.55,0.75,ph)):0.0;float snap=uP.y>0.02?(1.0-smoothstep(0.0,0.08,ph))*step(0.0,ph)*cyc:0.0;float amt=max(cyc,uT.w);vec2 zc=uT.w>0.5?uT.xy:ctr;float zz=1.0+uP.x*2.6*amt;float sh=amt*(1.0-uT.w)*0.004;vec2 jit=vec2(h21(vec2(floor(uTime*30.0),1.0))-0.5,h21(vec2(floor(uTime*30.0),2.0))-0.5)*sh;vec2 d=(uv-zc)/zz+jit;vec4 a=vec4(0.0);for(int i=0;i<6;i++){float f=float(i)/5.0;a+=S(zc+d*(1.0+snap*0.25*f));}c=a/6.0;'],
   ['dolly', '달리 줌', 'shape', [['세기', 0.5], ['속도', 0.3]], 'vec2 d=(uv-ctr)*asp;float r=length(d);float osc=sin(uTime*(0.4+uP.y*2.5));float A=uP.x*0.45*osc;float w=smoothstep(0.08,0.75,r);vec2 m=d*(1.0-A*w);vec2 tg=normalize(d+1e-5);vec4 a=vec4(0.0);for(int i=0;i<5;i++){float f=(float(i)/4.0-0.5)*abs(A)*w*0.06;a+=S(ctr+(m+tg*f)/asp);}c=a/5.0;'],
+  ['longexp', '장노출', 'time', [['잔상', 0.6], ['빛기둥', 0.6]], 'c=S(uv);vec4 p=texture2D(uPrev,uv);vec3 g=vec3(0.0);for(int i=1;i<13;i++){float o=float(i)*0.02*(0.4+uP.y);g+=max(S(uv-vec2(0.0,o)).rgb-0.68,0.0)*(1.0-float(i)/13.0);}float k=0.55+uP.x*0.4;vec3 m=mix(c.rgb,p.rgb,k);m=mix(m,max(c.rgb,p.rgb*0.97),0.35);c.rgb=m+g*0.45*uP.y+vec3(lm(g))*0.1*uP.y;'],
+  ['kglow', '네온 만화경', 'shape', [['칸', 0.4], ['번짐', 0.6]], 'vec2 m=uv*vec2(2.0,3.0)*(0.5+uP.x*0.9)+vec2(uTime*0.025,sin(uTime*0.2)*0.05);m=abs(fract(m*0.5)*2.0-1.0);vec4 a=vec4(0.0);for(int i=0;i<8;i++){float an=float(i)*0.785;a+=S(m+vec2(cos(an),sin(an))*0.014*uP.y);}a/=8.0;vec3 g=vec3(0.0);for(int i=1;i<10;i++){float o=float(i)*0.022;g+=(max(S(m+vec2(0.0,o)).rgb-0.55,0.0)+max(S(m-vec2(0.0,o)).rgb-0.55,0.0))*(1.0-float(i)/10.0);}c=vec4(a.rgb*1.1+g*0.5,1.0);c.rgb=mix(c.rgb,hrot(c.rgb,uTime*0.25),0.35);'],
+  ['pixrain', '무지개 흘러내림', 'shape', [['길이', 0.5], ['속도', 0.3]], 'c=S(uv);float colI=floor(uv.x*uPts.x/2.0);float tt=floor(uTime*(1.0+uP.y*6.0)*(0.5+h21(vec2(colI,1.0))));float L=(0.08+uP.x*0.6)*(0.3+h21(vec2(colI,tt)));vec3 best=c.rgb;float bl=lm(c.rgb);for(int i=1;i<20;i++){float f=float(i)/19.0;vec3 s=S(vec2(uv.x,uv.y+f*L)).rgb;float l=lm(s)-f*0.22;if(l>bl&&lm(s)>0.55){bl=l;best=s;}}vec3 rb=0.6+0.4*cos(6.2832*(uv.x*3.0+uv.y*0.7+uTime*0.1+vec3(0.0,0.33,0.67)));c.rgb=mix(c.rgb,best*mix(vec3(1.0),rb*1.3,0.6),step(lm(c.rgb)+0.02,bl)*0.92);'],
+  ['ctunnel', '등고선 터널', 'time', [['줄 수', 0.4], ['빨려듦', 0.5]], 'vec2 d=uv-ctr;vec4 p=texture2D(uPrev,ctr+d*(0.965-uP.y*0.02));vec3 src=S(uv).rgb;float l=lm(src);float n=5.0+uP.x*22.0;float v=fract(l*n-uTime*0.5);float line=1.0-smoothstep(0.0,0.07,min(v,1.0-v)*2.0);vec3 col=mix(vec3(1.0,0.18,0.72),vec3(0.3,0.35,1.0),0.5+0.5*sin(l*9.0+uTime));c=vec4(max(col*line*1.25+src*0.06,p.rgb*0.86),1.0);'],
+  ['spinflash', '회전 플래시', 'shape', [['회전', 0.5], ['붉은 빛', 0.6]], 'vec2 d=(uv-ctr)*asp;float a0=uP.x*0.4;vec3 acc=vec3(0.0);for(int i=0;i<14;i++){float a=(float(i)/13.0-0.5)*a0;float s=sin(a),co=cos(a);acc+=S(ctr+(mat2(co,-s,s,co)*d)*(1.0+float(i)*0.002)/asp).rgb;}acc/=14.0;vec3 tint=acc*vec3(1.3,0.55,0.32)+vec3(0.07,0.0,0.0);vec3 sharp=S(uv).rgb;float fl=smoothstep(0.3,0.8,lm(sharp));c=vec4(mix(mix(acc,tint,uP.y),sharp*1.1,fl*0.5),1.0);'],
+  ['starf', '별빛 반짝임', 'color', [['빛살 길이', 0.4], ['반전', 0]], 'c=S(uv);vec3 g=vec3(0.0);for(int k=0;k<3;k++){float an=float(k)*1.0472+0.35;vec2 dir=vec2(cos(an),sin(an))/asp;for(int i=1;i<14;i++){float f=float(i)/13.0;float o=f*(0.015+uP.x*0.09);float w=pow(1.0-f,2.0);g+=(max(S(uv+dir*o).rgb-0.74,0.0)+max(S(uv-dir*o).rgb-0.74,0.0))*w;}}c.rgb+=g*1.8*vec3(1.0,0.88,0.72);c.rgb=mix(c.rgb,1.0-c.rgb.gbr,uP.y);'],
+  ['lpaint', '빛 그림', 'time', [['남는 시간', 0.6], ['붓 크기', 0.4]], 'c=S(uv);vec4 p=texture2D(uPrev,uv);float keep=smoothstep(0.02,0.14,lm(p.rgb)-lm(c.rgb));c.rgb=mix(c.rgb,p.rgb*(0.965+uP.x*0.033),keep);if(uT.w>0.5){vec2 dd=(uv-uT.xy)*asp;float r2=dot(dd,dd);vec3 bc=0.55+0.45*cos(6.2832*(uTime*0.3+vec3(0.0,0.33,0.67)));float b=exp(-r2/(0.00008+uP.y*0.0005));c.rgb+=bc*b*1.6+vec3(b*b*0.8);}'],
+  ['ledtun', '빛 터널', 'shape', [['선 밝기', 0.7], ['속도', 0.3]], 'vec2 d=uv-ctr;vec2 dd=d*asp;float r=max(max(abs(dd.x),abs(dd.y)),0.002);float z=log(r)*6.0+uTime*(0.4+uP.y*2.2);float ring=floor(z);vec2 nd=dd/r;float side=step(abs(nd.y),abs(nd.x));float along=mix(nd.x,nd.y,side);float N=8.0+floor(h21(vec2(ring,2.0))*10.0);float sp=(along+1.0)*N;float seg=floor(sp);float fz=fract(z);float px=1.4/uView.y/(r*6.0+1e-4);float lr=(1.0-smoothstep(px*0.5,px*1.6,abs(fz-0.5)))*step(0.38,h21(vec2(ring,seg)));float fs=fract(sp);float pa=1.4/uView.y*N/(r+1e-4)*0.5;float lrad=(1.0-smoothstep(pa*0.5,pa*1.6,abs(fs-0.5)))*step(0.72,h21(vec2(ring,seg+9.0)));vec3 col=0.55+0.45*cos(6.2832*(ring*0.13+seg*0.05+vec3(0.0,0.33,0.67)));vec3 src=S(uv).rgb;float win=1.0-smoothstep(0.05,0.09,r);vec3 o=src*mix(0.3,1.0,win)+col*max(lr,lrad)*uP.x*1.6*(1.0-win)*(0.5+0.5*smoothstep(0.0,0.4,r));c=vec4(o,1.0);'],
+  ['oilfilm', '기름막 무지개', 'color', [['무지개', 0.6], ['반짝임', 0.5]], 'c=S(uv);float l=lm(c.rgb);float n=fb(uv*asp*3.0+vec2(uTime*0.05,uTime*0.03))*2.0+l*1.5;vec3 film=0.5+0.5*cos(6.2832*(n*1.6+vec3(0.0,0.33,0.67)));float m=smoothstep(0.2,0.8,l)*uP.x;c.rgb=mix(c.rgb,c.rgb*0.55+film*(0.15+0.75*l),m);vec2 gp=floor(uv*uPts/2.0);float gl2=step(0.997-uP.y*0.006,h21(gp+floor(uTime*10.0)))*smoothstep(0.55,0.9,l);vec3 pr=0.6+0.4*cos(6.2832*(h21(gp)+vec3(0.0,0.33,0.67)));c.rgb+=pr*gl2*1.3;'],
+  ['thread', '실 드로잉', 'color', [['촘촘함', 0.4], ['원본', 0.2]], 'vec2 p=uv*asp*(1.2+uP.x*2.0);vec2 w=vec2(fb(p+uTime*0.03),fb(p+vec2(4.1,7.3)-uTime*0.03))-0.5;float s1=abs(sin((p.x+w.x*2.0)*90.0+(p.y+w.y)*12.0));float s2=abs(sin((p.y+w.y*2.0)*70.0-p.x*15.0+w.x*30.0));float th=1.0-smoothstep(0.0,0.14,min(s1,s2));vec3 src=S(uv).rgb;float l=lm(src);vec3 ink=mix(vec3(0.96,0.92,0.82),src*1.3,0.3);vec3 o=vec3(0.03)+ink*th*(0.15+l*1.3);c=vec4(mix(o,src,uP.y*0.6),1.0);'],
+  ['warp', '빛의 속도', 'shape', [['세기', 0.6], ['속도', 0.4]], 'vec2 d=(uv-ctr)*asp;float r=length(d);float a=atan(d.y,d.x);float n=160.0;float ai=floor(a/6.2832*n);float h=h21(vec2(ai,3.0));float seg=fract(log(r+0.001)*1.1-uTime*(0.5+h*1.2)*(0.4+uP.y*1.6)+h*7.0);float len=0.2+0.5*h21(vec2(ai,8.0));float streak=smoothstep(0.0,0.03,seg)*(1.0-smoothstep(len-0.06,len,seg));float lane=1.0-smoothstep(0.1,0.55,abs(fract(a/6.2832*n)-0.5)*2.0);vec3 col=0.6+0.4*cos(6.2832*(h*3.0+vec3(0.0,0.33,0.67)));vec4 bl=vec4(0.0);for(int i=0;i<8;i++){bl+=S(ctr+(uv-ctr)*(1.0-float(i)*0.012*uP.x));}bl/=8.0;float on=step(0.35,h21(vec2(ai,floor(uTime*1.5+h))));c=vec4(bl.rgb*0.75+col*streak*lane*on*uP.x*1.6*smoothstep(0.02,0.25,r),1.0);'],
   ['strobe', '깜빡임', 'time', [['세기', 0.5], ['속도', 0.4]], 'c=S(uv);float f=step(0.5,fract(uTime*(1.0+uP.y*uP.w)));c.rgb=mix(c.rgb,1.0-c.rgb,f*uP.x);'],
 ].map(([id, name, group, params, glsl]) => [id, { id, name, group, params, glsl }]));
 const BLOCK_GROUPS = [['shape', '모양'], ['color', '색'], ['time', '시간 · 질감']];
@@ -1275,6 +1299,7 @@ function rebuildPresets() {
   const mine = loadMine(); mineN = mine.length; PRESETS.length = 0;
   mine.forEach((m) => PRESETS.push({ ...m, mine: true })); BUILTIN.forEach((p) => PRESETS.push(p));
   $('presets').innerHTML = PRESETS.map((pr, i) => `<button class="chip pv${pr.mine ? ' mine' : ''}" data-i="${i}" aria-pressed="false" aria-label="${esc(preName(pr))}"><canvas width="${THUMB}" height="${THUMB}" aria-hidden="true"></canvas><span>${pr.mine ? '★ ' : ''}${esc(preName(pr))}</span></button>`).join('');
+  $('menuFx').innerHTML = PRESETS.map((pr, i) => `<button data-mi="${i}" aria-pressed="false">${pr.mine ? '★ ' : ''}${esc(preName(pr))}</button>`).join('');
   $('myList').innerHTML = mine.length ? mine.map((m, i) => `<li><span>★ ${esc(m.name)}</span><button data-del="${i}" aria-label="${esc(m.name)} 삭제">삭제</button></li>`).join('') : '';
 }
 function openSave() { $('saveName').value = '내 효과 ' + (loadMine().length + 1); $('saveBox').hidden = false; setTimeout(() => { $('saveName').focus(); $('saveName').select(); }, 30); }
@@ -1302,7 +1327,7 @@ function carousel(el, pick) {
   return (i) => { const b = el.querySelector(`[data-i="${i}"]`); if (!b) return; const d = mid(b); if (Math.abs(d) < 2) return; prog = true; el.scrollTo({ left: el.scrollLeft + d, behavior: 'smooth' }); };
 }
 let centreOn = () => {};
-const markPreset = (i) => { $('presets').querySelectorAll('[data-i]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.i === i))); if (i >= 0) centreOn(i); };
+const markPreset = (i) => { $('presets').querySelectorAll('[data-i]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.i === i))); $('menuFx').querySelectorAll('[data-mi]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.mi === i))); if (i >= 0) centreOn(i); };
 function applyPreset(i) {
   const pr = PRESETS[i]; if (!pr) return; const wasPlain = !!(PRESETS[current] && PRESETS[current].plain); current = i; if (pr.amount != null) { amount = pr.amount; setSlider('dist', amount); }
   EFFECTS.forEach(([k]) => on[k] = pr.fx.includes(k));
@@ -1328,6 +1353,7 @@ function randomize() {
 }
 centreOn = carousel($('presets'), (i) => { if (i !== current || $('presets').querySelector('[aria-pressed=true]') == null) applyPreset(i); });
 $('rand').onclick = randomize;
+$('menuFx').addEventListener('click', (e) => { const b = e.target.closest('[data-mi]'); if (!b) return; applyPreset(+b.dataset.mi); setTimeout(() => menuOpen(false), 120); });
 const tuckManual = () => { if (camS.on && manShow) { manShow = false; syncDslr(); } };
 $('edit').onclick = () => { const open = $('panel').hidden; if (open) tuckManual(); if (open && !$('builder').hidden) $('build').click(); $('panel').hidden = !open; $('edit').setAttribute('aria-pressed', String(open)); };
 $('panelClose').onclick = () => $('edit').click();
@@ -1509,7 +1535,7 @@ function segStep(el, now) {
 // ---- 실험실 2: 창 콜라주 (our own window / notice card / handheld designs, no real brands) + extra blocks switched on from the menu
 const LABFX = new Set();
 // sound links for the lab blocks: [source, depth] per parameter
-const LAB_MODS = { tunnel: { 0: ['bass', 0.5] }, crumble: { 0: ['level', 0.5] }, radar: { 1: ['bass', 0.4] }, streak: { 0: ['high', 0.5] }, film16: { 2: ['level', 0.4] }, zblur: { 0: ['bass', 0.4] } };
+const LAB_MODS = { tunnel: { 0: ['bass', 0.5] }, crumble: { 0: ['level', 0.5] }, radar: { 1: ['bass', 0.4] }, streak: { 0: ['high', 0.5] }, film16: { 2: ['level', 0.4] }, zblur: { 0: ['bass', 0.4] }, warp: { 1: ['bass', 0.5] }, ctunnel: { 1: ['level', 0.3] }, starf: { 0: ['high', 0.4] } };
 const effChain = () => {
   if (!LABFX.size) return chain;
   const base = chain && chain.blocks ? chain.blocks.filter((b) => b.on && BLOCKS[b.type]) : [];
