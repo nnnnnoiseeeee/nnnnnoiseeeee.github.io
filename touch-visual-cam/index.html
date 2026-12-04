@@ -258,6 +258,30 @@ h1{display:none}
 .chip.snd[aria-checked=false]{color:rgba(255,255,255,.4)}.chip.snd[aria-checked=false] .w,.chip.snd[aria-checked=false] .bands{opacity:0}
 #menu{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 56px);z-index:7;width:min(250px,calc(100% - 24px));padding:8px;border-radius:18px;border:1px solid var(--line);background:rgba(14,14,18,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:flex;flex-direction:column;gap:2px}
 #menu[hidden]{display:none}
+#menu{max-height:calc(100% - env(safe-area-inset-top,0px) - 150px);overflow-y:auto;overscroll-behavior:contain}
+#menu .lab{margin-top:6px;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+#menu .lh{padding:2px 12px 4px;font:700 13px "Red Hat Display",system-ui,sans-serif;color:#ffd23f;letter-spacing:.02em}
+#menu .lh small{display:block;font:500 11px "Red Hat Text",system-ui,sans-serif;color:var(--soft);letter-spacing:0}
+#menu .lab .mi small{display:block;margin-top:2px;font-size:11.5px;line-height:1.35;color:var(--soft)}
+#menu .lt{position:relative;padding-right:52px}
+#menu .lt::after{content:"끔";position:absolute;right:12px;top:12px;font:600 11px "Red Hat Text",system-ui,sans-serif;color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+#menu .lt[aria-pressed=true]::after{content:"켬";background:#ffd23f;color:#000;border-color:#ffd23f}
+#menu .sgw{cursor:default}
+#menu .seg3{display:flex;gap:4px;margin-top:8px}
+#menu .seg3 button{flex:1;border:1px solid var(--line);background:transparent;color:#fff;border-radius:999px;padding:6px 4px;font:500 12px "Red Hat Text",system-ui,sans-serif;cursor:pointer}
+#menu .seg3 button[aria-pressed=true]{background:#ffd23f;color:#000;border-color:#ffd23f}
+#diaryBox{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 70px);max-height:60%;overflow-y:auto;z-index:8;padding:12px;border-radius:18px;border:1px solid var(--line);background:rgba(14,14,18,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+#diaryBox[hidden]{display:none}
+#diaryBox .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#diaryBox .ph b{font:700 16px "Red Hat Display",system-ui,sans-serif}
+#diaryList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#diaryList li{display:flex;gap:6px}
+#diaryList li button{border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;border-radius:12px;padding:9px 12px;text-align:left;cursor:pointer;font:500 13px "Red Hat Text",system-ui,sans-serif}
+#diaryList li button[data-t]{flex:1;display:flex;flex-direction:column;gap:3px}
+#diaryList li small{color:var(--soft);font-size:11.5px}
+#diaryList li i{display:block;height:4px;border-radius:2px;background:#ffd23f}
+#diaryList li .del{flex:none;font-size:12px;color:var(--soft)}
+#diaryList .empty{color:var(--soft);font-size:13px;padding:8px 2px}
 #menu .mt{display:flex;align-items:center;gap:8px;padding:6px 10px 8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #menu .mt b{font:700 15px "Red Hat Display",system-ui,sans-serif}
 #masterBadge{font:700 10px "Red Hat Text",system-ui,sans-serif;letter-spacing:.08em;color:#000;background:#ffd23f;border-radius:6px;padding:2px 6px}
@@ -377,7 +401,18 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="mi" id="rand">랜덤 효과</button>
   <button class="mi" id="cmode">색 모드 · <span id="cmodeL">컬러</span></button>
   <button class="mi" id="clap">박수 (번쩍)</button>
+  <div class="lab"><div class="lh">실험실<small>써 보고 남길지 정해 주세요</small></div>
+  <button class="mi lt" id="labBeat" aria-pressed="false">비트 싱크<small>쿵 소리마다 화면이 튀고 8박마다 효과가 바뀌어요</small></button>
+  <button class="mi lt" id="labVJ" aria-pressed="false">VJ 모드<small>메뉴를 숨기고 박자에 맞춰 효과를 자동으로 돌려요</small></button>
+  <div class="mi sgw">사람 인식<small>효과를 사람에게만, 또는 배경에만</small><div class="seg3" id="labSeg" role="group" aria-label="사람 인식"><button data-sg="0" aria-pressed="true">끔</button><button data-sg="1" aria-pressed="false">사람만</button><button data-sg="2" aria-pressed="false">배경만</button></div></div>
+  <button class="mi" id="labBoom">부메랑 찍기<small>1초 남짓 찍어서 앞뒤로 반복되는 영상</small></button>
+  <button class="mi" id="labPoster">라이브 포스터<small>지금 화면 + 날짜·효과 이름·소리 막대</small></button>
+  <button class="mi" id="labShare">지금 효과를 링크로 보내기<small>받은 사람이 열면 ★ 효과로 추가돼요</small></button>
+  <button class="mi" id="labDiary">소리 일기 5초 남기기<small>이 폰에만 날짜별로 쌓여요</small></button>
+  <button class="mi" id="labDiaryList">소리 일기 보기 (<span id="diaryN">0</span>)</button>
+  </div>
 </div>
+<div id="diaryBox" hidden role="dialog" aria-label="소리 일기"><div class="ph"><b>소리 일기</b><button class="chip" id="diaryClose">닫기</button></div><ul id="diaryList"></ul></div>
 <div id="status" hidden></div>
 <div id="saveBox" hidden role="dialog" aria-label="효과 저장"><b>지금 효과 저장</b><p>켜진 효과, 강도, 색 설정을 내 프리셋으로 저장해요. 아래 효과 줄 맨 앞에 ★로 나와요.</p><input type="text" id="saveName" maxlength="24" aria-label="프리셋 이름"><div class="acts"><button id="saveCancel">취소</button><button class="go" id="saveGo">저장</button></div><ul id="myList"></ul></div>
 <div id="flash"></div>
@@ -488,6 +523,8 @@ vec3 lensQ(vec2 q){vec2 c=uViewPts*0.5;if(uLensFx<0.5)return vec3(q,1.0);
  if(uLensFx<2.5){float z=mix(1.25,2.8,uLensAmt);return vec3(c+(q-c)/z,1.0);}
  bool port=uViewPts.y>=uViewPts.x;float L=port?uViewPts.y:uViewPts.x;float t=(port?q.y:q.x)/L;vec2 hc=port?vec2(c.x,L*(t<0.5?0.25:0.75)):vec2(L*(t<0.5?0.25:0.75),c.y);float z=t<0.5?1.0:mix(1.8,3.6,uLensAmt);
  return vec3(c+(q-hc)/z,smoothstep(1.2,2.4,abs(t-0.5)*L));}
+uniform sampler2D uSeg;uniform float uSegMode;
+vec2 srcUV(vec2 q){q=lensQ(q).xy;q=uViewPts*0.5+(q-uViewPts*0.5)/uZoom;float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 uv=clamp((q-off)/(uSrc*s),0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;return uv;}
 vec4 srcAt(vec2 q){vec3 LQ=lensQ(q);q=LQ.xy;q=uViewPts*0.5+(q-uViewPts*0.5)/uZoom;float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 raw=(q-off)/(uSrc*s);vec2 uv=clamp(raw,0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;vec4 c=texture2D(uTex,uv);if((uFit>0.5||uZoom<0.999||(uLensFx>0.5&&uLensFx<1.5))&&(raw.x<0.0||raw.x>1.0||raw.y<0.0||raw.y>1.0))c=vec4(0.0,0.0,0.0,1.0);c.rgb*=LQ.z;return c;}
 vec4 waveField(vec2 q){
  float n=fbm(q*0.011+vec2(uTime*0.13,-uTime*0.09));float n2=fbm(q*0.023+vec2(-uTime*0.07,uTime*0.11)+31.7);
@@ -630,6 +667,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
  if(uIso>0.0){float n=hash21(p+fract(uTime*13.7)*77.0)-0.5;vec3 cn=vec3(hash21(p*1.31+fract(uTime*5.1)*31.0),hash21(p*0.77+19.0+fract(uTime*3.3)*17.0),hash21(p*1.7+7.0+fract(uTime*2.9)*23.0))-0.5;
   c.rgb+=(vec3(n)+cn*0.6)*uIso*(1.25-lum(c.rgb));}
  if(uShut>0.0){vec4 pv=texture2D(uPrevFrame,gl_FragCoord.xy/uView);c.rgb=mix(clamp(c.rgb,0.0,1.0),pv.rgb,uShut);}
+ if(uSegMode>0.5){vec2 q0=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit;float sm=smoothstep(0.3,0.7,texture2D(uSeg,srcUV(q0)).r);c.rgb=mix(srcAt(q0).rgb,c.rgb,uSegMode<1.5?sm:1.0-sm);}
  if(uLensFx>0.5&&uLensFx<1.5)c.rgb=peep(clamp(c.rgb,0.0,1.0),vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit,uViewPts,uLensR);
  gl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}`;
 
@@ -1209,6 +1247,160 @@ longPress(document.querySelector('#menu .mt'), () => { setMaster(!MASTER); $('ma
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const STANDALONE = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   if (IOS && !STANDALONE) ph.classList.add('iosweb'); }
+// ================= 실험실: new ideas to try. Each one is self-contained so it can be kept or thrown away.
+const LAB = { beat: false, vj: false, punch: 0, beatN: 0, lastBeat: 0, lastAuto: 0, bAvg: 0, lv: new Float32Array(96), lvI: 0 };
+const labZ = () => 1 + 0.07 * LAB.punch;
+function labNext(random) {
+  const n = PRESETS.length; if (!n) return;
+  let i = random ? Math.floor(Math.random() * n) : (current + 1) % n; if (random && n > 1 && i === current) i = (i + 1) % n;
+  applyPreset(i);
+}
+// called every frame after the sound bands are updated
+function labTick(now, dt, cw, ch) {
+  LAB.lv[LAB.lvI = (LAB.lvI + 1) % LAB.lv.length] = level;
+  LAB.punch *= Math.exp(-dt * 7);
+  LAB.bAvg += (band.b.v - LAB.bAvg) * 0.04;
+  if (!(LAB.beat || LAB.vj)) return;
+  if (band.b.v > 0.42 && band.b.v > LAB.bAvg * 1.35 + 0.05 && now - LAB.lastBeat > 280) {
+    LAB.lastBeat = now; LAB.beatN++; LAB.punch = 1;
+    addRipple(cw * (0.3 + Math.random() * 0.4), ch * (0.3 + Math.random() * 0.4), 0.9);
+    if (LAB.beatN % (LAB.vj ? 4 : 8) === 0) labNext(LAB.vj);
+  }
+  if (LAB.vj && now - LAB.lastBeat > 4000 && now - LAB.lastAuto > 4000) { LAB.lastAuto = now; labNext(true); }
+}
+const labToggle = (id, on) => { $(id).setAttribute('aria-pressed', String(on)); };
+const needMic = () => { if (!soundOn || !micOn) { try { $('soundOn').click(); } catch (e) {} } };
+$('labBeat').onclick = () => { LAB.beat = !LAB.beat; labToggle('labBeat', LAB.beat); if (LAB.beat) { needMic(); say('쿵 하는 소리마다 화면이 튀고, 8박마다 다음 효과로 넘어가요'); setTimeout(() => say(''), 2600); } };
+let wake = null;
+$('labVJ').onclick = async () => {
+  LAB.vj = !LAB.vj; labToggle('labVJ', LAB.vj);
+  if (LAB.vj) { needMic(); menuOpen(false); setClean(true); say('VJ 모드: 박자에 맞춰 효과가 바뀌어요. 화면을 톡 누르면 메뉴가 나와요'); setTimeout(() => say(''), 3000); try { wake = await navigator.wakeLock.request('screen'); } catch (e) { wake = null; } }
+  else { try { wake && wake.release(); } catch (e) {} wake = null; setClean(false); }
+};
+// ---- 부메랑: ~1.3 s of the finished picture, played forward and back three times, saved as a video
+const BOOM = { on: false, frames: [], skip: 0 };
+$('labBoom').onclick = () => {
+  if (BOOM.on || recorder) return; if (!window.MediaRecorder) { say('이 브라우저는 영상 만들기를 지원하지 않아요'); return; }
+  menuOpen(false); BOOM.on = true; BOOM.frames = []; BOOM.skip = 0; $('shot').classList.add('busy'); say('부메랑 찍는 중… 움직여 보세요');
+};
+function boomGrab(fps) {
+  if (++BOOM.skip % Math.max(1, Math.round(fps / 30))) return;
+  const k = Math.min(1, 720 / Math.max(cvs.width, cvs.height)), c = document.createElement('canvas');
+  c.width = Math.round(cvs.width * k) & ~1; c.height = Math.round(cvs.height * k) & ~1; c.getContext('2d').drawImage(cvs, 0, 0, c.width, c.height);
+  BOOM.frames.push(c); if (BOOM.frames.length >= 40) { BOOM.on = false; boomBuild(BOOM.frames); BOOM.frames = []; }
+}
+function boomBuild(fr) {
+  say('부메랑 만드는 중…');
+  const out = document.createElement('canvas'); out.width = fr[0].width; out.height = fr[0].height; const x = out.getContext('2d');
+  const seq = []; for (let r = 0; r < 3; r++) { for (let i = 0; i < fr.length; i++) seq.push(i); for (let i = fr.length - 2; i > 0; i--) seq.push(i); }
+  const type = pickType(), stream = out.captureStream(30), rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 6e6 } : undefined), ch2 = [];
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) ch2.push(e.data); };
+  rec.onstop = () => {
+    $('shot').classList.remove('busy'); say('');
+    recBlob = new Blob(ch2, { type: rec.mimeType || type || 'video/mp4' }); recExt = (rec.mimeType || type).includes('mp4') ? 'mp4' : 'webm';
+    $('reviewImg').hidden = true; $('review').hidden = false; $('review').src = URL.createObjectURL(recBlob); $('review').play().catch(() => {});
+    $('sheetMsg').textContent = '부메랑이 만들어졌어요'; $('sheet').hidden = false;
+  };
+  x.drawImage(fr[0], 0, 0); rec.start(); let k = 0;
+  const tick = setInterval(() => { if (k >= seq.length) { clearInterval(tick); setTimeout(() => rec.stop(), 120); return; } x.drawImage(fr[seq[k++]], 0, 0); }, 1000 / 30);
+}
+// ---- 라이브 포스터: the next photo is laid out as a poster with the date, time, effect name and the last few seconds of sound
+let posterNext = false;
+$('labPoster').onclick = () => { if (photoReq) return; menuOpen(false); try { document.fonts.load('700 200px "Red Hat Display"'); } catch (e) {} posterNext = true; photoReq = true; $('shot').classList.add('busy'); };
+function makePoster(img) {
+  const W2 = 1080, H2 = 1350, c = document.createElement('canvas'); c.width = W2; c.height = H2; const x = c.getContext('2d');
+  const s = Math.max(W2 / img.width, H2 / img.height); x.drawImage(img, (W2 - img.width * s) / 2, (H2 - img.height * s) / 2, img.width * s, img.height * s);
+  let g = x.createLinearGradient(0, 0, 0, 420); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W2, 420);
+  g = x.createLinearGradient(0, H2 - 380, 0, H2); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.75)'); x.fillStyle = g; x.fillRect(0, H2 - 380, W2, 380);
+  const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
+  x.fillStyle = '#fff'; x.textBaseline = 'top';
+  x.font = '700 250px "Red Hat Display", system-ui, sans-serif'; x.fillText(p2(d.getMonth() + 1) + '.' + p2(d.getDate()), 52, 40);
+  x.font = '500 40px "Red Hat Text", system-ui, sans-serif'; x.fillText(d.getFullYear() + '  ·  ' + p2(d.getHours()) + ':' + p2(d.getMinutes()), 60, 300);
+  const pr = PRESETS[current], nm = pr ? preName(pr) : '내 효과';
+  x.textBaseline = 'alphabetic'; x.font = '700 64px "Red Hat Display", system-ui, sans-serif'; x.fillText(nm, 60, H2 - 150);
+  x.font = '500 30px "Red Hat Text", system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText('TOUCH VISUAL CAM', 60, H2 - 60);
+  const n = LAB.lv.length, bw = 6, gap = 4, x0 = W2 - 60 - n * (bw + gap) / 2, base = H2 - 66; x.fillStyle = '#ffd23f';
+  for (let i = 0; i < n / 2; i++) { const v = LAB.lv[(LAB.lvI + 1 + i * 2) % n], hgt = 6 + v * 90; x.fillRect(x0 + i * (bw + gap), base - hgt, bw, hgt); }
+  return c;
+}
+// ---- 지금 효과를 링크로 보내기: the settings ride in the address (?p=…). Opening it adds them as a ★ preset.
+const b64e = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (ch) => ch.charCodeAt(0)));
+$('labShare').onclick = async () => {
+  menuOpen(false); const pr = PRESETS[current], data = { name: pr ? preName(pr) : '공유한 효과', ...grab() };
+  const url = location.origin + location.pathname + '?p=' + b64e(JSON.stringify(data));
+  try { if (navigator.share) { await navigator.share({ title: 'Touch Visual Cam 효과', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); say('링크를 복사했어요. 메시지에 붙여 넣으세요'); } catch (e) { say('링크를 복사하지 못했어요'); }
+  setTimeout(() => say(''), 2400);
+};
+setTimeout(() => {
+  try {
+    const q = new URLSearchParams(location.search).get('p'); if (!q || q.length > 20000) return;
+    const d = JSON.parse(b64d(q)); if (!d || !Array.isArray(d.fx)) return;
+    const name = '받은 · ' + String(d.name || '효과').slice(0, 18), mine = loadMine(); delete d.name; mine.unshift({ ...d, name });
+    storeMine(mine); rebuildPresets(); applyPreset(0); history.replaceState(null, '', location.pathname + location.hash);
+    say('‘' + name + '’ 효과를 받았어요. 효과 줄 맨 앞에 있어요'); setTimeout(() => say(''), 2800);
+  } catch (e) {}
+}, 0);
+// ---- 소리 일기: 5 seconds with sound, kept on this phone (IndexedDB), listed by date
+const DIARY = { db: null, rec: false };
+const diaryDB = () => DIARY.db || (DIARY.db = new Promise((res, rej) => { const r = indexedDB.open('touchVisualDiary', 1); r.onupgradeneeded = () => r.result.createObjectStore('d', { keyPath: 't' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+const diaryTx = async (mode) => (await diaryDB()).transaction('d', mode).objectStore('d');
+const diaryAll = async () => new Promise(async (res) => { try { const q = (await diaryTx('readonly')).getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); } catch (e) { res([]); } });
+async function diaryCount() { const a = await diaryAll(); $('diaryN').textContent = a.length; return a.length; }
+$('labDiary').onclick = () => {
+  if (recorder || DIARY.rec) return; menuOpen(false); needMic(); startRec(); const r = recorder; if (!r) return; DIARY.rec = true;
+  let sum = 0, n = 0; const meter = setInterval(() => { sum += level; n++; }, 100);
+  const orig = r.onstop; r.onstop = async () => {
+    orig(); clearInterval(meter); DIARY.rec = false;
+    try { (await diaryTx('readwrite')).put({ t: Date.now(), blob: recBlob, ext: recExt, lv: n ? sum / n : 0, fx: PRESETS[current] ? preName(PRESETS[current]) : '' }); $('sheetMsg').textContent = '소리 일기에 남겼어요 (모두 ' + await diaryCount() + '개)'; }
+    catch (e) { $('sheetMsg').textContent = '이 브라우저에서는 일기를 남길 수 없어요'; }
+  };
+  say('소리 일기 5초 녹화 중…'); setTimeout(() => { if (recorder === r) stopRec(); say(''); }, 5000);
+};
+$('labDiaryList').onclick = async () => {
+  menuOpen(false); const a = (await diaryAll()).sort((p, q) => q.t - p.t), box = $('diaryList'), p2 = (k) => String(k).padStart(2, '0');
+  box.innerHTML = a.length ? a.map((e) => { const d = new Date(e.t); return `<li><button data-t="${e.t}"><b>${d.getMonth() + 1}월 ${d.getDate()}일 ${p2(d.getHours())}:${p2(d.getMinutes())}</b><small>${esc(e.fx || '')}</small><i style="width:${Math.round(8 + e.lv * 60)}px"></i></button><button class="del" data-del="${e.t}" aria-label="지우기">지우기</button></li>`; }).join('') : '<li class="empty">아직 남긴 일기가 없어요. ‘소리 일기 5초 남기기’를 눌러 보세요.</li>';
+  $('diaryBox').hidden = false;
+};
+$('diaryClose').onclick = () => { $('diaryBox').hidden = true; };
+$('diaryList').addEventListener('click', async (e) => {
+  const del = e.target.closest('[data-del]'), b = e.target.closest('[data-t]');
+  if (del) { (await diaryTx('readwrite')).delete(+del.dataset.del); del.closest('li').remove(); diaryCount(); return; }
+  if (!b) return; const rows = await diaryAll(), it = rows.find((r) => r.t === +b.dataset.t); if (!it) return;
+  recBlob = it.blob; recExt = it.ext || 'mp4'; $('reviewImg').hidden = true; $('review').hidden = false; $('review').src = URL.createObjectURL(it.blob); $('review').play().catch(() => {});
+  $('sheetMsg').textContent = new Date(it.t).toLocaleString('ko-KR'); $('diaryBox').hidden = true; $('sheet').hidden = false;
+});
+try { diaryCount(); } catch (e) {}
+// ---- 사람 인식: MediaPipe selfie segmenter (Apache-2.0) finds the person; effects go only on the person or only on the background
+const SEG = { mode: 0, net: null, loading: false, tex: null, buf: null, w: 0, h: 0, t: 0 };
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
+async function segLoad() {
+  if (SEG.net || SEG.loading) return; SEG.loading = true; say('사람 인식 준비 중… (처음 한 번만 조금 걸려요)');
+  try {
+    const mod = await import(MP + '/vision_bundle.mjs'), fs = await mod.FilesetResolver.forVisionTasks(MP + '/wasm');
+    SEG.net = await mod.ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite', delegate: 'CPU' }, runningMode: 'VIDEO', outputCategoryMask: false, outputConfidenceMasks: true });
+    say('');
+  } catch (e) { SEG.mode = 0; segUI(); say('사람 인식을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'); setTimeout(() => say(''), 3000); }
+  SEG.loading = false;
+}
+function segUI() { $('labSeg').querySelectorAll('[data-sg]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.sg === SEG.mode))); }
+$('labSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-sg]'); if (!b) return; SEG.mode = +b.dataset.sg; segUI(); if (SEG.mode) segLoad(); });
+// runs inside frame(): one segmentation every other frame, uploaded as a grey texture on unit 4
+function segStep(el, now) {
+  if (!SEG.mode || !SEG.net || !el || el === blank || ++SEG.t % 2) return;
+  try {
+    const r = SEG.net.segmentForVideo(el, now), m = r.confidenceMasks && r.confidenceMasks[0]; if (!m) { r.close && r.close(); return; }
+    const f = m.getAsFloat32Array(), w = m.width, h = m.height; if (!SEG.buf || SEG.buf.length !== w * h) SEG.buf = new Uint8Array(w * h);
+    for (let i = 0; i < f.length; i++) SEG.buf[i] = f[i] * 255;
+    if (!SEG.tex) { SEG.tex = gl.createTexture(); }
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, SEG.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, w, h, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, SEG.buf); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0); r.close && r.close();
+  } catch (e) {}
+}
 { // hide / show everything above the shutter: the arrow tab on the right slides it in and out
   const up = $('dockUp'), tab = $('dockTab');
   const setTuck = (on) => { up.classList.toggle('tucked', on); tab.setAttribute('aria-expanded', String(!on)); tab.setAttribute('aria-label', on ? '위 패널 보이기' : '위 패널 숨기기'); try { localStorage.setItem('touchVisual.tuck', on ? '1' : ''); } catch (e) {} };
@@ -1284,15 +1476,16 @@ function photoSize(cw, ch, sw, sh) {
 }
 function grabPhoto(PW, PH) {
   const px = new Uint8Array(PW * PH * 4); gl.readPixels(0, 0, PW, PH, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  const c2 = document.createElement('canvas'); c2.width = PW; c2.height = PH; const x = c2.getContext('2d'); const id = x.createImageData(PW, PH), row = PW * 4;
+  let c2 = document.createElement('canvas'); c2.width = PW; c2.height = PH; const x = c2.getContext('2d'); const id = x.createImageData(PW, PH), row = PW * 4;
   for (let y = 0; y < PH; y++) id.data.set(px.subarray((PH - 1 - y) * row, (PH - y) * row), y * row);
   x.putImageData(id, 0, 0);
+  const poster = posterNext; if (posterNext) { posterNext = false; c2 = makePoster(c2); }
   const f = $('flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on')));
   c2.toBlob((b) => {
     $('shot').classList.remove('busy'); if (!b) { say('사진을 만들지 못했어요'); return; }
     recBlob = b; recExt = 'jpg'; $('review').pause(); $('review').hidden = true;
     const im = $('reviewImg'); if (im.src.startsWith('blob:')) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b); im.hidden = false;
-    $('sheetMsg').textContent = '사진을 찍었어요 (' + PW + '×' + PH + ')'; $('sheet').hidden = false;
+    $('sheetMsg').textContent = poster ? '포스터가 만들어졌어요 (1080×1350)' : '사진을 찍었어요 (' + PW + '×' + PH + ')'; $('sheet').hidden = false;
   }, 'image/jpeg', 0.95);
 }
 $('save').onclick = async () => {
@@ -1372,6 +1565,7 @@ function frame(now) {
     addRipple(f ? f.x : cw * (0.2 + Math.random() * 0.6), f ? f.y : ch * (0.2 + Math.random() * 0.5), 0.6 + band.b.v * 0.8);
   }
   band.b.prev = band.b.v;
+  labTick(now, dt, cw, ch);
   $('bB').style.height = (2 + band.b.s * 20) + 'px'; $('bM').style.height = (2 + band.m.s * 20) + 'px'; $('bH').style.height = (2 + band.h.s * 20) + 'px';
 
   // XY pad: while a finger is down, left-right turns colour, up-down sets strength (eases back when released)
@@ -1389,6 +1583,7 @@ function frame(now) {
   else if (src === 'file' && video.readyState >= 2) { srcEl = video; sw = video.videoWidth; sh = video.videoHeight; fresh = video.currentTime !== lastVT; lastVT = video.currentTime; }
   else fresh = false;
   if (fresh || srcW !== sw || srcH !== sh) { srcTex.reverse(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); }
+  segStep(srcEl, now);
   if (srcW !== sw || srcH !== sh) { gl.bindTexture(gl.TEXTURE_2D, srcTex[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); srcW = sw; srcH = sh; }
   const motionOn = motion && (src === 'cam' || (src === 'file' && !img)) && fresh;
 
@@ -1398,7 +1593,7 @@ function frame(now) {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, srcTex[1]);
   let u = P.field.u; gl.uniform1i(u.uPrev, 0); gl.uniform1i(u.uCur, 1); gl.uniform1i(u.uOld, 2); gl.uniform2f(u.uRes, fw, fh); gl.uniform2f(u.uViewPts, cw, ch);
-  gl.uniform1f(u.uFit, fitAll && src === 'file' ? 1 : 0); gl.uniform1f(u.uZoom, zoom); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uMotion, motionOn ? (0.5 + amount) : 0);
+  gl.uniform1f(u.uFit, fitAll && src === 'file' ? 1 : 0); gl.uniform1f(u.uZoom, zoom * labZ()); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uMotion, motionOn ? (0.5 + amount) : 0);
   gl.uniform4fv(u.uF, uF); gl.uniform4fv(u.uFV, uFV); gl.uniform1f(u.uDt, dt);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); field.reverse();
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]);
@@ -1409,13 +1604,14 @@ function frame(now) {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, field[0].tex);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, frames[0].tex);
   u = P.main.u; gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uField, 1); gl.uniform1i(u.uPrevFrame, 2);
-  gl.uniform2f(u.uView, w, h); gl.uniform2f(u.uViewPts, cw, ch); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uFit, fitAll && src === 'file' ? 1 : 0); gl.uniform1f(u.uZoom, zoom);
+  gl.uniform2f(u.uView, w, h); gl.uniform2f(u.uViewPts, cw, ch); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uFit, fitAll && src === 'file' ? 1 : 0); gl.uniform1f(u.uZoom, zoom * labZ());
   gl.uniform1f(u.uTime, time); gl.uniform1f(u.uUnit, w / cw); gl.uniform1f(u.uGain, 1 + level * BOOST); gl.uniform1f(u.uAmt, Math.min(1.3, amount * xyAmt)); gl.uniform1f(u.uLevel, level); gl.uniform1f(u.uNF, nf);
   gl.uniform4fv(u.uRipples, uRip); gl.uniform4fv(u.uRipD, uRipD); gl.uniform4fv(u.uF, uF);
   const plain = colorMode === 2, D = dslrUniforms(camS, dt);
   EFFECTS.forEach(([k]) => gl.uniform1f(u['e_' + k], on[k] && !plain ? 1 : 0));
   gl.uniform1f(u.uColorMode, colorMode); gl.uniform1f(u.uShut, D.shut); gl.uniform1f(u.uIso, D.iso); gl.uniform1f(u.uExpo, D.expo); gl.uniform1f(u.uDof, D.dof);
   gl.uniform2f(u.uFocus, focusPt ? focusPt[0] : cw / 2, focusPt ? focusPt[1] : ch / 2);
+  gl.uniform1f(u.uSegMode, SEG.mode && SEG.tex ? SEG.mode : 0); gl.uniform1i(u.uSeg, 4); if (SEG.tex) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, SEG.tex); gl.activeTexture(gl.TEXTURE0); }
   gl.uniform1f(u.uLensFx, lensFx); gl.uniform1f(u.uLensAmt, lensAmt); gl.uniform1f(u.uLensR, peepR(cw, ch)); PEEP = [lensFx === 1 ? 1 : 0, peepR(cw, ch)];
   if (lensFx === 2) gl.uniform1f(u.uDof, Math.max(D.dof, 4 + lensAmt * 14));
   { const A = adjUniforms(adj); gl.uniform4fv(u.uAdj1, A.a1); gl.uniform4fv(u.uAdj2, A.a2); gl.uniform3fv(u.uWB, A.wb); }
@@ -1451,6 +1647,7 @@ function frame(now) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shown);
   gl.uniform1i(P.copy.u.uT, 0); gl.uniform2f(P.copy.u.uView, w, h);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); frames.reverse();
+  if (BOOM.on) boomGrab(1 / Math.max(dt, 1 / 120));
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

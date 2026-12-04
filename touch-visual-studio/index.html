@@ -378,6 +378,8 @@ vec3 lensQ(vec2 q){vec2 c=uViewPts*0.5;if(uLensFx<0.5)return vec3(q,1.0);
  if(uLensFx<2.5){float z=mix(1.25,2.8,uLensAmt);return vec3(c+(q-c)/z,1.0);}
  bool port=uViewPts.y>=uViewPts.x;float L=port?uViewPts.y:uViewPts.x;float t=(port?q.y:q.x)/L;vec2 hc=port?vec2(c.x,L*(t<0.5?0.25:0.75)):vec2(L*(t<0.5?0.25:0.75),c.y);float z=t<0.5?1.0:mix(1.8,3.6,uLensAmt);
  return vec3(c+(q-hc)/z,smoothstep(1.2,2.4,abs(t-0.5)*L));}
+uniform sampler2D uSeg;uniform float uSegMode;
+vec2 srcUV(vec2 q){q=lensQ(q).xy;q=uViewPts*0.5+(q-uViewPts*0.5)/uZoom;float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 uv=clamp((q-off)/(uSrc*s),0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;return uv;}
 vec4 srcAt(vec2 q){vec3 LQ=lensQ(q);q=LQ.xy;q=uViewPts*0.5+(q-uViewPts*0.5)/uZoom;float s=uFit>0.5?min(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y):max(uViewPts.x/uSrc.x,uViewPts.y/uSrc.y);vec2 off=(uViewPts-uSrc*s)*0.5;vec2 raw=(q-off)/(uSrc*s);vec2 uv=clamp(raw,0.0,1.0);if(uMirror>0.5)uv.x=1.0-uv.x;vec4 c=texture2D(uTex,uv);if((uFit>0.5||uZoom<0.999||(uLensFx>0.5&&uLensFx<1.5))&&(raw.x<0.0||raw.x>1.0||raw.y<0.0||raw.y>1.0))c=vec4(0.0,0.0,0.0,1.0);c.rgb*=LQ.z;return c;}
 vec4 waveField(vec2 q){
  float n=fbm(q*0.011+vec2(uTime*0.13,-uTime*0.09));float n2=fbm(q*0.023+vec2(-uTime*0.07,uTime*0.11)+31.7);
@@ -520,6 +522,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
  if(uIso>0.0){float n=hash21(p+fract(uTime*13.7)*77.0)-0.5;vec3 cn=vec3(hash21(p*1.31+fract(uTime*5.1)*31.0),hash21(p*0.77+19.0+fract(uTime*3.3)*17.0),hash21(p*1.7+7.0+fract(uTime*2.9)*23.0))-0.5;
   c.rgb+=(vec3(n)+cn*0.6)*uIso*(1.25-lum(c.rgb));}
  if(uShut>0.0){vec4 pv=texture2D(uPrevFrame,gl_FragCoord.xy/uView);c.rgb=mix(clamp(c.rgb,0.0,1.0),pv.rgb,uShut);}
+ if(uSegMode>0.5){vec2 q0=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit;float sm=smoothstep(0.3,0.7,texture2D(uSeg,srcUV(q0)).r);c.rgb=mix(srcAt(q0).rgb,c.rgb,uSegMode<1.5?sm:1.0-sm);}
  if(uLensFx>0.5&&uLensFx<1.5)c.rgb=peep(clamp(c.rgb,0.0,1.0),vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit,uViewPts,uLensR);
  gl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}`;
 
