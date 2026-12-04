@@ -415,6 +415,8 @@ vec2 tsWarp(vec2 q,vec2 sq,vec2 c,float k,inout vec4 tcv,inout float tmk){
  if(uTS2.z>0.0){sq=c+(sq-c)*(1.0-0.62*min(w,1.0)*uTS2.z);}
  if(uTS2.w>0.0){float s=36.0;vec2 g=q/s+vec2(vnoise(q*0.021),vnoise(q*0.021+9.0))*0.9;vec2 cl=floor(g);vec2 h=vec2(hash21(cl+1.1),hash21(cl+5.7))-0.5;sq+=h*70.0*w*uTS2.w;vec2 fe2=abs(fract(g)-0.5);tcv.w=max(tcv.w,w*uTS2.w*smoothstep(0.42,0.5,max(fe2.x,fe2.y)));}
  return sq;}
+uniform vec4 uTone;uniform vec3 uToneCol;uniform float uToneShow;
+float hueOf(vec3 c){float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),d=mx-mn+1e-5;float h=mx==c.r?mod((c.g-c.b)/d,6.0):(mx==c.g?(c.b-c.r)/d+2.0:(c.r-c.g)/d+4.0);return h/6.0;}
 vec4 dofAt(vec2 sq,vec2 q){float d=length(q-uFocus)/length(uViewPts);float r=uDof*smoothstep(0.05,0.42,d);if(r<0.6)return srcAt(sq);
  vec4 acc=vec4(0.0);float ws=0.0;for(int i=0;i<16;i++){float fi=float(i);float a=fi*2.39996;float rr=sqrt((fi+0.5)/16.0)*r;vec4 s=srcAt(sq+vec2(cos(a),sin(a))*rr);float w=1.0+4.0*smoothstep(0.72,1.0,lum(s.rgb));acc+=s*w;ws+=w;}return acc/ws;}
 void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
@@ -548,8 +550,14 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
   c.rgb+=(vec3(n)+cn*0.6)*uIso*(1.25-lum(c.rgb));}
  if(uShut>0.0){vec4 pv=texture2D(uPrevFrame,gl_FragCoord.xy/uView);c.rgb=mix(clamp(c.rgb,0.0,1.0),pv.rgb,uShut);}
  if(uSegMode>0.5){vec2 q0=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit;float sm=smoothstep(0.3,0.7,texture2D(uSeg,srcUV(q0)).r);c.rgb=uSegMode>2.5?mix(vec3(0.12,0.72,0.24),c.rgb,sm):mix(srcAt(q0).rgb,c.rgb,uSegMode<1.5?sm:1.0-sm);}
+ float tmA=1.0;
+ if(uTone.x>0.5){vec2 q0=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit;vec3 o=srcAt(q0).rgb;float l=lum(o);float mx3=max(o.r,max(o.g,o.b));float sat=mx3>0.001?(mx3-min(o.r,min(o.g,o.b)))/mx3:0.0;float th=uTone.y,sf=max(uTone.z,0.005);float v;
+  if(uTone.x<1.5)v=smoothstep(th-sf,th+sf,l);else if(uTone.x<2.5)v=1.0-smoothstep(th-sf,th+sf,l);
+  else if(uTone.x<3.5){float dh=abs(hueOf(o)-hueOf(uToneCol));dh=min(dh,1.0-dh);v=(1.0-smoothstep(th-sf*0.4,th+sf*0.4,dh))*smoothstep(0.06,0.06+0.25*sf+0.04,sat)*smoothstep(0.03,0.1,mx3);}
+  else if(uTone.x<4.5)v=smoothstep(th-sf,th+sf,sat);else v=1.0-smoothstep(th-sf,th+sf,sat);
+  if(uTone.w>0.5)v=1.0-v;tmA=v;c.rgb=mix(o,clamp(c.rgb,0.0,1.0),v);if(uToneShow>0.5)c.rgb=mix(c.rgb*0.22,mix(c.rgb,vec3(1.0,0.25,0.6),0.35),v);}
  if(uLensFx>0.5&&uLensFx<1.5)c.rgb=peep(clamp(c.rgb,0.0,1.0),vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit,uViewPts,uLensR);
- gl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}`;
+ gl_FragColor=vec4(clamp(c.rgb,0.0,1.0),tmA);}`;
 
 const COPY_FS = 'precision mediump float;uniform sampler2D uT;uniform vec2 uView;void main(){gl_FragColor=texture2D(uT,gl_FragCoord.xy/uView);}';
 
@@ -612,7 +620,7 @@ uniform vec2 uPeep;
 vec3 peep(vec3 col,vec2 q,vec2 vp,float R){vec2 d=q-vp*0.5;float r=length(d)/R;float inside=1.0-smoothstep(1.0-1.6/R,1.0,r);vec3 o=col*(1.0-0.5*smoothstep(0.55,1.0,r));float side=0.55+0.45*abs(d.x)/max(length(d),1e-3);float rim=smoothstep(0.86,0.985,r)*side;o=mix(o,vec3(0.86,0.9,0.98),rim*0.55);return o*inside;}
 void main(){vec2 uv=gl_FragCoord.xy/uView;vec2 asp=vec2(uView.x/uView.y,1.0);vec2 ctr=uT.w>0.5?uT.xy:vec2(0.5);vec4 c;
 `;
-const CH_TAIL = '\nif(uPeep.x>0.5)c.rgb=peep(clamp(c.rgb,0.0,1.0),uv*uPts,uPts,uPeep.y);\ngl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}';
+const CH_TAIL = '\nvec4 zi=S(uv);c.rgb=mix(zi.rgb,c.rgb,zi.a);\nif(uPeep.x>0.5)c.rgb=peep(clamp(c.rgb,0.0,1.0),uv*uPts,uPts,uPeep.y);\ngl_FragColor=vec4(clamp(c.rgb,0.0,1.0),zi.a);}';
 // fisheye (peephole) state for the chain passes: [on, circle radius in points]. Set every frame by the renderer.
 let PEEP = [0, 0];
 const peepR = (pw, ph) => Math.min(pw, ph) * 0.42;

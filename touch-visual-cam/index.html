@@ -277,6 +277,7 @@ h1{display:none}
 #diaryList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 #diaryList li{display:flex;gap:6px}
 #diaryList li button{border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;border-radius:12px;padding:9px 12px;text-align:left;cursor:pointer;font:500 13px "Red Hat Text",system-ui,sans-serif}
+.zcol[hidden]{display:none}.zcol{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 4px}.zcol button.sw8{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}.zcol button.sw8[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}.zcol .chip{margin-left:auto}
 #diaryList li button[data-t]{flex:1;display:flex;flex-direction:column;gap:3px}
 #diaryList li small{color:var(--soft);font-size:11.5px}
 #diaryList li i{display:block;height:4px;border-radius:2px;background:#ffd23f}
@@ -438,7 +439,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 <div id="hint">빠르게 긁고, 꾹 누르고, 두 손가락으로 벌려 보세요<br><small>누른 채 좌우는 색, 위아래는 세기 · 두 손가락으로 줌</small></div>
 <div id="builder" hidden><div class="ph"><b>내 효과 만들기</b><button class="chip" id="builderClose">닫기</button></div><div class="chain" id="chainBox"></div></div>
 <div id="panel" hidden>
-  <div class="ph"><div class="seg tabs" id="ptabs" role="group" aria-label="패널"><button data-t="fx" aria-pressed="true">효과</button><button data-t="adj" aria-pressed="false">보정</button><button data-t="cam" aria-pressed="false">카메라</button><button data-t="touch" aria-pressed="false">터치</button></div><button class="chip" id="panelClose">닫기</button></div>
+  <div class="ph"><div class="seg tabs" id="ptabs" role="group" aria-label="패널"><button data-t="fx" aria-pressed="true">효과</button><button data-t="adj" aria-pressed="false">보정</button><button data-t="cam" aria-pressed="false">카메라</button><button data-t="touch" aria-pressed="false">터치</button><button data-t="zone" aria-pressed="false">영역</button></div><button class="chip" id="panelClose">닫기</button></div>
   <div class="pt" data-p="fx">
   <label class="sl" for="dist"><span>강도</span><input id="dist" type="range" min="0" max="100" value="60"><span class="val" id="distV">60</span></label>
   <label class="sl" for="base"><span>전체</span><input id="base" type="range" min="0" max="100" value="0"><span class="val" id="baseV">0</span></label>
@@ -450,6 +451,15 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
     <div class="adj" id="adj"></div>
     <button class="chip" id="adjReset" style="align-self:flex-start;min-height:30px;padding:4px 12px;font-size:12px">보정 초기화</button>
     <p class="note2">이름을 두 번 누르면 그 값만 원래대로 돌아가요. 컬러·자연색·원본 모두에 적용돼요.</p>
+  </div>
+  <div class="pt" data-p="zone" hidden>
+    <p class="note2">효과가 들어갈 곳만 골라요. 고르지 않은 곳은 원래 화면 그대로예요. 어떤 효과든, 실험실 블록까지 이 영역에만 들어가요.</p>
+    <div class="fx" id="zoneMode"><button class="chip" data-z="0" aria-pressed="true">전체</button><button class="chip" data-z="1" aria-pressed="false">밝은 곳</button><button class="chip" data-z="2" aria-pressed="false">어두운 곳</button><button class="chip" data-z="3" aria-pressed="false">고른 색</button><button class="chip" data-z="4" aria-pressed="false">진한 색</button><button class="chip" data-z="5" aria-pressed="false">흐린 색</button></div>
+    <div class="zcol" id="zoneCols" hidden></div>
+    <label class="sl" for="zoneRange"><span>범위</span><input id="zoneRange" type="range" min="0" max="100" value="50"><span class="val" id="zoneRangeV">50</span></label>
+    <label class="sl" for="zoneSoft"><span>부드럽게</span><input id="zoneSoft" type="range" min="0" max="100" value="35"><span class="val" id="zoneSoftV">35</span></label>
+    <div class="tg"><span>반대로</span><button class="sw" id="zoneInv" role="switch" aria-checked="false" aria-label="영역 반대로"></button></div>
+    <div class="tg"><span>영역 미리 보기</span><button class="sw" id="zoneShow" role="switch" aria-checked="false" aria-label="영역 미리 보기"></button></div>
   </div>
   <div class="pt" data-p="touch" hidden>
     <p class="note2">화면을 만졌을 때의 반응이에요. ‘효과마다 자동’이면 켜진 효과에 맞는 반응이 섞여요. 아래에서 고르면 어떤 효과에든 그 반응을 쓸 수 있어요(여러 개 가능).</p>
@@ -584,6 +594,8 @@ vec2 tsWarp(vec2 q,vec2 sq,vec2 c,float k,inout vec4 tcv,inout float tmk){
  if(uTS2.z>0.0){sq=c+(sq-c)*(1.0-0.62*min(w,1.0)*uTS2.z);}
  if(uTS2.w>0.0){float s=36.0;vec2 g=q/s+vec2(vnoise(q*0.021),vnoise(q*0.021+9.0))*0.9;vec2 cl=floor(g);vec2 h=vec2(hash21(cl+1.1),hash21(cl+5.7))-0.5;sq+=h*70.0*w*uTS2.w;vec2 fe2=abs(fract(g)-0.5);tcv.w=max(tcv.w,w*uTS2.w*smoothstep(0.42,0.5,max(fe2.x,fe2.y)));}
  return sq;}
+uniform vec4 uTone;uniform vec3 uToneCol;uniform float uToneShow;
+float hueOf(vec3 c){float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),d=mx-mn+1e-5;float h=mx==c.r?mod((c.g-c.b)/d,6.0):(mx==c.g?(c.b-c.r)/d+2.0:(c.r-c.g)/d+4.0);return h/6.0;}
 vec4 dofAt(vec2 sq,vec2 q){float d=length(q-uFocus)/length(uViewPts);float r=uDof*smoothstep(0.05,0.42,d);if(r<0.6)return srcAt(sq);
  vec4 acc=vec4(0.0);float ws=0.0;for(int i=0;i<16;i++){float fi=float(i);float a=fi*2.39996;float rr=sqrt((fi+0.5)/16.0)*r;vec4 s=srcAt(sq+vec2(cos(a),sin(a))*rr);float w=1.0+4.0*smoothstep(0.72,1.0,lum(s.rgb));acc+=s*w;ws+=w;}return acc/ws;}
 void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
@@ -717,8 +729,14 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
   c.rgb+=(vec3(n)+cn*0.6)*uIso*(1.25-lum(c.rgb));}
  if(uShut>0.0){vec4 pv=texture2D(uPrevFrame,gl_FragCoord.xy/uView);c.rgb=mix(clamp(c.rgb,0.0,1.0),pv.rgb,uShut);}
  if(uSegMode>0.5){vec2 q0=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit;float sm=smoothstep(0.3,0.7,texture2D(uSeg,srcUV(q0)).r);c.rgb=uSegMode>2.5?mix(vec3(0.12,0.72,0.24),c.rgb,sm):mix(srcAt(q0).rgb,c.rgb,uSegMode<1.5?sm:1.0-sm);}
+ float tmA=1.0;
+ if(uTone.x>0.5){vec2 q0=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit;vec3 o=srcAt(q0).rgb;float l=lum(o);float mx3=max(o.r,max(o.g,o.b));float sat=mx3>0.001?(mx3-min(o.r,min(o.g,o.b)))/mx3:0.0;float th=uTone.y,sf=max(uTone.z,0.005);float v;
+  if(uTone.x<1.5)v=smoothstep(th-sf,th+sf,l);else if(uTone.x<2.5)v=1.0-smoothstep(th-sf,th+sf,l);
+  else if(uTone.x<3.5){float dh=abs(hueOf(o)-hueOf(uToneCol));dh=min(dh,1.0-dh);v=(1.0-smoothstep(th-sf*0.4,th+sf*0.4,dh))*smoothstep(0.06,0.06+0.25*sf+0.04,sat)*smoothstep(0.03,0.1,mx3);}
+  else if(uTone.x<4.5)v=smoothstep(th-sf,th+sf,sat);else v=1.0-smoothstep(th-sf,th+sf,sat);
+  if(uTone.w>0.5)v=1.0-v;tmA=v;c.rgb=mix(o,clamp(c.rgb,0.0,1.0),v);if(uToneShow>0.5)c.rgb=mix(c.rgb*0.22,mix(c.rgb,vec3(1.0,0.25,0.6),0.35),v);}
  if(uLensFx>0.5&&uLensFx<1.5)c.rgb=peep(clamp(c.rgb,0.0,1.0),vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit,uViewPts,uLensR);
- gl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}`;
+ gl_FragColor=vec4(clamp(c.rgb,0.0,1.0),tmA);}`;
 
 const COPY_FS = 'precision mediump float;uniform sampler2D uT;uniform vec2 uView;void main(){gl_FragColor=texture2D(uT,gl_FragCoord.xy/uView);}';
 
@@ -768,7 +786,7 @@ uniform vec2 uPeep;
 vec3 peep(vec3 col,vec2 q,vec2 vp,float R){vec2 d=q-vp*0.5;float r=length(d)/R;float inside=1.0-smoothstep(1.0-1.6/R,1.0,r);vec3 o=col*(1.0-0.5*smoothstep(0.55,1.0,r));float side=0.55+0.45*abs(d.x)/max(length(d),1e-3);float rim=smoothstep(0.86,0.985,r)*side;o=mix(o,vec3(0.86,0.9,0.98),rim*0.55);return o*inside;}
 void main(){vec2 uv=gl_FragCoord.xy/uView;vec2 asp=vec2(uView.x/uView.y,1.0);vec2 ctr=uT.w>0.5?uT.xy:vec2(0.5);vec4 c;
 `;
-const CH_TAIL = '\nif(uPeep.x>0.5)c.rgb=peep(clamp(c.rgb,0.0,1.0),uv*uPts,uPts,uPeep.y);\ngl_FragColor=vec4(clamp(c.rgb,0.0,1.0),1.0);}';
+const CH_TAIL = '\nvec4 zi=S(uv);c.rgb=mix(zi.rgb,c.rgb,zi.a);\nif(uPeep.x>0.5)c.rgb=peep(clamp(c.rgb,0.0,1.0),uv*uPts,uPts,uPeep.y);\ngl_FragColor=vec4(clamp(c.rgb,0.0,1.0),zi.a);}';
 // fisheye (peephole) state for the chain passes: [on, circle radius in points]. Set every frame by the renderer.
 let PEEP = [0, 0];
 const peepR = (pw, ph) => Math.min(pw, ph) * 0.42;
@@ -1082,9 +1100,10 @@ function drawThumb(u, cw, ch, time) {
   gl.uniform1f(u.uHue, g.hue + g.hueSpeed * time * 6.283); gl.uniform1f(u.uSat, g.sat); gl.uniform1f(u.uCon, g.con);
   gl.uniform4f(u.uTint, g.tint[0], g.tint[1], g.tint[2], g.tint[3]); gl.uniform1f(u.uVig, 0); gl.uniform1f(u.uGrain, plain ? 0 : g.grain);
   gl.uniform1f(u.uScan, plain ? 0 : g.scan); gl.uniform1f(u.uPoster, g.poster); gl.uniform1f(u.uBloom, g.bloom); gl.uniform1f(u.uMirrorMode, plain ? 0 : g.mirror);
+  gl.uniform4f(u.uTone, 0, 0, 0, 0); gl.uniform1f(u.uToneShow, 0);
   const A = adjUniforms(pr.adj); gl.uniform4fv(u.uAdj1, A.a1); gl.uniform4fv(u.uAdj2, A.a2); gl.uniform3fv(u.uWB, A.wb);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  gl.readPixels(0, 0, THUMB, THUMB, gl.RGBA, gl.UNSIGNED_BYTE, thumbPx);
+  gl.readPixels(0, 0, THUMB, THUMB, gl.RGBA, gl.UNSIGNED_BYTE, thumbPx); for (let i = 3; i < thumbPx.length; i += 4) thumbPx[i] = 255;
   const row = THUMB * 4; for (let y = 0; y < THUMB; y++) thumbImg.data.set(thumbPx.subarray((THUMB - 1 - y) * row, (THUMB - y) * row), y * row);
   cv.getContext('2d').putImageData(thumbImg, 0, 0);
 }
@@ -1614,6 +1633,58 @@ $('soundOn').onclick = () => { soundOn = !soundOn; $('soundOn').setAttribute('ar
 $('dist').oninput = (e) => { amount = e.target.value / 100; setSlider('dist', amount); };
 $('base').oninput = (e) => { baseAmt = e.target.value / 100; setSlider('base', baseAmt); };
 var touchS = { auto: true, set: [], amt: 1 };
+// ---- 영역: effects only where the picture is bright / dark / a chosen colour / vivid / dull. The rest stays as the camera sees it.
+var ZONE = { mode: 0, range: 0.5, soft: 0.35, inv: false, show: false, col: [1, 0.25, 0.2], picking: false, pickAt: null };
+const ZCOLS = [['빨강', [0.95, 0.15, 0.12]], ['주황', [1, 0.55, 0.1]], ['노랑', [1, 0.9, 0.15]], ['초록', [0.2, 0.8, 0.25]], ['하늘', [0.2, 0.75, 1]], ['파랑', [0.15, 0.3, 1]], ['보라', [0.6, 0.25, 1]], ['분홍', [1, 0.35, 0.7]], ['피부', [0.9, 0.62, 0.48]]];
+function zoneUniform() {
+  const m = ZONE.mode, r = ZONE.range, sf = 0.01 + ZONE.soft * 0.3;
+  if (!m) return [0, 0, 0, 0];
+  const th = m === 1 ? 0.95 - r * 0.8 : m === 2 ? 0.05 + r * 0.8 : m === 3 ? 0.02 + r * 0.22 : m === 4 ? 0.95 - r * 0.85 : 0.05 + r * 0.85;
+  return [m, th, sf, ZONE.inv ? 1 : 0];
+}
+function syncZone() {
+  $('zoneMode').querySelectorAll('[data-z]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.z === ZONE.mode)));
+  $('zoneCols').hidden = ZONE.mode !== 3;
+  const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.01);
+  $('zoneCols').innerHTML = ZCOLS.map(([n, c], i) => `<button class="sw8" data-zc="${i}" aria-label="${n}" aria-pressed="${near(c, ZONE.col)}" style="background:rgb(${c.map((v) => Math.round(v * 255)).join(',')})"></button>`).join('')
+    + `<button class="sw8" aria-label="고른 색" aria-pressed="${!ZCOLS.some(([, c]) => near(c, ZONE.col))}" style="background:rgb(${ZONE.col.map((v) => Math.round(v * 255)).join(',')})" disabled></button><button class="chip" id="zonePick">화면에서 색 찍기</button>`;
+  $('zoneInv').setAttribute('aria-checked', String(ZONE.inv)); $('zoneShow').setAttribute('aria-checked', String(ZONE.show));
+  $('ptabs').querySelector('[data-t=zone]').classList.toggle('dot', ZONE.mode > 0);
+}
+$('zoneMode').addEventListener('click', (e) => { const b = e.target.closest('[data-z]'); if (!b) return; ZONE.mode = +b.dataset.z; syncZone(); });
+$('zoneCols').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-zc]'); if (c) { ZONE.col = ZCOLS[+c.dataset.zc][1].slice(); syncZone(); return; }
+  if (e.target.closest('#zonePick')) { ZONE.picking = true; if (!$('panel').hidden) $('edit').click(); say('효과를 넣을 색이 있는 곳을 눌러 주세요'); }
+});
+$('zoneRange').oninput = (e) => { ZONE.range = e.target.value / 100; $('zoneRangeV').textContent = e.target.value; };
+$('zoneSoft').oninput = (e) => { ZONE.soft = e.target.value / 100; $('zoneSoftV').textContent = e.target.value; };
+$('zoneInv').onclick = () => { ZONE.inv = !ZONE.inv; syncZone(); };
+$('zoneShow').onclick = () => { ZONE.show = !ZONE.show; syncZone(); };
+window.addEventListener('pointerdown', (e) => {
+  if (!ZONE.picking || e.target !== cvs) return;
+  e.stopImmediatePropagation(); e.preventDefault(); const r = cvs.getBoundingClientRect();
+  ZONE.picking = false; ZONE.eat = true; setTimeout(() => { ZONE.eat = false; }, 600); ZONE.pickAt = [e.clientX - r.left, e.clientY - r.top]; say('');
+}, true);
+['pointerup', 'pointercancel', 'click'].forEach((ev) => window.addEventListener(ev, (e) => { if (ZONE.eat && e.target === cvs) { e.stopImmediatePropagation(); e.preventDefault(); if (ev !== 'pointerup') ZONE.eat = false; } }, true));
+// draws the plain camera picture once off screen and reads the colour under the finger
+function zonePick(u, w, h, cw, ch) {
+  const [x, y] = ZONE.pickAt; ZONE.pickAt = null;
+  gl.activeTexture(gl.TEXTURE3); const t = mkTarget(w, h); gl.activeTexture(gl.TEXTURE0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.viewport(0, 0, w, h);
+  EFFECTS.forEach(([k]) => gl.uniform1f(u['e_' + k], 0)); gl.uniform1f(u.uColorMode, 2); gl.uniform1f(u.uNF, 0); gl.uniform1f(u.uBase, 0);
+  gl.uniform4f(u.uTS1, 0, 0, 0, 0); gl.uniform4f(u.uTS2, 0, 0, 0, 0); gl.uniform4f(u.uTone, 0, 0, 0, 0); gl.uniform1f(u.uToneShow, 0); gl.uniform4f(u.uAdj2, 0, 0, 0, 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  const b = new Uint8Array(4 * 25), px = Math.max(2, Math.min(w - 3, Math.round(x * w / cw))), py = Math.max(2, Math.min(h - 3, Math.round(h - y * h / ch)));
+  gl.readPixels(px - 2, py - 2, 5, 5, gl.RGBA, gl.UNSIGNED_BYTE, b);
+  const c = [0, 0, 0]; for (let i = 0; i < 25; i++) for (let k = 0; k < 3; k++) c[k] += b[i * 4 + k] / 255 / 25;
+  ZONE.col = c; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb);
+  // put back what the photo path in this frame may still use
+  const A = adjUniforms(adj); gl.uniform4fv(u.uAdj2, A.a2); gl.uniform1f(u.uColorMode, colorMode); gl.uniform1f(u.uBase, baseAmt);
+  EFFECTS.forEach(([k]) => gl.uniform1f(u['e_' + k], on[k] && colorMode !== 2 ? 1 : 0)); { const Z = zoneUniform(); gl.uniform4f(u.uTone, Z[0], Z[1], Z[2], Z[3]); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, frames[1].fb); gl.viewport(0, 0, w, h);
+  setTimeout(() => { if ($('panel').hidden) $('edit').click(); $('ptabs').querySelector('[data-t=zone]').click(); syncZone(); say('이 색에만 효과가 들어가요'); setTimeout(() => say(''), 1600); }, 0);
+}
+syncZone();
 function syncTouch() {
   const act = touchS.auto ? touchAuto(on) : touchS.set; $('touchSet').classList.toggle('auto', touchS.auto);
   $('touchSet').innerHTML = TOUCH_STYLES.map(([n, d], i) => `<button data-ts="${i}" aria-pressed="${act.includes(i)}"><b>${n}</b><small>${d}</small></button>`).join('');
@@ -1680,7 +1751,7 @@ function photoSize(cw, ch, sw, sh) {
   return [Math.round(cw * k), Math.round(ch * k), k];
 }
 function grabPhoto(PW, PH) {
-  const px = new Uint8Array(PW * PH * 4); gl.readPixels(0, 0, PW, PH, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const px = new Uint8Array(PW * PH * 4); gl.readPixels(0, 0, PW, PH, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let i = 3; i < px.length; i += 4) px[i] = 255;
   let c2 = document.createElement('canvas'); c2.width = PW; c2.height = PH; const x = c2.getContext('2d'); const id = x.createImageData(PW, PH), row = PW * 4;
   for (let y = 0; y < PH; y++) id.data.set(px.subarray((PH - 1 - y) * row, (PH - y) * row), y * row);
   x.putImageData(id, 0, 0);
@@ -1818,6 +1889,7 @@ function frame(now) {
   gl.uniform2f(u.uFocus, focusPt ? focusPt[0] : cw / 2, focusPt ? focusPt[1] : ch / 2);
   gl.uniform1f(u.uSegMode, SEG.mode && SEG.tex ? SEG.mode : 0); gl.uniform1i(u.uSeg, 4); if (SEG.tex) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, SEG.tex); gl.activeTexture(gl.TEXTURE0); }
   { const TW = (PRESETS[current] && PRESETS[current].plain && !EFFECTS.some(([k]) => on[k] && !k.startsWith('mirror'))) ? new Float32Array(8) : touchWeights(on, touchS); gl.uniform4f(u.uTS1, TW[0], TW[1], TW[2], TW[3]); gl.uniform4f(u.uTS2, TW[4], TW[5], TW[6], TW[7]); gl.uniform1f(u.uTAmt, touchS.amt); }
+  { const Z = zoneUniform(); gl.uniform4f(u.uTone, Z[0], Z[1], Z[2], Z[3]); gl.uniform3fv(u.uToneCol, ZONE.col); gl.uniform1f(u.uToneShow, ZONE.show ? 1 : 0); }
   gl.uniform1f(u.uLensFx, lensFx); gl.uniform1f(u.uLensAmt, lensAmt); gl.uniform1f(u.uLensR, peepR(cw, ch)); PEEP = [lensFx === 1 ? 1 : 0, peepR(cw, ch)];
   if (lensFx === 2) gl.uniform1f(u.uDof, Math.max(D.dof, 4 + lensAmt * 14));
   { const A = adjUniforms(adj); gl.uniform4fv(u.uAdj1, A.a1); gl.uniform4fv(u.uAdj2, A.a2); gl.uniform3fv(u.uWB, A.wb); }
@@ -1831,6 +1903,8 @@ function frame(now) {
   if (nf > 0) { tcx = uF[0]; tcy = uF[1]; }
   gl.uniform4f(u.uTC, tcx, tcy, 0, tunnelW);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  if (ZONE.pickAt) zonePick(u, w, h, cw, ch);
+  gl.uniform1f(u.uToneShow, 0);
   const shotThisFrame = photoReq;
   if (photoReq) {
     photoReq = false;
