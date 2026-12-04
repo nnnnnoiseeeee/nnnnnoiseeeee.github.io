@@ -405,6 +405,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="mi" id="lens" hidden>렌즈</button>
   <button class="mi" id="savePreset">☆ 지금 설정 저장</button>
   <button class="mi" id="rand">랜덤 효과</button>
+  <button class="mi lt" id="randStart" aria-pressed="true">열 때마다 새 효과<small>앱을 열 때마다 지난번과 다른 효과로 시작해요</small></button>
   <button class="mi" id="cmode">색 모드 · <span id="cmodeL">컬러</span></button>
   <button class="mi" id="clap">박수 (번쩍)</button>
   <div class="lab"><div class="lh">실험실<small>써 보고 남길지 정해 주세요</small></div>
@@ -1623,7 +1624,20 @@ $('ptabs').addEventListener('click', (e) => { const b = e.target.closest('[data-
 $('fx').addEventListener('click', () => setTimeout(() => { if (!document.querySelector('#panel [data-p=touch]').hidden) syncTouch(); }, 0));
 syncTouch();
 $('motionOn').onclick = () => { motion = !motion; $('motionOn').setAttribute('aria-checked', String(motion)); };
-rebuildPresets(); applyPreset(mineN); syncDslr(); $('masterBadge').hidden = !MASTER;
+// ---- 열 때마다 새 효과: each launch starts on a random built-in look, never the same as last time. Harsh ones (flashing) are left out.
+let randStart = (() => { try { return localStorage.getItem('touchVisual.randStart') !== '0'; } catch (e) { return true; } })();
+$('randStart').setAttribute('aria-pressed', String(randStart));
+$('randStart').onclick = () => { randStart = !randStart; $('randStart').setAttribute('aria-pressed', String(randStart)); try { localStorage.setItem('touchVisual.randStart', randStart ? '1' : '0'); } catch (e) {} };
+function startIndex() {
+  if (!randStart) return mineN;
+  const pool = []; for (let i = mineN; i < PRESETS.length; i++) { const pr = PRESETS[i]; if (pr && !JSON.stringify(pr.chain || '').includes('strobe')) pool.push(i); }
+  if (!pool.length) return mineN;
+  let last = null; try { last = localStorage.getItem('touchVisual.lastStart'); } catch (e) {}
+  let cand = pool.filter((i) => PRESETS[i].name !== last); if (!cand.length) cand = pool;
+  const i = cand[Math.floor(Math.random() * cand.length)]; try { localStorage.setItem('touchVisual.lastStart', PRESETS[i].name); } catch (e) {}
+  return i;
+}
+rebuildPresets(); const startI = startIndex(); applyPreset(startI); syncDslr(); $('masterBadge').hidden = !MASTER;
 setSrc('cam'); startCam();
 document.addEventListener('pointerdown', () => { if (ac) ensureAudio(); }, true);
 
