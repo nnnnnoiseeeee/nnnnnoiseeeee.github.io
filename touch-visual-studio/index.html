@@ -415,6 +415,7 @@ vec2 tsWarp(vec2 q,vec2 sq,vec2 c,float k,inout vec4 tcv,inout float tmk){
  if(uTS2.z>0.0){sq=c+(sq-c)*(1.0-0.62*min(w,1.0)*uTS2.z);}
  if(uTS2.w>0.0){float s=36.0;vec2 g=q/s+vec2(vnoise(q*0.021),vnoise(q*0.021+9.0))*0.9;vec2 cl=floor(g);vec2 h=vec2(hash21(cl+1.1),hash21(cl+5.7))-0.5;sq+=h*70.0*w*uTS2.w;vec2 fe2=abs(fract(g)-0.5);tcv.w=max(tcv.w,w*uTS2.w*smoothstep(0.42,0.5,max(fe2.x,fe2.y)));}
  return sq;}
+uniform sampler2D uCam2;uniform vec4 uC2;uniform vec2 uC2S;
 uniform vec4 uTone;uniform vec3 uToneCol;uniform float uToneShow;
 float hueOf(vec3 c){float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),d=mx-mn+1e-5;float h=mx==c.r?mod((c.g-c.b)/d,6.0):(mx==c.g?(c.b-c.r)/d+2.0:(c.r-c.g)/d+4.0);return h/6.0;}
 vec4 dofAt(vec2 sq,vec2 q){float d=length(q-uFocus)/length(uViewPts);float r=uDof*smoothstep(0.05,0.42,d);if(r<0.6)return srcAt(sq);
@@ -544,6 +545,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y);vec2 q=p/uUnit;
  if(e_tracer>0.5){vec4 pv=texture2D(uPrevFrame,gl_FragCoord.xy/uView);float df=length(pv.rgb-c.rgb);float k=smoothstep(0.08,0.4,df)*(0.6+0.3*uAmt);
   vec3 tr=uColorMode>0.5?pv.rgb:hueRotate(pv.rgb,0.35+uHigh*0.6);c.rgb=mix(c.rgb,tr,k*0.85);}
  if(tcv.y>0.01){vec3 gc=0.5+0.5*cos(6.2832*(uTime*0.2+lum(c.rgb)*0.7+vec3(0.0,0.33,0.67)));float gy=min(tcv.y,1.0);c.rgb=mix(c.rgb,c.rgb*0.6+gc*0.75+0.15,gy*0.85);}
+ if(uC2.x>0.5){vec2 qq=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit;float sc2=max(uViewPts.x/uC2S.x,uViewPts.y/uC2S.y);vec2 t2=(qq-uViewPts*0.5)/sc2/uC2S+0.5+vec2(sin(uTime*0.4),cos(uTime*0.31))*0.006;if(uC2.z>0.5)t2.x=1.0-t2.x;vec3 o2=texture2D(uCam2,clamp(t2,0.0,1.0)).rgb;vec3 scr=1.0-(1.0-c.rgb)*(1.0-o2);c.rgb=mix(c.rgb,mix(scr,o2,0.3),uC2.y);vec3 pv2=texture2D(uPrevFrame,gl_FragCoord.xy/uView).rgb;c.rgb=mix(c.rgb,max(c.rgb,pv2*0.93),0.5*uC2.y);}
  c.rgb*=uExpo;
  if(uAdj2.w>0.5){vec3 a=max(c.rgb,0.0)*exp2(uAdj1.x)*uWB;
   a=pow(a,vec3(exp2(-uAdj1.y*0.9)));
@@ -669,6 +671,7 @@ const BLOCKS = Object.fromEntries([
   ['cool', '쿨톤', 'color', [['세기', 0.5]], 'c=S(uv);float l=lm(c.rgb);vec3 k=c.rgb*vec3(0.84,0.98,1.15)+vec3(-0.02,0.005,0.035);k=mix(k,k*vec3(0.92,1.0,1.06),1.0-smoothstep(0.0,0.5,l));c.rgb=mix(c.rgb,k,uP.x*1.25);'],
   ['superzoom', '슈퍼줌', 'shape', [['배율', 0.55], ['자동', 0.4]], 'float per=1.2+(1.0-uP.y)*4.0;float ph=fract(uTime/per);float cyc=uP.y>0.02?smoothstep(0.0,0.06,ph)*(1.0-smoothstep(0.55,0.75,ph)):0.0;float snap=uP.y>0.02?(1.0-smoothstep(0.0,0.08,ph))*step(0.0,ph)*cyc:0.0;float amt=max(cyc,uT.w);vec2 zc=uT.w>0.5?uT.xy:ctr;float zz=1.0+uP.x*2.6*amt;float sh=amt*(1.0-uT.w)*0.004;vec2 jit=vec2(h21(vec2(floor(uTime*30.0),1.0))-0.5,h21(vec2(floor(uTime*30.0),2.0))-0.5)*sh;vec2 d=(uv-zc)/zz+jit;vec4 a=vec4(0.0);for(int i=0;i<6;i++){float f=float(i)/5.0;a+=S(zc+d*(1.0+snap*0.25*f));}c=a/6.0;'],
   ['dolly', '달리 줌', 'shape', [['세기', 0.6], ['길이', 0.5], ['방향', 0]], 'float T=4.0+uP.y*14.0;float ph=fract(uTime/T);float pr=smoothstep(0.0,0.86,ph)*(1.0-smoothstep(0.9,1.0,ph));float ph2=fract((uTime-0.08)/T);float pr2=smoothstep(0.0,0.86,ph2)*(1.0-smoothstep(0.9,1.0,ph2));float spd=clamp(abs(pr-pr2)*25.0,0.0,1.0);float dir=uP.z>0.5?-1.0:1.0;vec2 d=(uv-ctr)*asp;float r=length(d);float w=smoothstep(0.05,0.8,r);float A=uP.x*0.6*pr;vec2 m=d*(1.0-dir*A*w)/(1.0+dir*A*0.08*(1.0-w));vec2 tg=d/max(r,1e-4);vec4 a=vec4(0.0);for(int i=0;i<7;i++){float f=(float(i)/6.0-0.5)*w*(0.004+spd*0.03);a+=S(ctr+(m+tg*f)/asp);}c=a/7.0;'],
+  ['lburst', '빛 폭발', 'shape', [['길이', 0.6], ['흐름', 0.4], ['빛', 0.7]], 'float amp=uT.w>0.5?1.0:0.0;vec2 cc=uT.xy;vec2 d=uv-cc;vec3 g=vec3(0.0);vec2 dn=normalize(d*asp+1e-5);float L=(0.25+uP.x*0.6)*(0.75+0.45*max(-dn.y,0.0));for(int i=1;i<25;i++){float f=float(i)/24.0;vec3 s=S(cc+d*(1.0-f*L)).rgb;g+=max(s-0.5,0.0)*(1.0-f*0.6);}g/=12.0;vec2 dd=d*asp;float r=length(dd);float ang=atan(dd.y,dd.x);float ray=0.35+0.65*vn(vec2(ang*26.0,log(r+0.01)*2.2-uTime*(0.2+uP.y*1.2)));vec3 warm=vec3(1.0,0.6,0.26);c=S(uv);c.rgb+=(lm(g)*warm*2.4+g*0.6)*ray*amp*(0.4+uP.z);c.rgb+=warm*0.06*amp*uP.z*exp(-r*r*6.0);'],
   ['longexp', '장노출', 'time', [['잔상', 0.6], ['빛기둥', 0.6]], 'c=S(uv);vec4 p=texture2D(uPrev,uv);vec3 g=vec3(0.0);for(int i=1;i<13;i++){float o=float(i)*0.02*(0.4+uP.y);g+=max(S(uv-vec2(0.0,o)).rgb-0.68,0.0)*(1.0-float(i)/13.0);}float k=0.55+uP.x*0.4;vec3 m=mix(c.rgb,p.rgb,k);m=mix(m,max(c.rgb,p.rgb*0.97),0.35);c.rgb=m+g*0.45*uP.y+vec3(lm(g))*0.1*uP.y;'],
   ['kglow', '네온 만화경', 'shape', [['칸', 0.4], ['번짐', 0.6]], 'vec2 m=uv*vec2(2.0,3.0)*(0.5+uP.x*0.9)+vec2(uTime*0.025,sin(uTime*0.2)*0.05);m=abs(fract(m*0.5)*2.0-1.0);vec4 a=vec4(0.0);for(int i=0;i<8;i++){float an=float(i)*0.785;a+=S(m+vec2(cos(an),sin(an))*0.014*uP.y);}a/=8.0;vec3 g=vec3(0.0);for(int i=1;i<10;i++){float o=float(i)*0.022;g+=(max(S(m+vec2(0.0,o)).rgb-0.55,0.0)+max(S(m-vec2(0.0,o)).rgb-0.55,0.0))*(1.0-float(i)/10.0);}c=vec4(a.rgb*1.1+g*0.5,1.0);c.rgb=mix(c.rgb,hrot(c.rgb,uTime*0.25),0.35);'],
   ['pixrain', '무지개 흘러내림', 'shape', [['길이', 0.5], ['속도', 0.3]], 'c=S(uv);float colI=floor(uv.x*uPts.x/2.0);float tt=floor(uTime*(1.0+uP.y*6.0)*(0.5+h21(vec2(colI,1.0))));float L=(0.08+uP.x*0.6)*(0.3+h21(vec2(colI,tt)));vec3 best=c.rgb;float bl=lm(c.rgb);for(int i=1;i<20;i++){float f=float(i)/19.0;vec3 s=S(vec2(uv.x,uv.y+f*L)).rgb;float l=lm(s)-f*0.22;if(l>bl&&lm(s)>0.55){bl=l;best=s;}}vec3 rb=0.6+0.4*cos(6.2832*(uv.x*3.0+uv.y*0.7+uTime*0.1+vec3(0.0,0.33,0.67)));c.rgb=mix(c.rgb,best*mix(vec3(1.0),rb*1.3,0.6),step(lm(c.rgb)+0.02,bl)*0.92);'],
@@ -720,10 +723,11 @@ function runChain(ch, inTex, w, h, pts, time, M, tmp) {
   list.forEach((b, i) => {
     const dst = i === list.length - 1 ? out : T[i % 2], P = chainProg(b.type), v = blockVals(b, M);
     if (b.type === 'strobe') v[3] = MASTER ? 12 : 2;
+    const lb = b.type === 'lburst' && !M.down;
     gl.useProgram(P.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb); gl.viewport(0, 0, w, h);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, hist);
     gl.uniform1i(P.u.uIn, 0); gl.uniform1i(P.u.uPrev, 1); gl.uniform2f(P.u.uView, w, h); gl.uniform2f(P.u.uPts, pts[0], pts[1]); gl.uniform1f(P.u.uTime, time);
-    gl.uniform4f(P.u.uP, v[0], v[1], v[2], v[3]); gl.uniform2f(P.u.uPeep, PEEP[0], PEEP[1]); gl.uniform4f(P.u.uT, M.tx, M.ty, M.touch, M.down);
+    gl.uniform4f(P.u.uP, v[0], v[1], v[2], v[3]); gl.uniform2f(P.u.uPeep, PEEP[0], PEEP[1]); if (lb) gl.uniform4f(P.u.uT, LIGHT.x, LIGHT.y, 1, LIGHT.ok ? 1 : 0); else gl.uniform4f(P.u.uT, M.tx, M.ty, M.touch, M.down);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); src = dst.tex;
   });
   return out;
