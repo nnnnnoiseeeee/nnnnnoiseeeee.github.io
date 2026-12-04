@@ -763,6 +763,7 @@ const ptsFor = (sw, sh) => (sw >= sh ? [Math.round(SHORT * sw / sh), SHORT] : [S
 // ---- settings (everything a take can change over time)
 const G0 = { hue: 0, hueSpeed: 0, sat: 1.05, con: 1.05, tint: [1, 1, 1, 0], vig: 0.35, grain: 0.03, scan: 0, poster: 0, bloom: 0, mirror: 0 };
 const PRESETS = [
+  { name: '기본 카메라', plain: true, fx: [], base: 0, g: { sat: 1, con: 1, vig: 0, grain: 0 }, colorMode: 2, adj: {}, lens: { fx: 0, amt: 0.7 } },
   { name: '네온 드림', mname: '블레이지 네온', fx: ['breathe', 'iris', 'prism', 'radial', 'smear', 'liquid'], base: 0.2, g: { sat: 1.35, con: 1.1, bloom: 0.45, vig: 0.45 } },
   { name: '컬러 트립', mname: 'LSD 트립', fx: ['breathe', 'drift', 'tracer', 'contour', 'fractal', 'smear'], base: 0.55, g: { hueSpeed: 0.15, sat: 1.5, con: 1.1, bloom: 0.5, vig: 0.5 } },
   { name: '트레이서', fx: ['tracer', 'breathe', 'chroma', 'smear'], base: 0.3, g: { sat: 1.35, bloom: 0.35 } },

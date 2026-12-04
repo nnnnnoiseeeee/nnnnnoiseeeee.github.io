@@ -1087,6 +1087,7 @@ function drawThumb(u, cw, ch, time) {
 }
 const G0 = { hue: 0, hueSpeed: 0, sat: 1.05, con: 1.05, tint: [1, 1, 1, 0], vig: 0.35, grain: 0.03, scan: 0, poster: 0, bloom: 0, mirror: 0 };
 const PRESETS = [
+  { name: '기본 카메라', plain: true, fx: [], base: 0, g: { sat: 1, con: 1, vig: 0, grain: 0 }, colorMode: 2, adj: {}, lens: { fx: 0, amt: 0.7 } },
   { name: '네온 드림', mname: '블레이지 네온', fx: ['breathe', 'iris', 'prism', 'radial', 'smear', 'liquid'], base: 0.2, g: { sat: 1.35, con: 1.1, bloom: 0.45, vig: 0.45 } },
   { name: '컬러 트립', mname: 'LSD 트립', fx: ['breathe', 'drift', 'tracer', 'contour', 'fractal', 'smear'], base: 0.55, g: { hueSpeed: 0.15, sat: 1.5, con: 1.1, bloom: 0.5, vig: 0.5 } },
   { name: '트레이서', fx: ['tracer', 'breathe', 'chroma', 'smear'], base: 0.3, g: { sat: 1.35, bloom: 0.35 } },
@@ -1108,7 +1109,7 @@ const PRESETS = [
 ];
 const on = {}; EFFECTS.forEach(([k]) => on[k] = false);
 let fitAll = false, motion = true, grade = { ...G0 }, baseAmt = 0, amount = 0.6, soundOn = true, current = 0;
-$('fx').innerHTML = '<button class="chip" id="allOff">모두 끄기</button>' + EFFECTS.map(([k, label, , isNew]) => `<button class="chip${isNew ? ' new' : ''}" data-k="${k}" aria-pressed="false">${label}</button>`).join('');
+$('fx').innerHTML = '<button class="chip" id="plainCam">기본 카메라</button><button class="chip" id="allOff">모두 끄기</button>' + EFFECTS.map(([k, label, , isNew]) => `<button class="chip${isNew ? ' new' : ''}" data-k="${k}" aria-pressed="false">${label}</button>`).join('');
 // ---- DSLR simulation: shutter = how long each frame keeps exposing (long = trails), ISO = gain + sensor noise, aperture = depth-of-field blur around the focus point
 const SHUTTERS = [1 / 1000, 1 / 500, 1 / 250, 1 / 125, 1 / 60, 1 / 30, 1 / 15, 1 / 8, 1 / 4, 1 / 2, 1, 2, 4];
 const ISOS = [100, 200, 400, 800, 1600, 3200, 6400, 12800];
@@ -1246,7 +1247,7 @@ $('saveGo').onclick = () => {
 };
 $('myList').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (!b) return; const mine = loadMine(); const keep = PRESETS[current]; mine.splice(+b.dataset.del, 1); storeMine(mine); rebuildPresets(); ((i) => { current = i; markPreset(i); })(PRESETS.indexOf(keep)); });
 
-const syncFx = () => $('fx').querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', String(on[x.dataset.k])));
+const syncFx = () => { $('fx').querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', String(on[x.dataset.k]))); const pc = $('plainCam'); if (pc) pc.setAttribute('aria-pressed', String(!!(PRESETS[current] && PRESETS[current].plain) && !EFFECTS.some(([k]) => on[k]))); };
 const setSlider = (id, v) => { const el = $(id); el.value = Math.round(v * 100); $(id + 'V').textContent = el.value; el.style.setProperty('--p', el.value + '%'); if (id === 'dist') { const q = $('quickAmt'); q.value = el.value; $('quickAmtV').textContent = el.value; q.style.setProperty('--p', el.value + '%'); } };
 $('quickAmt').oninput = (e) => { amount = e.target.value / 100; setSlider('dist', amount); };
 // swipe strip of presets, like a camera app's filter row: whatever stops in the middle is applied
@@ -1261,10 +1262,10 @@ function carousel(el, pick) {
 let centreOn = () => {};
 const markPreset = (i) => { $('presets').querySelectorAll('[data-i]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.i === i))); if (i >= 0) centreOn(i); };
 function applyPreset(i) {
-  const pr = PRESETS[i]; if (!pr) return; current = i; if (pr.amount != null) { amount = pr.amount; setSlider('dist', amount); }
+  const pr = PRESETS[i]; if (!pr) return; const wasPlain = !!(PRESETS[current] && PRESETS[current].plain); current = i; if (pr.amount != null) { amount = pr.amount; setSlider('dist', amount); }
   EFFECTS.forEach(([k]) => on[k] = pr.fx.includes(k));
   grade = { ...G0, ...pr.g }; baseAmt = pr.base; setSlider('base', baseAmt);
-  if (pr.colorMode != null) colorMode = pr.colorMode; if (pr.cam) Object.assign(camS, pr.cam); if (pr.mine || pr.colorMode != null) syncDslr();
+  if (pr.colorMode != null) colorMode = pr.colorMode; else if (wasPlain) { colorMode = 0; syncDslr(); } if (pr.cam) Object.assign(camS, pr.cam); if (pr.mine || pr.colorMode != null) syncDslr();
   if (pr.adj) { adj = { ...A0, ...pr.adj }; syncAdj(); markTabs(); if (syncMan) syncMan(); }
   if ($('builder').hidden) { chain = cloneChain(pr.chain || null); syncChain(); }
   if (pr.lens) { lensFx = pr.lens.fx; lensAmt = pr.lens.amt; syncLens(); }
@@ -1605,7 +1606,7 @@ const endTap = (e) => {
   tapAt = null;
 };
 document.addEventListener('pointerup', endTap, true); document.addEventListener('pointercancel', endTap, true);
-$('fx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; markPreset(-1); if (b.id === 'allOff') { EFFECTS.forEach(([k]) => on[k] = false); syncFx(); return; } const k = b.dataset.k; on[k] = !on[k]; b.setAttribute('aria-pressed', String(on[k])); });
+$('fx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; markPreset(-1); if (b.id === 'plainCam') { applyPreset(PRESETS.findIndex((p) => p.plain)); return; } if (b.id === 'allOff') { EFFECTS.forEach(([k]) => on[k] = false); syncFx(); return; } const k = b.dataset.k; on[k] = !on[k]; b.setAttribute('aria-pressed', String(on[k])); });
 $('soundOn').onclick = () => { soundOn = !soundOn; $('soundOn').setAttribute('aria-checked', String(soundOn)); if (soundOn && !micOn && !(src === 'file' && !img)) startMic(); };
 $('dist').oninput = (e) => { amount = e.target.value / 100; setSlider('dist', amount); };
 $('base').oninput = (e) => { baseAmt = e.target.value / 100; setSlider('base', baseAmt); };
@@ -1629,9 +1630,9 @@ let randStart = (() => { try { return localStorage.getItem('touchVisual.randStar
 $('randStart').setAttribute('aria-pressed', String(randStart));
 $('randStart').onclick = () => { randStart = !randStart; $('randStart').setAttribute('aria-pressed', String(randStart)); try { localStorage.setItem('touchVisual.randStart', randStart ? '1' : '0'); } catch (e) {} };
 function startIndex() {
-  if (!randStart) return mineN;
-  const pool = []; for (let i = mineN; i < PRESETS.length; i++) { const pr = PRESETS[i]; if (pr && !JSON.stringify(pr.chain || '').includes('strobe')) pool.push(i); }
-  if (!pool.length) return mineN;
+  if (!randStart) return mineN + 1;
+  const pool = []; for (let i = mineN; i < PRESETS.length; i++) { const pr = PRESETS[i]; if (pr && !pr.plain && !JSON.stringify(pr.chain || '').includes('strobe')) pool.push(i); }
+  if (!pool.length) return mineN + 1;
   let last = null; try { last = localStorage.getItem('touchVisual.lastStart'); } catch (e) {}
   let cand = pool.filter((i) => PRESETS[i].name !== last); if (!cand.length) cand = pool;
   const i = cand[Math.floor(Math.random() * cand.length)]; try { localStorage.setItem('touchVisual.lastStart', PRESETS[i].name); } catch (e) {}
@@ -1813,7 +1814,7 @@ function frame(now) {
   gl.uniform1f(u.uColorMode, colorMode); gl.uniform1f(u.uShut, D.shut); gl.uniform1f(u.uIso, D.iso); gl.uniform1f(u.uExpo, D.expo); gl.uniform1f(u.uDof, D.dof);
   gl.uniform2f(u.uFocus, focusPt ? focusPt[0] : cw / 2, focusPt ? focusPt[1] : ch / 2);
   gl.uniform1f(u.uSegMode, SEG.mode && SEG.tex ? SEG.mode : 0); gl.uniform1i(u.uSeg, 4); if (SEG.tex) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, SEG.tex); gl.activeTexture(gl.TEXTURE0); }
-  { const TW = touchWeights(on, touchS); gl.uniform4f(u.uTS1, TW[0], TW[1], TW[2], TW[3]); gl.uniform4f(u.uTS2, TW[4], TW[5], TW[6], TW[7]); gl.uniform1f(u.uTAmt, touchS.amt); }
+  { const TW = (PRESETS[current] && PRESETS[current].plain && !EFFECTS.some(([k]) => on[k])) ? new Float32Array(8) : touchWeights(on, touchS); gl.uniform4f(u.uTS1, TW[0], TW[1], TW[2], TW[3]); gl.uniform4f(u.uTS2, TW[4], TW[5], TW[6], TW[7]); gl.uniform1f(u.uTAmt, touchS.amt); }
   gl.uniform1f(u.uLensFx, lensFx); gl.uniform1f(u.uLensAmt, lensAmt); gl.uniform1f(u.uLensR, peepR(cw, ch)); PEEP = [lensFx === 1 ? 1 : 0, peepR(cw, ch)];
   if (lensFx === 2) gl.uniform1f(u.uDof, Math.max(D.dof, 4 + lensAmt * 14));
   { const A = adjUniforms(adj); gl.uniform4fv(u.uAdj1, A.a1); gl.uniform4fv(u.uAdj2, A.a2); gl.uniform3fv(u.uWB, A.wb); }
