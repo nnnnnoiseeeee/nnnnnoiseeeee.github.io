@@ -760,6 +760,28 @@ bg=mix(bg,lm(bg)*tc*1.5,uBg2.x);
 vec3 per=mix(S(uv).rgb,texture2D(uOrig,uv).rgb,uBg3.z);
 float e=pm*(1.0-pm)*4.0;vec3 o=mix(bg,per,pm);o=mix(o,max(o,bg),e*uBg2.w);
 c=vec4(o,1.0);`],
+  ['spotwin', '스포트라이트 창', 'shape', [['바깥 어둠', 0.9], ['안쪽 밝기', 0.55], ['경계 번짐', 0.3], ['가운데 집중', 0.3]], `
+/*MAIN*/
+float ar=uView.x/uView.y;
+float mean=0.0;for(int i=0;i<4;i++){for(int j=0;j<4;j++){mean+=lm(S(vec2(0.125+float(i)*0.25,0.125+float(j)*0.25)).rgb);}}mean/=16.0;
+vec2 d=(uv-uBg1.xy)*vec2(ar,1.0);
+float an=(uBg2.x-0.5)*6.2832;float cs=cos(an),sn=sin(an);d=vec2(cs*d.x+sn*d.y,-sn*d.x+cs*d.y);
+vec2 hs=vec2(0.02*pow(45.0,uBg1.z),0.02*pow(45.0,uBg1.w));
+float mn=min(hs.x,hs.y);
+vec2 nd=normalize(d+1e-4);float wb=((vn(nd*1.4+vec2(uTime*0.16,-uTime*0.1))-0.5)+0.4*(vn(nd*2.8-vec2(uTime*0.22,uTime*0.13))-0.5))*uBg2.w*1.1*mn;
+float rr=min(uBg2.y,0.999)*mn;vec2 q=abs(d)-hs+rr;float sd=length(max(q,0.0))+min(max(q.x,q.y),0.0)-rr;
+float sdE=(length(d/hs)-1.0)*mn;sd=mix(sd,sdE,smoothstep(0.9,1.0,uBg2.y))+wb;
+float soft=0.002+uP.z*uP.z*0.32;float m=1.0-smoothstep(-soft*0.6,soft,sd);
+vec3 base=S(uv).rgb;vec3 lc=uBg3.rgb/max(0.25,max(uBg3.r,max(uBg3.g,uBg3.b)));
+float au=uBg3.w;
+float e=0.35+uP.y*1.9;e*=mix(1.0,clamp(0.42/max(mean,0.04),0.75,5.0),au);
+float hot=1.0-uP.w*0.75*smoothstep(0.0,1.15,length(d/hs));
+vec3 x=base*lc*e*hot;vec3 inside=(1.0-exp(-x*1.7))/(1.0-exp(-1.7));
+float dark=uP.x*mix(1.0,clamp(0.55+mean*1.2,0.6,1.15),au);
+vec3 outside=base*clamp(1.0-dark,0.0,1.0)*mix(vec3(1.0),vec3(0.75,0.85,1.05),0.35*uP.x);
+float halo=exp(-max(sd,0.0)/(0.015+0.18*uBg2.z))*uBg2.z*0.45;
+vec3 col=mix(outside,inside,m)+inside*halo*(1.0-m);
+c=vec4(col,1.0);`],
   ['camcord', '올드 캠코더', 'time', [['색 번짐', 0.4], ['테이프 노이즈', 0.3], ['윤곽 헤일로', 0.6], ['해상도 낮추기', 0.35]], `
 vec4 SO(vec2 u){return texture2D(uOrig,u);}
 /*MAIN*/

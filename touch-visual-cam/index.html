@@ -438,6 +438,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="mi" id="bgkOpen">배경만 효과 실험실<small>사람은 그대로 두고 뒤 배경만 옆으로 흩날리고, 잔상이 남고, 빛이 터지고, 망점 격자가 깔려요. 사람 경계는 부드럽게 이어지고 모든 값을 직접 조절, 슬롯 저장</small></button>
   <button class="mi" id="rfogOpen">붉은 안개 터널 실험실<small>실제 카메라 화면이 붉은 안개 속 검은 실루엣이 되고, 피사체는 그대로 두고 사각 터널 모양의 빨강·검정이 사이키하게 번갈아 뒤집히며 화면 전체를 덮어요. 두 색, 덮기, 교차 속도, 띠 굵기·간격·모양, 일렁임을 직접 조절</small></button>
   <button class="mi" id="gbandOpen">흑백 사람 잔상 실험실<small>화면을 흑백으로 두고 사람을 인식해서, 사람이 움직이면 지나간 자리에 사람 모양 잔상이 남았다가 서서히 사라져요. 잔상 길이·밝기·흐림, 플래시, 원하면 명암 띠까지</small></button>
+  <button class="mi" id="spotOpen">스포트라이트 창 실험실<small>화면은 어둡고 내가 고른 곳만 손전등처럼 밝게 보여요. 한 손가락으로 옮기고, 두 손가락으로 크기·회전. 가로·세로 크기, 모서리 둥글기, 경계 번짐, 바깥 어둠, 안쪽 밝기, 빛 색, 낮·밤 자동 맞춤</small></button>
   <button class="mi" id="camcOpen">올드 캠코더 실험실<small>2000년 전후 가정용 캠코더 테이프 느낌. 색 번짐, 윤곽 헤일로, 날아간 하이라이트, 밝은 빛 세로 번짐, 틀어진 화이트밸런스, 테이프 노이즈·트래킹 줄, 인터레이스, 4:3. 기종 느낌 3가지와 세부 조절</small></button>
   <button class="mi" id="fxlOpen">FX·모션그래픽 실험실<small>영상·사진·카메라 위에 빛·입자·자연·글리치·도형·전환·왜곡·그래픽 효과 66개를 6겹까지 겹쳐요. 겹마다 오퍼시티·속도·크기·색·블렌드, 아래 영상은 노출·대비·색온도 등 모든 보정, 영상 속도, 녹화</small></button>
   <button class="mi" id="planOpen">행성·360 실험실<small>카메라를 작은 행성·토끼굴·수정 구슬·거울 구·360 띠·어안·만화경·소용돌이 행성으로 감아요. 3겹까지 겹치고, 끌어서 중심을 옮기거나 터치로 휘게, 슬롯 저장</small></button>
@@ -988,6 +989,28 @@ bg=mix(bg,lm(bg)*tc*1.5,uBg2.x);
 vec3 per=mix(S(uv).rgb,texture2D(uOrig,uv).rgb,uBg3.z);
 float e=pm*(1.0-pm)*4.0;vec3 o=mix(bg,per,pm);o=mix(o,max(o,bg),e*uBg2.w);
 c=vec4(o,1.0);`],
+  ['spotwin', '스포트라이트 창', 'shape', [['바깥 어둠', 0.9], ['안쪽 밝기', 0.55], ['경계 번짐', 0.3], ['가운데 집중', 0.3]], `
+/*MAIN*/
+float ar=uView.x/uView.y;
+float mean=0.0;for(int i=0;i<4;i++){for(int j=0;j<4;j++){mean+=lm(S(vec2(0.125+float(i)*0.25,0.125+float(j)*0.25)).rgb);}}mean/=16.0;
+vec2 d=(uv-uBg1.xy)*vec2(ar,1.0);
+float an=(uBg2.x-0.5)*6.2832;float cs=cos(an),sn=sin(an);d=vec2(cs*d.x+sn*d.y,-sn*d.x+cs*d.y);
+vec2 hs=vec2(0.02*pow(45.0,uBg1.z),0.02*pow(45.0,uBg1.w));
+float mn=min(hs.x,hs.y);
+vec2 nd=normalize(d+1e-4);float wb=((vn(nd*1.4+vec2(uTime*0.16,-uTime*0.1))-0.5)+0.4*(vn(nd*2.8-vec2(uTime*0.22,uTime*0.13))-0.5))*uBg2.w*1.1*mn;
+float rr=min(uBg2.y,0.999)*mn;vec2 q=abs(d)-hs+rr;float sd=length(max(q,0.0))+min(max(q.x,q.y),0.0)-rr;
+float sdE=(length(d/hs)-1.0)*mn;sd=mix(sd,sdE,smoothstep(0.9,1.0,uBg2.y))+wb;
+float soft=0.002+uP.z*uP.z*0.32;float m=1.0-smoothstep(-soft*0.6,soft,sd);
+vec3 base=S(uv).rgb;vec3 lc=uBg3.rgb/max(0.25,max(uBg3.r,max(uBg3.g,uBg3.b)));
+float au=uBg3.w;
+float e=0.35+uP.y*1.9;e*=mix(1.0,clamp(0.42/max(mean,0.04),0.75,5.0),au);
+float hot=1.0-uP.w*0.75*smoothstep(0.0,1.15,length(d/hs));
+vec3 x=base*lc*e*hot;vec3 inside=(1.0-exp(-x*1.7))/(1.0-exp(-1.7));
+float dark=uP.x*mix(1.0,clamp(0.55+mean*1.2,0.6,1.15),au);
+vec3 outside=base*clamp(1.0-dark,0.0,1.0)*mix(vec3(1.0),vec3(0.75,0.85,1.05),0.35*uP.x);
+float halo=exp(-max(sd,0.0)/(0.015+0.18*uBg2.z))*uBg2.z*0.45;
+vec3 col=mix(outside,inside,m)+inside*halo*(1.0-m);
+c=vec4(col,1.0);`],
   ['camcord', '올드 캠코더', 'time', [['색 번짐', 0.4], ['테이프 노이즈', 0.3], ['윤곽 헤일로', 0.6], ['해상도 낮추기', 0.35]], `
 vec4 SO(vec2 u){return texture2D(uOrig,u);}
 /*MAIN*/
@@ -4046,7 +4069,7 @@ const ZP = (() => {
     const el = document.createElement('div'); el.className = 'zp'; el.id = o.id; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.title);
     const ix = (k) => { const c = k.slice(-1), j = 'xyzw'.indexOf(c); return j >= 0 ? j : +c; };
     const get = (k) => (k === 'aud' ? K.S.aud : (k[0] === 'p' ? K.S.p : K.S[k.slice(0, 2)])[ix(k)]);
-    el.innerHTML = '<div class="ct"><button data-a="x">✕ 나가기</button>' + TG.map((t, i) => `<button data-a="tg" data-t="${i}" aria-pressed="false">${t[1]}</button>`).join('') + '<span style="flex:1"></span><button data-a="shot">사진</button><button data-a="rec" aria-pressed="false">● 녹화</button></div>'
+    el.innerHTML = (o.touch ? '<div class="tl" style="position:absolute;inset:0;pointer-events:auto;touch-action:none"></div>' : '') + '<div class="ct"><button data-a="x">✕ 나가기</button>' + TG.map((t, i) => `<button data-a="tg" data-t="${i}" aria-pressed="false">${t[1]}</button>`).join('') + '<span style="flex:1"></span><button data-a="shot">사진</button><button data-a="rec" aria-pressed="false">● 녹화</button></div>'
       + '<div class="dr"><button class="grip">패널 접기 ▾</button>' + (o.presets ? '<h4>기종 느낌</h4><div class="cs">' + o.presets.map(([n], i) => `<button data-pr="${i}">${n}</button>`).join('') + '</div>' : '')
       + o.groups.map(([gt, rows]) => `<h4>${gt}</h4>` + rows.map(([k, n, lo, hi]) => lo === 'color' ? `<div class="cr"><b>${n}</b><input type="color" data-c="${k}" aria-label="${n}"><i></i></div>` : `<div class="cr"><b>${n}</b><input type="range" data-k="${k}" min="0" max="100" aria-label="${n} (${lo}↔${hi})" title="${lo} ↔ ${hi}"><i></i></div>`).join('')).join('')
       + '<div class="cs">' + (o.aud ? '<button data-a="aud" aria-pressed="true">저음에 반응</button>' : '') + '<button data-a="def">처음 값으로</button><button data-a="slot" aria-pressed="false">슬롯에 저장</button>'
@@ -4085,13 +4108,13 @@ const ZP = (() => {
         else { K.S = Object.assign(clone(o.def), load('slot' + n)); store('now', K.S); sync(); say(n + '번 슬롯을 불러왔어요', 1400); } } });
     function open() {
       if (cur && cur !== api) cur.close(); cur = api; K.on = true; el.hidden = false; menuOpen(false); phone.classList.add('clean');
-      SEGU.on = 1; LABFX.add(o.block); sync(); if (K.S.aud) { ensureAudio(); startMic(); }
-      if (!SEG.net) { segLoad().then(() => { if (!K.on) return; say(SEG.net ? (o.ready || '사람을 찾았어요') : '사람 인식을 못 불러와서 화면 전체에 효과를 넣었어요', 2600); }); say('사람 인식 준비 중…'); }
+      if (!o.noSeg) SEGU.on = 1; LABFX.add(o.block); sync(); if (K.S.aud) { ensureAudio(); startMic(); }
+      if (o.noSeg) { if (o.ready) say(o.ready, 2600); } else if (!SEG.net) { segLoad().then(() => { if (!K.on) return; say(SEG.net ? (o.ready || '사람을 찾았어요') : '사람 인식을 못 불러와서 화면 전체에 효과를 넣었어요', 2600); }); say('사람 인식 준비 중…'); }
       VJK.refresh && VJK.refresh();
     }
     function close() { K.on = false; el.hidden = true; LABFX.delete(o.block); effChain.k = null; if (cur === api) cur = null; if (!ALL.some((x) => x.K.on)) SEGU.on = tunHalo() ? 1 : 0; phone.classList.remove('clean'); VJK.refresh && VJK.refresh(); }
-    const api = { K, open, close, el, sync, block: o.block, title: o.title }; ALL.push(api);
-    o.button.addEventListener('click', open); push();
+    const api = { K, open, close, el, sync, block: o.block, title: o.title, save: () => store('now', K.S), say }; ALL.push(api);
+    o.button.addEventListener('click', open); push(); if (o.touch) o.touch(api, q('.tl'));
     return api;
   }
   // switch a panel block on or off without its panel (used by the pattern lab's effect list); keeps the panel's saved values
@@ -4200,6 +4223,36 @@ nightUI(); window.__NI = NI;
   row.querySelector('[data-g="b2y"]').addEventListener('input', (e) => { FLASH.amt = e.target.value / 100; FLASH.save(); });
   G.b2[0] = 0; G.b2[1] = FLASH.amt;
   push(); sync(); fmSync(); window.__GHOST = { setOn, G }; }
+const SPOT = ZP.make({ id: 'spotwin', title: '스포트라이트 창 실험실', block: 'spotwin', button: $('spotOpen'), aud: { 1: ['bass', 0.3] }, noSeg: true, ready: '한 손가락으로 빛을 옮기고, 두 손가락으로 크기와 회전을 바꿔요',
+  def: { p: [0.9, 0.55, 0.3, 0.3], b1: [0.5, 0.55, 0.52, 0.45], b2: [0.5, 0.12, 0.25, 0], b3: [1, 0.95, 0.82, 1], aud: 0 },
+  presets: [['손전등', { p: [0.92, 0.6, 0.45, 0.45], b1: [0.5, 0.55, 0.5, 0.5], b2: [0.5, 1, 0.35, 0.08], b3: [1, 0.93, 0.78, 1] }],
+    ['프로젝터 창', { p: [0.9, 0.55, 0.3, 0.3], b1: [0.5, 0.55, 0.52, 0.45], b2: [0.5, 0.12, 0.25, 0], b3: [1, 0.95, 0.82, 1] }],
+    ['좁은 틈', { p: [0.95, 0.6, 0.18, 0.1], b1: [0.5, 0.5, 0.75, 0.12], b2: [0.5, 0.0, 0.2, 0], b3: [1, 1, 1, 1] }],
+    ['일렁이는 빛', { p: [0.88, 0.6, 0.5, 0.35], b1: [0.5, 0.55, 0.5, 0.48], b2: [0.5, 0.7, 0.45, 0.6], b3: [1, 0.9, 0.72, 1] }]],
+  toggles: [['b3w', '낮·밤 자동 끔', '낮·밤 자동 켬']],
+  groups: [['빛 창 모양', [['b1z', '가로 크기', '작게', '크게'], ['b1w', '세로 크기', '작게', '크게'], ['b2x', '회전', '-180°', '180°'], ['b2y', '모서리 둥글기', '각진 사각', '타원'], ['b2w', '가장자리 일렁임', '반듯', '자유롭게'], ['b1x', '가로 위치', '왼쪽', '오른쪽'], ['b1y', '세로 위치', '아래', '위']]],
+    ['빛', [['p1', '안쪽 밝기', '어둡게', '밝게'], ['p0', '바깥 어둠', '그대로', '완전 검정'], ['p2', '경계 번짐', '또렷', '넓게 번짐'], ['p3', '가운데 집중', '고르게', '가운데만 환하게'], ['b2z', '바깥 빛 새어 나옴', '없음', '많이'], ['b3c', '빛 색', 'color']]]],
+  hint: '화면 한 곳만 빛을 비춘 것처럼 보여요. 한 손가락으로 끌면 빛 창이 옮겨지고, 두 손가락으로 벌리면 크기, 돌리면 회전이에요. 위 ‘끌기’ 버튼을 ‘가로·세로’로 바꾸면 한 손가락 좌우로 가로 크기, 위아래로 세로 크기를 바꿔요. ‘낮·밤 자동’을 켜 두면 밝은 낮에는 바깥을 더 어둡게, 밤에는 안쪽을 더 밝게 스스로 맞춰요. 아주 어두우면 셔터 위 밤 보정도 함께 켜 보세요.',
+  touch: (api, tl) => {
+    const K = api.K, P = new Map(); let g0 = null, mode = 0; const rect = () => cvs.getBoundingClientRect();
+    const mb = document.createElement('button'); mb.dataset.a = 'drag'; mb.setAttribute('aria-pressed', 'false'); mb.textContent = '끌기: 위치'; api.el.querySelector('.ct span').before(mb);
+    mb.onclick = () => { mode = 1 - mode; mb.textContent = mode ? '끌기: 가로·세로' : '끌기: 위치'; mb.setAttribute('aria-pressed', String(!!mode)); };
+    const cl = (v) => Math.max(0, Math.min(1, v)), L45 = Math.log(45);
+    const done = () => { api.sync(); api.save(); };
+    const pair = () => { const [a, b] = [...P.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, an: Math.atan2(b[1] - a[1], b[0] - a[0]), cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2 }; };
+    tl.addEventListener('pointerdown', (e) => { tl.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); g0 = P.size === 2 ? pair() : null; });
+    tl.addEventListener('pointermove', (e) => { if (!P.has(e.pointerId)) return; const o = P.get(e.pointerId), r = rect(), S = K.S;
+      if (P.size === 1) { const dx = (e.clientX - o[0]) / r.width, dy = (e.clientY - o[1]) / r.height;
+        if (mode) { S.b1[2] = cl(S.b1[2] + dx * 1.6); S.b1[3] = cl(S.b1[3] - dy * 1.6); } else { S.b1[0] = cl(S.b1[0] + dx); S.b1[1] = cl(S.b1[1] - dy); } }
+      P.set(e.pointerId, [e.clientX, e.clientY]);
+      if (P.size === 2 && g0) { const g = pair(), k = Math.log(g.d / g0.d) / L45; S.b1[2] = cl(S.b1[2] + k); S.b1[3] = cl(S.b1[3] + k);
+        let da = g.an - g0.an; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; S.b2[0] = ((S.b2[0] - da / (2 * Math.PI)) % 1 + 1) % 1;
+        S.b1[0] = cl(S.b1[0] + (g.cx - g0.cx) / r.width); S.b1[1] = cl(S.b1[1] - (g.cy - g0.cy) / r.height); g0 = g; }
+      api.sync(); });
+    const up = (e) => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId); g0 = P.size === 2 ? pair() : null; done(); };
+    tl.addEventListener('pointerup', up); tl.addEventListener('pointercancel', up);
+    tl.addEventListener('wheel', (e) => { e.preventDefault(); const S = K.S; if (e.shiftKey) S.b2[0] = ((S.b2[0] + e.deltaY * 0.0006) % 1 + 1) % 1; else { const k = -e.deltaY * 0.0008; S.b1[2] = cl(S.b1[2] + k); S.b1[3] = cl(S.b1[3] + k); } api.sync(); clearTimeout(tl.tm); tl.tm = setTimeout(done, 300); }, { passive: false });
+  } });
 const CAMC = ZP.make({ id: 'camcord', title: '올드 캠코더 실험실', block: 'camcord', button: $('camcOpen'), aud: { 1: ['bass', 0.15] }, ready: '',
   def: { p: [0.3, 0.15, 0.7, 0.25], b1: [0.38, 0.55, 0.05, 0.5], b2: [0.55, 0.35, 0, 0], b3: [0, 0.35, 0.2, 0], aud: 0 },
   presets: [['DV 캠', { p: [0.3, 0.15, 0.7, 0.25], b1: [0.38, 0.55, 0.05, 0.5], b2: [0.55, 0.35, 0, 0], b3: [0, 0.35, 0.2, 0] }],
