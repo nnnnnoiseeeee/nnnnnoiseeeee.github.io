@@ -417,6 +417,10 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="mi" id="cmode">색 모드 · <span id="cmodeL">컬러</span></button>
   <button class="mi" id="clap">박수 (번쩍)</button>
   <div class="lab"><div class="lh">효과 목록<small>아래 효과 줄과 같은 효과예요</small></div><div class="mfx" id="menuFx"></div></div>
+  <div class="lab"><div class="lh">편집실 · 실험<small>찍은 사진·영상을 앱 안에서 바로 편집해요</small></div>
+  <button class="mi" id="ekOpenBtn">영상 편집기<small>자르기·순서·속도·글자·음악·효과·전환</small></button>
+  <button class="mi" id="ekTplBtn">템플릿 자동 편집<small>템플릿을 고르고 사진·영상만 넣으면 박자대로 편집돼요. 카메라로 따라 찍기도 돼요</small></button>
+  </div>
   <div class="lab"><div class="lh">실험실<small>써 보고 남길지 정해 주세요</small></div>
   <button class="mi lt" id="labBeat" aria-pressed="false">비트 싱크<small>쿵 소리마다 화면이 튀고 8박마다 효과가 바뀌어요</small></button>
   <button class="mi" id="genOpen">소리 비주얼 (카메라 없이)<small>카메라를 끄고 소리와 손으로만 그려요. 효과 13가지, 내 사진·도형·글자를 넣으면 그걸로 움직여요. 3개까지 겹치기</small></button>
@@ -467,7 +471,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 <div id="status" hidden></div>
 <div id="saveBox" hidden role="dialog" aria-label="효과 저장"><b>지금 효과 저장</b><p>켜진 효과, 강도, 색 설정을 내 프리셋으로 저장해요. 아래 효과 줄 맨 앞에 ★로 나와요.</p><input type="text" id="saveName" maxlength="24" aria-label="프리셋 이름"><div class="acts"><button id="saveCancel">취소</button><button class="go" id="saveGo">저장</button></div><ul id="myList"></ul></div>
 <div id="flash"></div>
-<div id="sheet" hidden><p id="sheetMsg">녹화가 끝났어요</p><video id="review" playsinline controls loop></video><img id="reviewImg" alt="찍은 사진" hidden><div class="row"><button class="chip save" id="save">저장하기</button><button class="chip" id="discard">닫기</button></div></div>
+<div id="sheet" hidden><p id="sheetMsg">녹화가 끝났어요</p><video id="review" playsinline controls loop></video><img id="reviewImg" alt="찍은 사진" hidden><div class="row"><button class="chip save" id="save">저장하기</button><button class="chip" id="ekEditLast">편집하기</button><button class="chip" id="discard">닫기</button></div></div>
 <div id="hint">빠르게 긁고, 꾹 누르고, 두 손가락으로 벌려 보세요<br><small>누른 채 좌우는 색, 위아래는 세기 · 두 손가락으로 줌</small></div>
 <div id="builder" hidden><div class="ph"><b>내 효과 만들기</b><button class="chip" id="builderClose">닫기</button></div><div class="chain" id="chainBox"></div></div>
 <div id="panel" hidden>
@@ -1462,7 +1466,7 @@ function boomBuild(fr) {
     $('shot').classList.remove('busy'); say('');
     recBlob = new Blob(ch2, { type: rec.mimeType || type || 'video/mp4' }); recExt = (rec.mimeType || type).includes('mp4') ? 'mp4' : 'webm';
     $('reviewImg').hidden = true; $('review').hidden = false; $('review').src = URL.createObjectURL(recBlob); $('review').play().catch(() => {});
-    $('sheetMsg').textContent = '부메랑이 만들어졌어요'; $('sheet').hidden = false;
+    $('sheetMsg').textContent = '부메랑이 만들어졌어요'; $('sheet').hidden = false; if (window.EDK) EDK.captured(recBlob, 'video');
   };
   x.drawImage(fr[0], 0, 0); rec.start(); let k = 0;
   const tick = setInterval(() => { if (k >= seq.length) { clearInterval(tick); setTimeout(() => rec.stop(), 120); return; } x.drawImage(fr[seq[k++]], 0, 0); }, 1000 / 30);
@@ -1864,7 +1868,7 @@ function startRec() {
   const stream = new MediaStream([...cvs.captureStream(30).getVideoTracks(), ...recDest.stream.getAudioTracks()]);
   chunks = []; const rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : undefined); recorder = rec;
   rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-  rec.onstop = () => { recBlob = new Blob(chunks, { type: rec.mimeType || type || 'video/mp4' }); $('review').hidden = false; $('reviewImg').hidden = true; $('review').src = URL.createObjectURL(recBlob); $('sheetMsg').textContent = '녹화가 끝났어요 (' + Math.round((performance.now() - recStart) / 1000) + '초)'; $('sheet').hidden = false; video.loop = true; };
+  rec.onstop = () => { recBlob = new Blob(chunks, { type: rec.mimeType || type || 'video/mp4' }); $('review').hidden = false; $('reviewImg').hidden = true; $('review').src = URL.createObjectURL(recBlob); $('sheetMsg').textContent = '녹화가 끝났어요 (' + Math.round((performance.now() - recStart) / 1000) + '초)'; $('sheet').hidden = false; video.loop = true; if (window.EDK && EDK.captured(recBlob, 'video')) $('sheet').hidden = true; };
   wholeClip = src === 'file' && !img;
   if (wholeClip) { video.loop = false; video.currentTime = 0; video.play().catch(() => {}); }
   rec.start(500); recStart = performance.now();
@@ -1900,7 +1904,7 @@ function grabPhoto(PW, PH) {
     $('shot').classList.remove('busy'); if (!b) { say('사진을 만들지 못했어요'); return; }
     recBlob = b; recExt = 'jpg'; $('review').pause(); $('review').hidden = true;
     const im = $('reviewImg'); if (im.src.startsWith('blob:')) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b); im.hidden = false;
-    $('sheetMsg').textContent = poster ? '포스터가 만들어졌어요 (1080×1350)' : (burst ? '빛 폭발 사진을 찍었어요 (' : '사진을 찍었어요 (') + PW + '×' + PH + ')'; $('sheet').hidden = false;
+    $('sheetMsg').textContent = poster ? '포스터가 만들어졌어요 (1080×1350)' : (burst ? '빛 폭발 사진을 찍었어요 (' : '사진을 찍었어요 (') + PW + '×' + PH + ')'; $('sheet').hidden = false; if (window.EDK && EDK.captured(b, 'image')) $('sheet').hidden = true;
   }, 'image/jpeg', 0.95);
 }
 $('save').onclick = async () => {
@@ -1946,6 +1950,7 @@ cvs.addEventListener('pointerup', release); cvs.addEventListener('pointercancel'
 const start = performance.now(); let last = start, tunnelW = 0, tcx = 0, tcy = 0, xyHue = 0, xyAmt = 1;
 const uRip = new Float32Array(MAXR * 4), uRipD = new Float32Array(MAXR * 4), uF = new Float32Array(MAXF * 4), uFV = new Float32Array(MAXF * 4);
 function frame(now) {
+  if (window.EDK_OPEN) { last = now; requestAnimationFrame(frame); return; } // 편집기가 열려 있으면 카메라 그리기를 쉰다
   if (GENK.G.on) { last = now; requestAnimationFrame(frame); return; } // 소리 비주얼 draws on its own canvas meanwhile
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5), cw = cvs.clientWidth, ch = cvs.clientHeight;
   const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
@@ -2549,6 +2554,7 @@ GENK.init({
 });
 })();
 </script>
+<script src="editor.js?v=1"></script>
 
 </body>
 </html>
