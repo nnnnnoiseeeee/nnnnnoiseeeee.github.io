@@ -229,6 +229,7 @@ main.wide aside{display:none}
   </div>
   <button class="btn" id="open">영상 열기…</button>
   <button class="btn" id="genOpen">소리 비주얼</button>
+  <button class="btn" id="fxlOpen">FX·모션그래픽</button>
   <button class="btn" id="planOpen">행성·360</button>
   <button class="btn" id="patkOpen">무늬 터널</button>
   <button class="btn" id="frakOpen">프랙탈 터널</button>
@@ -1682,7 +1683,7 @@ $('camShot').onclick = shoot; $('clipShot').onclick = shoot;
 let lastTs = 0, lastVT = -1, fpsN = 0, fpsT = 0, fpsShow = 0; const t0 = performance.now() / 1000;
 function loop(ts) {
   requestAnimationFrame(loop);
-  if (exporting || GENK.G.on || CANY.K.on || FRAK.K.on || PATK.K.on || PLAN.K.on) return;
+  if (exporting || GENK.G.on || CANY.K.on || FRAK.K.on || PATK.K.on || PLAN.K.on || FXL.K.on) return;
   const now = ts / 1000, dt = Math.min(Math.max(now - lastTs, 0.001), 0.1); lastTs = now;
   let srcEl = null, sw = 1920, sh = 1080, fresh = false, mirror = 0, time = now - t0;
   if (mode === 'cam' && camStream && video.readyState >= 2 && video.videoWidth) { srcEl = video; sw = video.videoWidth; sh = video.videoHeight; fresh = video.currentTime !== lastVT; lastVT = video.currentTime; mirror = mirrorCam ? 1 : 0; }
@@ -1705,6 +1706,309 @@ rebuildPresets(); syncUI(); applyPreset(mineN); setMode('cam'); startCam(); $('m
   el.addEventListener('pointerdown', () => { stop(); tm = setTimeout(() => { setMaster(!MASTER); $('masterBadge').hidden = !MASTER; rebuildPresets(); syncUI(); say(MASTER ? '마스터 기능 켜짐' : '마스터 기능 꺼짐'); setTimeout(() => say(''), 1500); }, 900); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop)); }
 requestAnimationFrame(loop);
+// ---- FX·모션그래픽 실험실: a pile of procedural FX and motion-graphic elements (light, particles, nature, glitch, shapes,
+// transitions, distortions, graphics) layered over my own video, a photo or the camera. Up to six layers, each with its own
+// opacity, speed, size, colour, position and blend mode, plus a full exposure / colour grade of the video underneath.
+// Everything is drawn by shaders here, no downloaded assets.
+const FXL = (() => {
+  function zoomGestures(cv, get, set, sliderId) {
+    const P = new Map(); let d0 = 0;
+    const upd = (z) => { z = Math.max(0.3, Math.min(2.5, z)); set(z); const s = sliderId && document.getElementById(sliderId); if (s) { s.value = Math.round(Math.log2(z) * 50 + 100); if (s.nextElementSibling && s.nextElementSibling.tagName === 'I') s.nextElementSibling.textContent = z.toFixed(2) + '×'; } };
+    cv.addEventListener('pointerdown', (e) => { P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    cv.addEventListener('pointermove', (e) => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2 && d0) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); upd(get() * d / d0); d0 = d; } });
+    const up = (e) => { P.delete(e.pointerId); if (P.size < 2) d0 = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); upd(get() * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+    if (sliderId) { const s = document.getElementById(sliderId); s.oninput = () => upd(Math.pow(2, (s.value - 100) / 50)); upd(get()); }
+    return upd;
+  }
+  // [group, name, glsl body]. Body sets vec4 o (rgb, alpha). Has: uv, p (aspect-correct, from the layer centre), r, a, T (layer time),
+  // SC (size), A (sound), C(t) palette, B(uv) video underneath, U(uv) picture so far, col0 = the layer colour.
+  const G = { light: '빛', part: '입자', nat: '자연', glit: '글리치', shape: '도형', trans: '전환', warp: '왜곡', gfx: '그래픽' };
+  const FX = [
+    ['light', '렌즈 플레어', 'float co=exp(-r*r*60.0/SC);float st=exp(-abs(p.y)*90.0/SC)*exp(-abs(p.x)*1.8);vec3 c=col0*co*1.6+vec3(0.5,0.7,1.0)*st*0.9;vec2 L=(vec2(0.5)-uCtr)*asp;for(int i=1;i<6;i++){float f=float(i)*0.38-0.2;vec2 g=p-L*f*2.0;float rr=(0.02+0.03*h1(float(i)))*SC;float d=length(g);c+=C(float(i)*0.17)*(smoothstep(rr,rr*0.7,d)*0.18+smoothstep(0.004,0.0,abs(d-rr*1.6))*0.25);}float ring=smoothstep(0.01,0.0,abs(r-0.32*SC))*0.15;c+=C(0.6)*ring;o=vec4(c,clamp(max(max(c.r,c.g),c.b),0.0,1.0));'],
+    ['light', '빛 번쩍', 'float ph=fract(T*0.5);float e=exp(-ph*9.0);o=vec4(col0*0.3+0.7,e);'],
+    ['light', '빛 내림', 'float n=fb(vec2(a*5.0/SC,T*0.25))*fb(vec2(a*13.0/SC+3.0,T*0.4));float ray=pow(n,1.8)*2.4;float fall=exp(-r*1.3);o=vec4(col0*ray*fall*1.4,clamp(ray*fall,0.0,1.0));'],
+    ['light', '빛샘', 'vec2 q=uv*vec2(1.6,1.0);float n=fb(q*1.3*SC+vec2(T*0.12,-T*0.07));float e=smoothstep(0.35,0.0,min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y))+0.15*n-0.05);float b=smoothstep(0.45,0.85,n)*e;vec3 c=mix(vec3(1.0,0.35,0.08),vec3(1.0,0.85,0.4),n);c=hrot(c,uHue*6.2832);o=vec4(c*b*1.5,clamp(b,0.0,1.0));'],
+    ['light', '필름 번', 'float e=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));float n=fb(uv*3.0/SC+vec2(T*0.3,T*0.2));float b=smoothstep(0.2+0.25*sin(T*0.7),0.0,e+n*0.18-0.08);vec3 c=mix(vec3(0.9,0.2,0.02),vec3(1.0,0.95,0.8),b*b);c=hrot(c,uHue*6.2832);o=vec4(c,b);'],
+    ['light', '레이저 빔', 'vec3 c=vec3(0.0);for(int i=0;i<6;i++){float fi=float(i);vec2 o0=vec2((fi+0.5)/6.0,-0.05);float an=1.5708+sin(T*(0.6+fi*0.13)+fi*1.7)*0.7;vec2 d=vec2(cos(an),sin(an));vec2 w=(uv-o0)*asp;float dist=abs(w.x*d.y-w.y*d.x);float beam=0.0015*SC/max(dist,0.0004)*step(0.0,dot(w,d));c+=C(fi*0.15)*min(beam,3.0)*0.25;}o=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.0,1.0));'],
+    ['light', '번개', 'float fl=step(0.55,h1(floor(T*7.0)))*step(0.3,fract(T*0.8));float x=0.5;vec3 c=vec3(0.0);float y=uv.y;float seg=floor(T*7.0);float j=(fb(vec2(y*6.0,seg))-0.5)*0.35+(vn(vec2(y*40.0,seg))-0.5)*0.05;float dx=abs((uv.x-uCtr.x-j)*asp.x);float bolt=0.002*SC/max(dx,0.0005)*step(uCtr.y-0.1,y);c=col0*min(bolt,4.0)*0.5+vec3(0.9,0.95,1.0)*smoothstep(0.004*SC,0.0,dx)*step(uCtr.y-0.1,y);c+=col0*0.15;o=vec4(c*fl,clamp(max(c.r,max(c.g,c.b))*fl,0.0,1.0));'],
+    ['light', '스포트라이트', 'vec2 sp=vec2(0.5+0.35*sin(T*0.5),0.5+0.25*sin(T*0.37+1.0));float d=length((uv-sp)*asp);float l=smoothstep(0.3*SC,0.05*SC,d);o=vec4(col0*l*0.4,mix(0.75,0.0,l));o.rgb=mix(vec3(0.0),col0*0.4,l);'],
+    ['light', '네온 빛줄', 'float y0=0.5+0.3*sin(uv.x*3.0+T*1.4)*SC;float y1=0.5+0.3*sin(uv.x*4.0-T*1.1+2.0)*SC;float d0=abs(uv.y-y0),d1=abs(uv.y-y1);vec3 c=C(0.0)*0.004/max(d0,0.0006)+C(0.5)*0.004/max(d1,0.0006);c=min(c,vec3(3.0))*0.4;o=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.0,1.0));'],
+    ['part', '보케', 'vec3 c=vec3(0.0);float al=0.0;for(int i=0;i<26;i++){float fi=float(i);vec2 c0=vec2(h1(fi*3.1),h1(fi*7.7));c0+=vec2(sin(T*0.2+fi),cos(T*0.17+fi*1.3))*0.05;float R=(0.03+0.07*h1(fi*1.9))*SC;float d=length((uv-c0)*asp);float disk=smoothstep(R,R*0.85,d);float rim=smoothstep(R*0.8,R,d)*disk;float tw=0.6+0.4*sin(T*1.5+fi*2.0);float k=(disk*0.35+rim*0.5)*tw;c+=C(h1(fi*5.3)*0.5)*k;al=max(al,k);}o=vec4(c,clamp(al,0.0,1.0));'],
+    ['part', '먼지 입자', 'vec3 c=vec3(0.0);for(int l=0;l<3;l++){float fl=float(l);vec2 g=uv*asp*(12.0+fl*9.0)/SC+vec2(T*0.05*(fl+1.0),T*0.08);vec2 id=floor(g);vec2 f=fract(g)-0.5;vec2 o2=vec2(h21(id+fl)-0.5,h21(id*1.7+fl)-0.5)*0.7;float d=length(f-o2);float tw=0.5+0.5*sin(T*3.0+h21(id)*30.0);c+=col0*smoothstep(0.06,0.0,d)*tw*step(0.55,h21(id*3.3+fl));}o=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.0,1.0));'],
+    ['part', '불꽃 튐', 'vec3 c=vec3(0.0);for(int i=0;i<40;i++){float fi=float(i);float lt=fract(T*0.6+h1(fi));float an=h1(fi*2.3)*6.2832;float sp=(0.2+0.5*h1(fi*4.1))*SC;vec2 v=vec2(cos(an),sin(an)*0.8+0.6)*sp;vec2 pos=v*lt+vec2(0.0,-0.6)*lt*lt;vec2 d=p-pos;vec2 vv=v+vec2(0.0,-1.2)*lt;float along=dot(d,normalize(vv));float side=length(d-normalize(vv)*along);float tail=smoothstep(0.0,-0.04,along)*smoothstep(-0.06,-0.0,along);float k=smoothstep(0.004,0.0,side)*(smoothstep(0.012,0.0,length(d))+tail)*(1.0-lt);c+=mix(vec3(1.0,0.5,0.1),vec3(1.0,0.95,0.7),1.0-lt)*k;}c=hrot(c,uHue*6.2832);o=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.0,1.0));'],
+    ['part', '컨페티', 'vec3 c=vec3(0.0);float al=0.0;vec2 g=uv*asp*vec2(9.0,6.0)/SC;g.y+=T*0.6;g.x+=sin(g.y*0.7+T)*0.3;vec2 id=floor(g);vec2 f=fract(g)-0.5;f+=vec2(h21(id)-0.5,h21(id+3.0)-0.5)*0.5;float an=T*3.0*(h21(id+7.0)-0.5)+h21(id)*6.0;f=mat2(cos(an),-sin(an),sin(an),cos(an))*f;f.x*=0.5+0.5*abs(sin(T*4.0+h21(id)*9.0));float b=step(abs(f.x),0.12)*step(abs(f.y),0.06)*step(0.4,h21(id*1.3));o=vec4(C(h21(id*2.2)),b);'],
+    ['part', '거품', 'vec3 c=vec3(0.0);float al=0.0;for(int i=0;i<18;i++){float fi=float(i);float R=(0.02+0.05*h1(fi))*SC;vec2 c0=vec2(h1(fi*3.3)+sin(T*0.8+fi)*0.03,fract(h1(fi*1.1)+T*(0.05+0.08*h1(fi*5.5)))*1.2-0.1);float d=length((uv-c0)*asp);float rim=smoothstep(R,R*0.92,d)*smoothstep(R*0.75,R*0.95,d);float hl=smoothstep(R*0.25,0.0,length((uv-c0)*asp-vec2(-0.35,0.35)*R));float k=rim*0.7+hl*0.8;c+=mix(col0,vec3(1.0),0.5)*k;al=max(al,k);}o=vec4(c,clamp(al,0.0,1.0));'],
+    ['part', '반짝 별', 'vec3 c=vec3(0.0);vec2 g=uv*asp*8.0/SC;vec2 id=floor(g);vec2 f=fract(g)-0.5-(vec2(h21(id),h21(id+5.0))-0.5)*0.6;float tw=pow(max(sin(T*2.0+h21(id)*40.0),0.0),6.0)*step(0.6,h21(id*2.0));float s=0.004/max(abs(f.x)*abs(f.y)*6.0+length(f)*0.08,0.001);c=col0*min(s,4.0)*tw*0.35;o=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.0,1.0));'],
+    ['part', '하트·꽃잎 흩날림', 'vec2 g=uv*asp*vec2(6.0,5.0)/SC;g.y+=T*0.4;g.x+=sin(g.y*0.6+T*0.7)*0.6;vec2 id=floor(g);vec2 f=fract(g)-0.5;float an=T*1.5*(h21(id)-0.5)+h21(id+1.0)*6.0;f=mat2(cos(an),-sin(an),sin(an),cos(an))*f;vec2 q=f*vec2(1.0,1.8);float pet=smoothstep(0.2,0.17,length(q))*step(0.5,h21(id*3.1));o=vec4(mix(col0,vec3(1.0,0.75,0.85),0.4)*(0.8+0.4*q.y),pet);'],
+    ['nat', '불길', 'vec2 q=vec2((uv.x-uCtr.x)*asp.x,uv.y);float n=fb(vec2(q.x*3.0/SC,q.y*2.5/SC-T*1.6))+0.5*fb(vec2(q.x*6.0,q.y*5.0-T*3.0));float sh=(1.0-uv.y*1.5/SC)+n*0.7-0.55;float f=clamp(sh,0.0,1.0);vec3 c=vec3(1.6,0.5,0.1)*f+vec3(0.6,0.5,0.2)*f*f*f*2.0;c=hrot(c,uHue*6.2832);o=vec4(c,smoothstep(0.0,0.35,f));'],
+    ['nat', '연기', 'vec2 q=uv*asp*2.0/SC;q.y-=T*0.15;vec2 w=vec2(fb(q+T*0.05),fb(q+vec2(5.2,1.3)-T*0.04));float n=fb(q+w*1.8);float d=smoothstep(0.35,0.85,n)*(1.0-uv.y*0.6);o=vec4(mix(vec3(0.6),col0,0.25)*(0.6+n*0.5),d*0.9);'],
+    ['nat', '눈', 'vec3 c=vec3(0.0);float al=0.0;for(int l=0;l<3;l++){float fl=float(l);vec2 g=uv*asp*(8.0+fl*6.0)/SC;g.y+=T*(0.6+fl*0.3);g.x+=sin(g.y*0.5+T+fl)*0.4;vec2 id=floor(g);vec2 f=fract(g)-0.5-(vec2(h21(id+fl),h21(id*1.3+fl))-0.5)*0.6;float s=smoothstep(0.09-fl*0.02,0.0,length(f))*step(0.35,h21(id*2.1+fl));al=max(al,s);}o=vec4(vec3(1.0),al*0.9);'],
+    ['nat', '비', 'float al=0.0;for(int l=0;l<3;l++){float fl=float(l);vec2 q=uv*asp;q.x+=q.y*0.15;vec2 g=q*vec2(60.0+fl*30.0,4.0+fl*2.0)/SC;g.y+=T*(6.0+fl*3.0);vec2 id=floor(g);vec2 f=fract(g);float s=smoothstep(0.08,0.0,abs(f.x-0.5))*smoothstep(0.0,0.3,f.y)*smoothstep(1.0,0.6,f.y)*step(0.7,h21(id+fl*7.0));al=max(al,s*(0.5-fl*0.12));}o=vec4(mix(vec3(0.8,0.85,0.95),col0,0.2),al);'],
+    ['nat', '오로라', 'float n=fb(vec2(uv.x*3.0/SC+T*0.1,T*0.15));float y=0.62+n*0.25;float d=uv.y-y;float cu=exp(-d*d*60.0)*smoothstep(-0.25,0.05,d)+exp(-max(d,0.0)*6.0)*step(0.0,d)*0.3;float st=0.6+0.4*fb(vec2(uv.x*30.0,T*0.5));vec3 c=mix(vec3(0.1,1.0,0.5),vec3(0.6,0.2,1.0),smoothstep(-0.1,0.25,d));c=hrot(c,uHue*6.2832);o=vec4(c*cu*st*1.4,clamp(cu*st,0.0,1.0));'],
+    ['nat', '물결 빛 (수면 반사)', 'vec2 q=uv*asp*5.0/SC;float n=0.0;for(int i=0;i<3;i++){float fi=float(i);q+=vec2(sin(q.y*1.3+T*0.7+fi),cos(q.x*1.1-T*0.6+fi));n+=sin(q.x+q.y);}float k=pow(0.5+0.5*sin(n*1.7),6.0);o=vec4(mix(vec3(0.7,0.95,1.0),col0,0.3)*k,k*0.8);'],
+    ['nat', '구름 그림자', 'float n=fb(uv*asp*1.5/SC+vec2(T*0.06,T*0.02));float s=smoothstep(0.45,0.7,n);o=vec4(vec3(0.0),s*0.6);'],
+    ['glit', '글리치 블록', 'float t=floor(T*12.0);vec2 bl=floor(uv*vec2(8.0,24.0)/SC);float h=h21(bl+t);float on=step(0.86,h)*step(0.4,h1(t*0.37));vec2 off=vec2((h21(bl*1.7+t)-0.5)*0.15,0.0)*on;vec3 c=vec3(U(uv+off+vec2(0.01,0.0)*on).r,U(uv+off).g,U(uv+off-vec2(0.01,0.0)*on).b);if(on>0.5&&h21(bl+t*2.0)>0.93)c=C(h21(bl));o=vec4(c,1.0);'],
+    ['glit', 'RGB 분리', 'vec2 d=(uv-uCtr)*0.02*SC*(1.0+A*2.0)*(0.6+0.4*sin(T*2.0));o=vec4(U(uv+d).r,U(uv).g,U(uv-d).b,1.0);'],
+    ['glit', '스캔라인', 'float l=0.5+0.5*sin(gl_FragCoord.y*3.14159/max(1.0,2.0*SC));float bar=smoothstep(0.08,0.0,abs(fract(uv.y*0.5-T*0.15)-0.5));o=vec4(col0*bar*0.5,(1.0-l)*0.55+bar*0.25);'],
+    ['glit', 'VHS 지글', 'float row=floor(uv.y*240.0);float tt=floor(T*30.0);float j=(h21(vec2(row,tt))-0.5)*0.006+(1.0-smoothstep(0.0,0.05,uv.y))*(h21(vec2(row,tt+3.0))-0.5)*0.06;float bc=fract(-T*0.07);float band=smoothstep(0.03,0.0,abs(uv.y-bc));j+=band*(h21(vec2(row,tt+9.0))-0.5)*0.04;vec2 q=uv+vec2(j,0.0);vec3 c=vec3(U(q+vec2(0.004,0.0)).r,U(q).g,U(q-vec2(0.004,0.0)).b);c+=(h21(gl_FragCoord.xy+tt)-0.5)*0.15+band*0.15;o=vec4(c,1.0);'],
+    ['glit', '디지털 노이즈', 'float n=h21(floor(gl_FragCoord.xy/max(1.0,SC*2.0))+floor(T*24.0)*17.3);o=vec4(vec3(n)*mix(vec3(1.0),col0,0.3),0.6);'],
+    ['glit', '데이터 모시', 'float t=floor(T*6.0);vec2 cell=floor(uv*vec2(20.0,34.0)/SC);float m=step(0.7,h21(cell+t));vec2 q=uv-vec2(0.0,0.03*sin(T+cell.x))*m;vec3 c=mix(U(uv).rgb,U(q).rgb,m);c=mix(c,hrot(c,1.5),m*step(0.9,h21(cell*3.0+t)));o=vec4(c,1.0);'],
+    ['glit', '픽셀 정렬 줄', 'float row=floor(uv.y*180.0/SC);float th=0.35+0.3*sin(T*0.6+row*0.05);float l=lm(U(uv).rgb);float g=step(th,l);float x0=uv.x-h21(vec2(row,floor(T*2.0)))*0.25*g;vec3 c=mix(U(uv).rgb,U(vec2(x0,uv.y)).rgb,g);o=vec4(c,1.0);'],
+    ['glit', '스트로보', 'float on=step(0.5,fract(T*4.0));o=vec4(mix(vec3(0.0),col0*0.4+0.6,on),0.85*step(0.5,fract(T*2.0))*1.0);'],
+    ['shape', '충격파 링', 'float ph=fract(T*0.45);float R=ph*1.3*SC;float d=r-R;float rr=exp(-d*d*900.0);vec2 dir=p/max(r,1e-4);vec3 c=U(uv-dir*0.03*exp(-d*d*300.0)*(1.0-ph)/asp).rgb;c+=col0*rr*(1.0-ph)*1.2;o=vec4(c,1.0);'],
+    ['shape', '동심원 펄스', 'float w=sin(r*40.0/SC-T*6.0);float k=smoothstep(0.85,1.0,w)*exp(-r*1.5);o=vec4(col0*k*1.4,clamp(k,0.0,1.0));'],
+    ['shape', '원 터짐', 'float ph=fract(T*0.5);float R=0.35*SC*(1.0-pow(1.0-ph,3.0));float ring=smoothstep(0.012,0.0,abs(r-R))*(1.0-ph);float dots=0.0;for(int i=0;i<12;i++){float an=float(i)*0.5236;vec2 dp=vec2(cos(an),sin(an))*R*1.3;dots+=smoothstep(0.018*(1.0-ph),0.0,length(p-dp));}float k=ring+dots*(1.0-ph);o=vec4(C(ph*0.3)*k,clamp(k,0.0,1.0));'],
+    ['shape', '삼각형 회전', 'float k=0.0;for(int i=0;i<5;i++){float fi=float(i);float an=T*(0.5+fi*0.2)*(mod(fi,2.0)*2.0-1.0);vec2 q=mat2(cos(an),-sin(an),sin(an),cos(an))*p;float R=(0.08+fi*0.07)*SC;float d=max(abs(q.x)*0.866+q.y*0.5,-q.y)-R*0.5;k+=smoothstep(0.006,0.0,abs(d))*(1.0-fi*0.12);}o=vec4(col0*k,clamp(k,0.0,1.0));'],
+    ['shape', '사각 프레임 줌', 'float m=max(abs(p.x),abs(p.y));float L=log2(max(m,1e-3)/SC)*2.0+T*1.2;float f=fract(L);float k=smoothstep(0.08,0.0,abs(f-0.5)-0.4)*smoothstep(0.02,0.08,m);o=vec4(C(floor(L)*0.13)*k,k);'],
+    ['shape', '육각 그리드', 'vec2 q=p*10.0/SC;vec2 s=vec2(1.0,1.732);vec2 a1=mod(q,s)-s*0.5;vec2 b1=mod(q-s*0.5,s)-s*0.5;vec2 g=dot(a1,a1)<dot(b1,b1)?a1:b1;vec2 ag=abs(g);float d=max(ag.x*0.866+ag.y*0.5,ag.y);float e=smoothstep(0.03,0.0,abs(d-0.5));float wv=0.5+0.5*sin(length(q-g)*0.6-T*3.0);o=vec4(col0*e*(0.3+wv),e*(0.3+0.7*wv));'],
+    ['shape', '점 그리드 물결', 'vec2 q=uv*asp*26.0/SC;vec2 id=floor(q)+0.5;vec2 f=q-id;float w=0.5+0.5*sin(length(id/26.0*SC-(uCtr*asp)*0.0-p*0.0)*0.0+length((id/(26.0/SC))-uCtr*asp)*14.0-T*4.0);float R=0.08+0.32*w;float k=smoothstep(R,R-0.06,length(f));o=vec4(col0*k,k*0.9);'],
+    ['shape', '줄무늬 슬라이드', 'float s=step(0.5,fract((uv.x+uv.y)*8.0/SC-T*0.8));o=vec4(col0,s*0.6);'],
+    ['shape', '네온 링', 'float R=0.25*SC;float d=abs(r-R);float dash=step(0.4,fract(a/6.2832*24.0+T*0.5));float glow=0.003/max(d,0.0008);vec3 c=col0*min(glow,3.0)*0.5*(0.4+0.6*dash)+col0*exp(-d*60.0)*0.3;o=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.0,1.0));'],
+    ['shape', '소용돌이 선', 'float s=sin(a*6.0+log(r+1e-3)*8.0/SC-T*3.0);float k=smoothstep(0.9,1.0,s)*smoothstep(0.0,0.05,r);o=vec4(C(r)*k,k);'],
+    ['shape', '집중선', 'float an=floor((a/6.2832+0.5)*180.0);float on=step(0.45,h1(an+floor(T*12.0)*3.1));float w=fract((a/6.2832+0.5)*180.0);float line=smoothstep(0.5,0.0,abs(w-0.5)*2.0-0.2)*on;float inner=smoothstep(0.12*SC+0.1*h1(an),0.35*SC,r);o=vec4(vec3(1.0),line*inner*0.9);o.rgb=col0*0.2+0.8;'],
+    ['trans', '원 와이프', 'float ph=0.5+0.5*sin(T*0.8);float R=ph*1.2;float k=smoothstep(R,R-0.01,r);o=vec4(col0,1.0-k);'],
+    ['trans', '체커 전환', 'float ph=0.5+0.5*sin(T*0.8);vec2 id=floor(uv*vec2(8.0,14.0)/SC);float th=(id.x+id.y)/22.0*SC;float k=step(th*0.8,ph*1.2-0.1);o=vec4(col0,k);'],
+    ['trans', '대각 와이프', 'float ph=fract(T*0.3)*2.4-0.7;float d=(uv.x+uv.y)*0.5-ph;float k=smoothstep(0.0,0.01,d)*smoothstep(0.35,0.34,d);o=vec4(col0,k);'],
+    ['trans', '블라인드', 'float ph=0.5+0.5*sin(T*0.9);float f=fract(uv.y*10.0/SC);float k=step(f,ph);o=vec4(col0,k);'],
+    ['trans', '픽셀 디졸브', 'float ph=0.5+0.5*sin(T*0.8);vec2 id=floor(gl_FragCoord.xy/max(2.0,8.0*SC));float k=step(h21(id),ph);o=vec4(col0,k);'],
+    ['trans', '가로 슬라이스', 'float ph=0.5+0.5*sin(T*0.9);float row=floor(uv.y*12.0/SC);float d=mod(row,2.0)*2.0-1.0;float x=uv.x+d*(1.0-ph)*1.1;vec3 c=U(vec2(x,uv.y)).rgb;float inn=step(0.0,x)*step(x,1.0);o=vec4(mix(col0*0.2,c,inn),1.0);'],
+    ['trans', '플래시 컷', 'float ph=fract(T*0.4);float k=smoothstep(0.0,0.05,ph)*smoothstep(0.2,0.06,ph);o=vec4(vec3(1.0),k);'],
+    ['warp', '물결 굴절', 'vec2 d=p/max(r,1e-4);float w=sin(r*50.0/SC-T*5.0)*exp(-r*2.5);o=vec4(U(uv+d*w*0.012/asp).rgb,1.0);'],
+    ['warp', '아지랑이', 'vec2 q=uv*vec2(6.0,3.0)/SC+vec2(0.0,-T*0.6);vec2 d=vec2(fb(q),fb(q+3.0))-0.5;o=vec4(U(uv+d*0.02).rgb,1.0);'],
+    ['warp', '줌 블러', 'vec3 c=vec3(0.0);for(int i=0;i<12;i++){float t=float(i)/11.0;c+=U(uCtr+(uv-uCtr)*(1.0-t*0.12*SC*(0.6+0.4*sin(T*1.5)))).rgb;}o=vec4(c/12.0,1.0);'],
+    ['warp', '만화경', 'float N=floor(4.0+SC*6.0);float sg=6.2832/N;float aa=abs(mod(a+T*0.2,sg)-sg*0.5);vec2 q=vec2(cos(aa),sin(aa))*r;o=vec4(U(uCtr+q/asp).rgb,1.0);'],
+    ['warp', '거울', 'vec2 q=uv;q.x=uCtr.x-abs(uv.x-uCtr.x);o=vec4(U(q).rgb,1.0);'],
+    ['warp', '픽셀화', 'float n=floor(20.0+80.0*(1.0-SC*0.5))*(0.8+0.2*sin(T));vec2 q=(floor(uv*vec2(n*asp.x,n))+0.5)/vec2(n*asp.x,n);o=vec4(U(q).rgb,1.0);'],
+    ['warp', '프리즘', 'vec3 c=vec3(0.0);for(int i=0;i<6;i++){float t=float(i)/5.0;vec3 w=0.5+0.5*cos(6.2832*(t+vec3(0.0,0.33,0.67)));c+=U(uv+vec2(t-0.5,(t-0.5)*0.4)*0.025*SC*(0.6+0.4*sin(T))).rgb*w;}o=vec4(c/3.0,1.0);'],
+    ['warp', '흔들림 (셰이크)', 'vec2 j=(vec2(vn(vec2(T*8.0,1.0)),vn(vec2(T*8.0,7.0)))-0.5)*0.04*SC;float an=(vn(vec2(T*6.0,3.0))-0.5)*0.05*SC;vec2 q=uv-0.5;q=mat2(cos(an),-sin(an),sin(an),cos(an))*q*(1.0-0.03*SC)+0.5+j;o=vec4(U(q).rgb,1.0);'],
+    ['warp', '망점', 'float cs=max(4.0,10.0*SC);vec2 g=gl_FragCoord.xy/cs;vec2 id=floor(g)+0.5;vec3 s=U(id*cs/uRes).rgb;float R=0.5*sqrt(lm(s));float k=smoothstep(R,R-0.08,length(g-id));o=vec4(s*k*1.2,1.0);'],
+    ['gfx', 'HUD 조준', 'float k=smoothstep(0.004,0.0,abs(r-0.18*SC))*step(0.3,fract(a/6.2832*4.0+T*0.2))+smoothstep(0.003,0.0,abs(r-0.26*SC))*step(0.6,fract(a/6.2832*36.0))+smoothstep(0.003,0.0,abs(r-0.1*SC))*step(0.5,fract(a/6.2832*2.0-T*0.5));k+=smoothstep(0.002,0.0,min(abs(p.x),abs(p.y)))*step(r,0.06*SC)*step(0.02*SC,r);o=vec4(col0*k,k);'],
+    ['gfx', '소리 막대', 'float n=24.0;float id=floor(uv.x*n);float f=fract(uv.x*n);float hgt=(0.15+0.6*A*(0.5+0.5*vn(vec2(id*0.7,T*4.0)))+0.15*vn(vec2(id,T*2.0)))*SC;float k=step(uv.y,hgt)*step(0.15,f)*step(f,0.85)*step(0.3,fract(uv.y*60.0));o=vec4(C(id/n),k);'],
+    ['gfx', '오실로스코프 선', 'float y=uCtr.y+(vn(vec2(uv.x*20.0,T*3.0))-0.5)*0.3*SC*(0.3+A)+sin(uv.x*30.0+T*5.0)*0.03;float d=abs(uv.y-y);vec3 c=col0*0.002/max(d,0.0005);c=min(c,vec3(3.0))*0.4;o=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.0,1.0));'],
+    ['gfx', '레터박스 바', 'float ph=0.5+0.5*sin(T*0.6);float h=0.12*SC*ph;float k=step(uv.y,h)+step(1.0-h,uv.y);o=vec4(vec3(0.0),k);'],
+    ['gfx', '비네트 펄스', 'float v=smoothstep(0.3,0.9,length((uv-0.5)*vec2(1.0,1.2))*(1.0+0.3*sin(T*2.0)*SC));o=vec4(vec3(0.0),v);'],
+    ['gfx', '홀로그램', 'float l=step(0.5,fract(gl_FragCoord.y/3.0));float fl=0.85+0.15*step(0.9,h1(floor(T*15.0)));vec3 c=U(uv+vec2(0.003*sin(uv.y*80.0+T*10.0),0.0)).rgb;float y=lm(c);vec3 hc=hrot(vec3(0.2,0.9,1.0),uHue*6.2832)*(y*1.2+0.1)*(0.7+0.3*l)*fl;o=vec4(hc,1.0);'],
+    ['gfx', '디지털 비 (막대)', 'float n=floor(uv.x*40.0/SC);float sp=0.5+h1(n)*1.5;float y=fract(uv.y*0.6+T*sp*0.3+h1(n*3.0));float cell=step(0.3,fract(uv.y*60.0/SC))*step(0.2,fract(uv.x*40.0/SC));float k=pow(y,6.0)*cell;o=vec4(hrot(vec3(0.3,1.0,0.5),uHue*6.2832)*(k+step(0.985,y)*0.8),k);'],
+    ['gfx', '격자 원근 바닥', 'float hz=0.45;if(uv.y<hz){float z=1.0/max(hz-uv.y,0.001);vec2 g=vec2((uv.x-0.5)*z*0.6,z*0.2+T*0.8)/SC;vec2 f=abs(fract(g)-0.5);float l=smoothstep(0.03*z*0.15+0.01,0.0,min(f.x,f.y)*0.25);float fade=smoothstep(0.0,0.3,hz-uv.y);o=vec4(col0*l*1.5,l*fade);}else{float sun=smoothstep(0.2*SC,0.19*SC,length((uv-vec2(0.5,hz+0.15))*asp))*step(0.3,fract(uv.y*40.0-T*0.5)+smoothstep(hz+0.15,hz+0.3,uv.y));o=vec4(mix(vec3(1.0,0.3,0.6),vec3(1.0,0.85,0.3),(uv.y-hz)*4.0),sun);}'],
+    ['gfx', '컬러 오버레이', 'o=vec4(col0,0.5);'],
+  ];
+  const BLM = ['보통', '더하기', '스크린', '곱하기', '오버레이', '밝게', '차이', '부드러운 빛'];
+  const GR = [['ev', '노출', -2, 2, 0], ['br', '밝기', -0.5, 0.5, 0], ['ct', '대비', 0, 2, 1], ['sat', '채도', 0, 2, 1], ['vib', '생동감', -1, 1, 0], ['tmp', '색온도', -1, 1, 0], ['tnt', '틴트', -1, 1, 0], ['gm', '감마', 0.4, 2.2, 1],
+    ['hi', '하이라이트', -1, 1, 0], ['sh', '그림자', -1, 1, 0], ['bk', '검정 띄우기', 0, 0.3, 0], ['vg', '비네팅', 0, 1, 0], ['sharp', '선명도', 0, 1, 0], ['blur', '흐림', 0, 1, 0], ['vop', '영상 불투명도', 0, 1, 1]];
+  const L0 = (k, on) => ({ k, on, op: 0.85, sp: 0.5, sc: 0.5, hue: 0, bl: k <= 8 ? 1 : 0, x: 0.5, y: 0.5, aud: 0 });
+  const D = { L: [L0(0, 1), L0(9, 0), L0(23, 0), L0(31, 0), L0(19, 0), L0(42, 0)], gs: 0.5, audio: 0, g: Object.fromEntries(GR.map((r) => [r[0], r[4]])), gfx: 0, vsp: 1, mute: 0, bg: 0 };
+  const K = { on: false, gl: null, cv: null, last: 0, t0: performance.now(), tl: [0, 0, 0, 0, 0, 0], sel: 0, grp: 'light', shot: false, an: null, buf: null, pk: 0.05, lvl: 0, P: {}, vid: null, img: null, vt: null };
+  let A = null;
+  const q = (id) => document.getElementById(id);
+  const load = (k) => { try { return JSON.parse(localStorage.getItem('touchVisual.fxlab.' + k) || 'null'); } catch (e) { return null; } };
+  const store = (k, v) => { try { localStorage.setItem('touchVisual.fxlab.' + k, JSON.stringify(v)); } catch (e) {} };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const fix = (v) => { const S = Object.assign(clone(D), v || {}); S.L = D.L.map((d, i) => Object.assign(clone(d), (v && v.L && v.L[i]) || {})); S.g = Object.assign(clone(D.g), (v && v.g) || {}); return S; };
+  K.S = fix(load('now'));
+  const HEAD = `precision highp float;uniform vec2 uRes;uniform float uT;uniform sampler2D uB;uniform sampler2D uC;uniform vec2 uCtr;uniform float uSC;uniform float uHue;uniform float uA;uniform float uOp;uniform float uBl;
+float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}
+float fb(vec2 p){float s=0.0,a=0.5;for(int i=0;i<4;i++){s+=a*vn(p);p*=2.03;a*=0.5;}return s;}
+vec3 hrot(vec3 c,float a){vec3 k=vec3(0.57735);float cs=cos(a),sn=sin(a);return c*cs+cross(k,c)*sn+k*dot(k,c)*(1.0-cs);}
+float lm(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
+vec3 C(float t){return 0.55+0.45*cos(6.2832*(t+uHue+vec3(0.0,0.33,0.67)));}
+vec4 B(vec2 u){return texture2D(uB,u);}vec4 U(vec2 u){return texture2D(uC,clamp(u,0.0,1.0));}
+vec3 BL(vec3 a,vec3 b,float m){if(m<0.5)return b;if(m<1.5)return a+b;if(m<2.5)return 1.0-(1.0-a)*(1.0-b);if(m<3.5)return a*b;if(m<4.5)return mix(2.0*a*b,1.0-2.0*(1.0-a)*(1.0-b),step(0.5,a));if(m<5.5)return max(a,b);if(m<6.5)return abs(a-b);return mix(2.0*a*b+a*a*(1.0-2.0*b),sqrt(a)*(2.0*b-1.0)+2.0*a*(1.0-b),step(0.5,b));}
+void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p=(uv-uCtr)*asp;float r=length(p);float a=atan(p.y,p.x);float T=uT;float SC=0.25+uSC*1.5;float A=uA;
+vec3 col0=uHue<0.001?vec3(1.0,0.92,0.8):C(0.0);vec4 o=vec4(0.0);
+`;
+  const TAIL = '\nvec3 cur=U(uv).rgb;o.a=clamp(o.a,0.0,1.0);vec3 res=BL(cur,o.rgb,uBl);gl_FragColor=vec4(clamp(mix(cur,res,o.a*uOp*(1.0+uA*0.0)),0.0,1.0),1.0);}';
+  const GRADE = `precision highp float;uniform vec2 uRes;uniform sampler2D uS;uniform vec2 uCS;uniform float uMir;uniform float uHas;uniform float uZm;uniform vec4 uG1;uniform vec4 uG2;uniform vec4 uG3;uniform vec4 uG4;
+float lm(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
+vec3 sam(vec2 uv){vec2 c=0.5+((uv-0.5)/uZm)*uCS;if(uMir>0.5)c.x=1.0-c.x;if(c.x<0.0||c.y<0.0||c.x>1.0||c.y>1.0)return vec3(0.0);return texture2D(uS,c).rgb;}
+void main(){vec2 uv=gl_FragCoord.xy/uRes;if(uHas<0.5){gl_FragColor=vec4(0.0,0.0,0.0,1.0);return;}vec2 px=1.0/uRes;
+ vec3 c=sam(uv);vec3 bl=(sam(uv+vec2(px.x,0.0)*2.0)+sam(uv-vec2(px.x,0.0)*2.0)+sam(uv+vec2(0.0,px.y)*2.0)+sam(uv-vec2(0.0,px.y)*2.0))*0.25;
+ c=mix(c,bl,uG4.y);c+=(c-bl)*uG4.x*2.5;
+ c*=exp2(uG1.x);c+=uG1.y;
+ float y=lm(c);c+=uG3.x*0.5*smoothstep(0.5,1.0,y)*(1.0-y)*2.0-0.0;c+=uG3.y*0.5*(1.0-smoothstep(0.0,0.5,y))*0.6;
+ c=(c-0.5)*uG1.z+0.5;
+ c*=vec3(1.0+uG2.y*0.25,1.0-abs(uG2.y)*0.03+uG2.z*0.15,1.0-uG2.y*0.3);
+ y=lm(c);c=mix(vec3(y),c,uG1.w);float s=max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);c=mix(vec3(lm(c)),c,1.0+uG2.x*(1.0-s));
+ c=pow(max(c,0.0),vec3(1.0/uG2.w));c=uG3.z+c*(1.0-uG3.z);
+ vec2 d=uv-0.5;c*=1.0-uG3.w*smoothstep(0.2,0.8,length(d*vec2(1.0,1.3)));
+ gl_FragColor=vec4(clamp(c,0.0,1.0)*uG4.z,1.0);}`;
+  function build() {
+    const css = `#fxl{position:fixed;inset:0;z-index:61;background:#000;color:#fff;font:500 13px "Red Hat Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none}#fxl[hidden]{display:none}
+#fxlCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#fxl .ct{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 12px;padding-top:calc(env(safe-area-inset-top,0px) + 10px);background:linear-gradient(#000a,#0000)}
+#fxl button{border:1px solid rgba(255,255,255,.22);background:rgba(20,20,26,.62);color:#fff;border-radius:999px;padding:7px 11px;font:inherit;cursor:pointer;white-space:nowrap}
+#fxl button[aria-pressed=true]{background:rgba(255,210,63,.18);border-color:#ffd23f;color:#ffd23f}
+#fxlDr{position:absolute;left:0;right:0;bottom:0;max-height:52%;overflow-y:auto;overscroll-behavior:contain;background:rgba(10,10,14,.86);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:18px 18px 0 0;padding:6px 14px calc(env(safe-area-inset-bottom,0px) + 14px);transition:transform .25s}
+#fxlDr.shut{transform:translateY(calc(100% - 44px))}#fxlGrip{display:block;margin:0 auto 6px;border:0!important;background:transparent!important;padding:6px 40px!important;font-size:12px;color:rgba(255,255,255,.7)}
+#fxl .cr{display:grid;grid-template-columns:auto 1fr 44px;align-items:center;gap:10px;margin:4px 0}#fxl .cr input{width:100%;accent-color:#ffd23f}#fxl .cr b{font-weight:500;color:rgba(255,255,255,.8);min-width:84px}#fxl .cr i{font-style:normal;color:rgba(255,255,255,.55);text-align:right;font-size:11.5px}
+#fxl .cs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#fxl .pk button{font-size:12px;padding:5px 9px}#fxl h4{margin:12px 0 4px;font:700 12px "Red Hat Display",system-ui,sans-serif;color:#ffd23f}
+#fxl input[type=search]{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;padding:7px 10px;font:inherit}
+#fxlMsg{position:absolute;left:16px;right:16px;top:22%;margin:0;text-align:center;font-size:14px;color:rgba(255,255,255,.85);text-shadow:0 1px 8px #000;pointer-events:none;transition:opacity .6s;opacity:0}
+@media (min-width:900px){#fxlDr{left:auto;right:16px;bottom:16px;width:400px;border-radius:18px;max-height:calc(100% - 90px)}}`;
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    const LS = [['op', '불투명도'], ['sp', '속도'], ['sc', '크기·밀도'], ['hue', '색 (0=기본)'], ['aud', '소리 반응']];
+    const el = document.createElement('div'); el.id = 'fxl'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'FX·모션그래픽 실험실');
+    el.innerHTML = '<canvas id="fxlCv"></canvas><div class="ct"><button id="fxlX">✕ 나가기</button><button id="fxlLoad">영상·사진 불러오기</button><button id="fxlCam">카메라</button><span style="flex:1"></span><button id="fxlShot">사진</button><button id="fxlRec" aria-pressed="false">● 녹화</button></div>'
+      + '<input type="file" id="fxlFile" accept="video/*,image/*" hidden>'
+      + '<div id="fxlDr"><button id="fxlGrip">패널 접기 ▾</button>'
+      + '<h4>겹 · 최대 6겹 (위 겹일수록 나중에 그려져요)</h4><div class="cs" id="fxlLy">' + [0, 1, 2, 3, 4, 5].map((i) => `<button data-ly="${i}">${i + 1}</button>`).join('') + '<button id="fxlOn">이 겹 켜짐</button></div>'
+      + '<div class="cs pk" id="fxlGp">' + Object.entries(G).map(([k, n]) => `<button data-gp="${k}">${n}</button>`).join('') + '</div><input type="search" id="fxlQ" placeholder="FX 이름 찾기 (전체 ' + FX.length + '종)"><div class="cs pk" id="fxlPk"></div>'
+      + '<div class="cs pk" id="fxlBl">' + BLM.map((n, i) => `<button data-bl="${i}">${n}</button>`).join('') + '</div>'
+      + LS.map(([k, n]) => `<div class="cr"><b>${n}</b><input type="range" data-l="${k}" min="0" max="100" aria-label="${n}"><i></i></div>`).join('')
+      + '<div class="cs"><button id="fxlCtr">위치 가운데로</button><span style="align-self:center;color:rgba(255,255,255,.55);font-size:11.5px">화면을 끌면 고른 겹의 위치가 옮겨져요</span></div>'
+      + '<h4>전체</h4><div class="cr"><b>전체 FX 속도</b><input type="range" id="fxlGs" min="0" max="100"><i></i></div><div class="cr"><b>영상 속도</b><input type="range" id="fxlVs" min="0" max="100"><i></i></div><div class="cr"><b>줌</b><input type="range" id="fxlZm" min="0" max="150" aria-label="줌"><i></i></div>'
+      + '<div class="cs"><button id="fxlAud">소리 반응 꺼짐</button><button id="fxlMute">영상 소리 켜짐</button><button id="fxlBg">배경: 영상</button></div>'
+      + '<h4>노출·색 보정 (영상에)</h4>' + GR.map(([k, n]) => `<div class="cr"><b>${n}</b><input type="range" data-g="${k}" min="0" max="100" aria-label="${n}"><i></i></div>`).join('')
+      + '<div class="cs"><button id="fxlGfx">보정을 FX에도 꺼짐</button><button id="fxlGr0">보정 처음 값으로</button><button id="fxlReset">전부 처음 값으로</button></div>'
+      + '<h4>빠른 슬롯 · 누르면 불러오기, 꾹 누르면 저장</h4><div class="cs">' + [1, 2, 3].map((n) => `<button data-slot="${n}">슬롯 ${n}</button>`).join('') + '</div>'
+      + '<p style="margin:10px 0 0;color:rgba(255,255,255,.55);font-size:11.5px;line-height:1.45">영상이나 사진을 불러와서 그 위에 FX를 겹쳐 보세요. 겹마다 불투명도·속도·크기·색·합성 방식을 따로 맞출 수 있어요. 아래 보정은 불러온 영상의 노출과 색을 바꿔요.</p></div><p id="fxlMsg"></p>';
+    document.body.appendChild(el); K.cv = q('fxlCv');
+    const save = () => store('now', K.S);
+    q('fxlX').onclick = close; q('fxlGrip').onclick = () => { const d = q('fxlDr'); d.classList.toggle('shut'); q('fxlGrip').textContent = d.classList.contains('shut') ? '패널 열기 ▴' : '패널 접기 ▾'; };
+    q('fxlLy').addEventListener('click', (e) => { const b = e.target.closest('[data-ly]'); if (b) { K.sel = +b.dataset.ly; K.grp = FX[K.S.L[K.sel].k][0]; sync(); } });
+    q('fxlOn').onclick = () => { const L = K.S.L[K.sel]; L.on = L.on ? 0 : 1; sync(); save(); };
+    q('fxlGp').addEventListener('click', (e) => { const b = e.target.closest('[data-gp]'); if (b) { K.grp = b.dataset.gp; q('fxlQ').value = ''; sync(); } });
+    q('fxlQ').oninput = () => sync();
+    q('fxlPk').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; const L = K.S.L[K.sel]; L.k = +b.dataset.k; L.on = 1; sync(); save(); });
+    q('fxlBl').addEventListener('click', (e) => { const b = e.target.closest('[data-bl]'); if (!b) return; K.S.L[K.sel].bl = +b.dataset.bl; sync(); save(); });
+    q('fxlDr').addEventListener('input', (e) => { const t = e.target;
+      if (t.dataset.l) K.S.L[K.sel][t.dataset.l] = t.value / 100;
+      else if (t.dataset.g) { const r = GR.find((x) => x[0] === t.dataset.g); K.S.g[r[0]] = r[2] + (r[3] - r[2]) * t.value / 100; }
+      else if (t.id === 'fxlGs') K.S.gs = t.value / 100; else if (t.id === 'fxlVs') { K.S.vsp = Math.pow(4, (t.value - 50) / 50); vidRate(); } else return;
+      sync(); save(); });
+    q('fxlCtr').onclick = () => { const L = K.S.L[K.sel]; L.x = L.y = 0.5; save(); };
+    q('fxlAud').onclick = () => { K.S.audio = K.S.audio ? 0 : 1; sync(); save(); if (K.S.audio) mic(); };
+    q('fxlMute').onclick = () => { K.S.mute = K.S.mute ? 0 : 1; if (K.vid) K.vid.muted = !!K.S.mute; sync(); save(); };
+    q('fxlBg').onclick = () => { K.S.bg = K.S.bg ? 0 : 1; sync(); save(); };
+    q('fxlGfx').onclick = () => { K.S.gfx = K.S.gfx ? 0 : 1; sync(); save(); };
+    q('fxlGr0').onclick = () => { K.S.g = clone(D.g); sync(); save(); say('보정을 처음 값으로 돌렸어요', 1200); };
+    q('fxlReset').onclick = () => { K.S = fix(null); sync(); save(); say('처음 값으로 돌렸어요', 1200); };
+    q('fxlLoad').onclick = () => q('fxlFile').click();
+    q('fxlCam').onclick = () => { dropFile(); say('카메라로 바꿨어요', 1200); sync(); };
+    q('fxlFile').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) loadFile(f); e.target.value = ''; };
+    document.querySelectorAll('#fxl [data-slot]').forEach((b) => { let tm = 0, long = false;
+      b.addEventListener('pointerdown', () => { long = false; tm = setTimeout(() => { long = true; store('slot' + b.dataset.slot, K.S); try { navigator.vibrate && navigator.vibrate(25); } catch (e) {} say('슬롯 ' + b.dataset.slot + '에 저장했어요', 1400); sync(); }, 650); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, () => clearTimeout(tm)));
+      b.addEventListener('click', () => { if (long) return; const v = load('slot' + b.dataset.slot); if (!v) { say('비어 있어요. 꾹 누르면 지금 설정이 저장돼요', 2000); return; } K.S = fix(v); vidRate(); sync(); save(); say('슬롯 ' + b.dataset.slot + ' 불러옴', 1200); });
+      b.addEventListener('contextmenu', (e) => e.preventDefault()); });
+    q('fxlShot').onclick = () => { K.shot = true; }; q('fxlRec').onclick = rec;
+    const cv = K.cv, at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height]; }, ptr = new Set();
+    cv.addEventListener('pointerdown', (e) => { ptr.add(e.pointerId); try { cv.setPointerCapture(e.pointerId); } catch (er) {} if (ptr.size === 1) { const [x, y] = at(e); const L = K.S.L[K.sel]; L.x = x; L.y = y; K.tl[K.sel] = 0; } });
+    cv.addEventListener('pointermove', (e) => { if (!ptr.has(e.pointerId) || ptr.size !== 1) return; const [x, y] = at(e); const L = K.S.L[K.sel]; L.x = x; L.y = y; });
+    const up = (e) => { if (ptr.delete(e.pointerId) && !ptr.size) save(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    zoomGestures(cv, () => K.zm || 1, (z) => { K.zm = z; }, 'fxlZm');
+  }
+  function sync() {
+    const S = K.S, L = S.L[K.sel];
+    document.querySelectorAll('#fxl [data-ly]').forEach((b) => { const i = +b.dataset.ly; b.setAttribute('aria-pressed', String(i === K.sel)); b.textContent = `${i + 1}${S.L[i].on ? ' · ' + FX[S.L[i].k][1] : ' · 꺼짐'}`; });
+    q('fxlOn').textContent = L.on ? '이 겹 켜짐' : '이 겹 꺼짐'; q('fxlOn').setAttribute('aria-pressed', String(!!L.on));
+    const qq = q('fxlQ').value.trim();
+    document.querySelectorAll('#fxl [data-gp]').forEach((b) => b.setAttribute('aria-pressed', String(!qq && b.dataset.gp === K.grp)));
+    q('fxlPk').innerHTML = FX.map((f, i) => [f, i]).filter(([f]) => (qq ? f[1].includes(qq) : f[0] === K.grp)).map(([f, i]) => `<button data-k="${i}" aria-pressed="${i === L.k}">${f[1]}</button>`).join('') || '<small style="color:rgba(255,255,255,.55)">찾는 FX가 없어요</small>';
+    document.querySelectorAll('#fxl [data-bl]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.bl === L.bl)));
+    document.querySelectorAll('#fxl [data-l]').forEach((el) => { el.value = Math.round(L[el.dataset.l] * 100); el.nextElementSibling.textContent = el.value; });
+    document.querySelectorAll('#fxl [data-g]').forEach((el) => { const r = GR.find((x) => x[0] === el.dataset.g), v = S.g[r[0]]; el.value = Math.round((v - r[2]) / (r[3] - r[2]) * 100); el.nextElementSibling.textContent = (Math.round(v * 100) / 100).toString(); });
+    { const a = q('fxlGs'); a.value = Math.round(S.gs * 100); a.nextElementSibling.textContent = (S.gs * 2).toFixed(1) + '×'; const b = q('fxlVs'); b.value = Math.round(Math.log(S.vsp) / Math.log(4) * 50 + 50); b.nextElementSibling.textContent = S.vsp.toFixed(2) + '×'; }
+    q('fxlAud').textContent = S.audio ? '소리 반응 켜짐' : '소리 반응 꺼짐'; q('fxlAud').setAttribute('aria-pressed', String(!!S.audio));
+    q('fxlMute').textContent = S.mute ? '영상 소리 꺼짐' : '영상 소리 켜짐';
+    q('fxlBg').textContent = S.bg ? '배경: 검정 (FX만)' : '배경: 영상'; q('fxlBg').setAttribute('aria-pressed', String(!!S.bg));
+    q('fxlGfx').textContent = S.gfx ? '보정을 FX에도 켜짐' : '보정을 FX에도 꺼짐'; q('fxlGfx').setAttribute('aria-pressed', String(!!S.gfx));
+    q('fxlCam').setAttribute('aria-pressed', String(!K.vid && !K.img));
+    document.querySelectorAll('#fxl [data-slot]').forEach((b) => { b.textContent = '슬롯 ' + b.dataset.slot + (load('slot' + b.dataset.slot) ? ' ●' : ''); });
+  }
+  const say = (t, ms) => { const m = q('fxlMsg'); if (!m) return; m.textContent = t; m.style.opacity = t ? '1' : '0'; clearTimeout(say.tm); if (t && ms) say.tm = setTimeout(() => { m.style.opacity = '0'; }, ms); };
+  function dropFile() { if (K.vid) { try { K.vid.pause(); } catch (e) {} URL.revokeObjectURL(K.vid.src); } K.vid = null; K.img = null; K.aSrc = null; }
+  function vidRate() { if (K.vid) { try { K.vid.playbackRate = Math.max(0.0625, Math.min(16, K.S.vsp)); } catch (e) {} } }
+  function loadFile(f) {
+    dropFile(); const url = URL.createObjectURL(f);
+    if (f.type.startsWith('image/')) { const im = new Image(); im.onload = () => { K.img = im; sync(); say('사진 위에 FX를 겹쳐 보세요', 1600); }; im.src = url; return; }
+    const v = document.createElement('video'); v.src = url; v.loop = true; v.playsInline = true; v.muted = !!K.S.mute; v.setAttribute('playsinline', '');
+    v.onloadeddata = () => { K.vid = v; vidRate(); v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); sync(); say('영상 위에 FX를 겹쳐 보세요', 1600); };
+    v.onerror = () => say('이 영상은 열 수 없어요', 2000);
+  }
+  function prog(g, fs) {
+    const mk = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
+    const pr = g.createProgram(); g.attachShader(pr, mk(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}')); g.attachShader(pr, mk(g.FRAGMENT_SHADER, fs));
+    g.bindAttribLocation(pr, 0, 'a'); g.linkProgram(pr); if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(pr));
+    const u = {}; const n = g.getProgramParameter(pr, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const k = g.getActiveUniform(pr, i).name; u[k] = g.getUniformLocation(pr, k); } return { pr, u };
+  }
+  const fxProg = (k) => { if (K.P[k] !== undefined) return K.P[k]; try { K.P[k] = prog(K.gl, HEAD + FX[k][2] + TAIL); } catch (e) { console.warn('FX', FX[k][1], e); K.P[k] = null; } return K.P[k]; };
+  function tex(g, w, h) { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]].forEach(([a, v]) => g.texParameteri(g.TEXTURE_2D, a, v)); if (w) g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null); return t; }
+  function targets(w, h) {
+    const g = K.gl; if (K.tw === w && K.th === h) return; (K.T || []).forEach((x) => { g.deleteTexture(x.t); g.deleteFramebuffer(x.f); });
+    K.T = [0, 1, 2].map(() => { const t = tex(g, w, h), f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); return { t, f }; }); g.bindFramebuffer(g.FRAMEBUFFER, null); K.tw = w; K.th = h;
+  }
+  function gl() {
+    const g = K.cv.getContext('webgl', { antialias: false, preserveDrawingBuffer: true }); if (!g) return null; K.gl = g;
+    const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+    K.grade = prog(g, GRADE); K.copy = prog(g, 'precision highp float;uniform sampler2D uC;uniform vec2 uRes;void main(){gl_FragColor=texture2D(uC,gl_FragCoord.xy/uRes);}');
+    K.srcT = tex(g); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    return g;
+  }
+  async function mic() { if (K.an) return; try { K.an = await A.audio(); } catch (e) { K.an = null; } if (K.an) K.buf = new Uint8Array(K.an.frequencyBinCount); }
+  function frame(now) {
+    if (!K.on) return; requestAnimationFrame(frame);
+    const g = K.gl, S = K.S, dt = Math.min(0.1, Math.max(0.001, (now - K.last) / 1000)); K.last = now;
+    const dpr = Math.min(window.devicePixelRatio || 1, A.dpr || 1.25), cap = A.maxSide || 1280;
+    let w = Math.round(K.cv.clientWidth * dpr), h = Math.round(K.cv.clientHeight * dpr); const sc = Math.min(1, cap / Math.max(w, h)); w = Math.max(2, Math.round(w * sc)); h = Math.max(2, Math.round(h * sc));
+    if (K.cv.width !== w || K.cv.height !== h) { K.cv.width = w; K.cv.height = h; } targets(w, h);
+    let lv = 0; if (S.audio && K.an) { K.an.getByteFrequencyData(K.buf); const hz = K.an.context.sampleRate / K.an.fftSize; let s = 0, n = 0; for (let i = Math.max(1, Math.floor(30 / hz)); i <= Math.ceil(250 / hz); i++) { s += K.buf[i]; n++; } const v = n ? s / n / 255 : 0; K.pk = Math.max(v, K.pk * Math.exp(-dt * 0.35), 0.05); lv = Math.min(1, v / K.pk) * Math.min(1, v * 6); }
+    K.lvl += (lv - K.lvl) * (1 - Math.exp(-dt * (lv > K.lvl ? 20 : 6)));
+    // source
+    let el = null, sw = 0, sh = 0, mir = 0;
+    if (K.vid && K.vid.readyState >= 2) { el = K.vid; sw = el.videoWidth; sh = el.videoHeight; }
+    else if (K.img) { el = K.img; sw = el.naturalWidth; sh = el.naturalHeight; }
+    else { const C = A.source && A.source(); if (C && C.el && C.w && C.h) { el = C.el; sw = C.w; sh = C.h; mir = C.mirror ? 1 : 0; } }
+    let has = 0, cs = [1, 1];
+    if (el && !S.bg) { g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, K.srcT); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); try { if (el !== K.lastImg || el.tagName !== 'IMG') g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, el); K.lastImg = el; has = 1; } catch (e) {} g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false);
+      const ca = sw / sh, sa = w / h; cs = ca > sa ? [sa / ca, 1] : [1, ca / sa]; }
+    const G0 = S.g, gp = (P, out, inp) => { g.useProgram(P.pr); g.bindFramebuffer(g.FRAMEBUFFER, out); g.viewport(0, 0, w, h); };
+    // 1) graded video → T0
+    let P = K.grade; gp(P, K.T[0].f); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, K.srcT); g.uniform1i(P.u.uS, 0); g.uniform2f(P.u.uRes, w, h); g.uniform2f(P.u.uCS, cs[0], cs[1]); g.uniform1f(P.u.uMir, mir); g.uniform1f(P.u.uHas, has); g.uniform1f(P.u.uZm, K.zm || 1);
+    g.uniform4f(P.u.uG1, S.gfx ? 0 : G0.ev, S.gfx ? 0 : G0.br, S.gfx ? 1 : G0.ct, S.gfx ? 1 : G0.sat); g.uniform4f(P.u.uG2, S.gfx ? 0 : G0.vib, S.gfx ? 0 : G0.tmp, S.gfx ? 0 : G0.tnt, S.gfx ? 1 : G0.gm); g.uniform4f(P.u.uG3, S.gfx ? 0 : G0.hi, S.gfx ? 0 : G0.sh, S.gfx ? 0 : G0.bk, S.gfx ? 0 : G0.vg); g.uniform4f(P.u.uG4, S.gfx ? 0 : G0.sharp, S.gfx ? 0 : G0.blur, G0.vop, 0);
+    g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+    // 2) FX layers, ping-pong T0 / T1
+    let cur = 0;
+    S.L.forEach((L, i) => { K.tl[i] += dt * (0.05 + L.sp * 2.0) * (S.gs * 2) * (1 + K.lvl * L.aud * S.audio * 1.5); if (!L.on) return; const FP = fxProg(L.k); if (!FP) return;
+      const nx = cur === 0 ? 1 : 0; g.useProgram(FP.pr); g.bindFramebuffer(g.FRAMEBUFFER, K.T[nx].f); g.viewport(0, 0, w, h);
+      g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, K.T[0].t); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, K.T[cur].t);
+      g.uniform1i(FP.u.uB, 0); g.uniform1i(FP.u.uC, 1); g.uniform2f(FP.u.uRes, w, h); g.uniform1f(FP.u.uT, K.tl[i]); g.uniform2f(FP.u.uCtr, L.x, L.y); const al = K.lvl * L.aud * S.audio;
+      g.uniform1f(FP.u.uSC, Math.min(1.3, L.sc * (1 + al * 0.5))); g.uniform1f(FP.u.uHue, L.hue); g.uniform1f(FP.u.uA, S.audio ? K.lvl : 0.4); g.uniform1f(FP.u.uOp, Math.min(1, L.op * (1 + al))); g.uniform1f(FP.u.uBl, L.bl);
+      g.drawArrays(g.TRIANGLE_STRIP, 0, 4); cur = nx; });
+    // 3) grade over everything when asked, then to screen
+    if (S.gfx) { P = K.grade; const nx = cur === 2 ? 0 : 2; gp(P, K.T[2].f); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, K.T[cur].t); g.uniform1i(P.u.uS, 0); g.uniform2f(P.u.uCS, 1, 1); g.uniform1f(P.u.uMir, 0); g.uniform1f(P.u.uHas, 1); g.uniform1f(P.u.uZm, 1);
+      g.uniform4f(P.u.uG1, G0.ev, G0.br, G0.ct, G0.sat); g.uniform4f(P.u.uG2, G0.vib, G0.tmp, G0.tnt, G0.gm); g.uniform4f(P.u.uG3, G0.hi, G0.sh, G0.bk, G0.vg); g.uniform4f(P.u.uG4, G0.sharp, G0.blur, 1, 0); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); cur = 2; }
+    P = K.copy; g.useProgram(P.pr); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, K.T[cur].t); g.uniform1i(P.u.uC, 0); g.uniform2f(P.u.uRes, w, h); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+    if (K.shot) { K.shot = false; K.cv.toBlob((b) => b && A.save && A.save(b, 'jpg', 'touch-visual-fx-'), 'image/jpeg', 0.95); }
+  }
+  function audioTrack() {
+    if (K.vid && !K.S.mute) { try { if (!K.ac) K.ac = new (window.AudioContext || window.webkitAudioContext)(); if (K.aSrc !== K.vid) { K.mes = K.ac.createMediaElementSource(K.vid); K.dest = K.ac.createMediaStreamDestination(); K.mes.connect(K.dest); K.mes.connect(K.ac.destination); K.aSrc = K.vid; } return K.dest.stream.getAudioTracks()[0]; } catch (e) {} }
+    return A.audioTrack && A.audioTrack();
+  }
+  function rec() {
+    const b = q('fxlRec');
+    if (K.rec) { K.rec.stop(); return; }
+    if (!window.MediaRecorder || !K.cv.captureStream) { say('이 브라우저는 녹화를 못 해요', 2000); return; }
+    const st = K.cv.captureStream(30), tr = audioTrack(); if (tr) st.addTrack(tr);
+    const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+    const ch = []; K.rec = new MediaRecorder(st, mime ? { mimeType: mime, videoBitsPerSecond: 14e6 } : {});
+    K.rec.ondataavailable = (e) => { if (e.data.size) ch.push(e.data); };
+    K.rec.onstop = () => { const t = K.rec.mimeType || mime || 'video/webm'; K.rec = null; b.textContent = '● 녹화'; b.setAttribute('aria-pressed', 'false'); A.save && A.save(new Blob(ch, { type: t }), t.includes('mp4') ? 'mp4' : 'webm', 'touch-visual-fx-'); };
+    if (K.vid) { try { K.vid.currentTime = 0; } catch (e) {} }
+    K.rec.start(500); b.textContent = '■ 멈추기'; b.setAttribute('aria-pressed', 'true');
+  }
+  function open() {
+    if (K.on) return; if (!q('fxl')) build();
+    if (!K.gl) { try { gl(); } catch (e) { console.warn(e); K.gl = null; } if (!K.gl) { A.say && A.say('이 기기에서는 FX 실험실을 쓸 수 없어요'); return; } }
+    q('fxl').hidden = false; K.on = true; K.grp = FX[K.S.L[K.sel].k][0]; sync(); if (A.onOpen) A.onOpen(); K.last = performance.now(); requestAnimationFrame(frame);
+    if (K.vid) K.vid.play().catch(() => {}); say('영상·사진을 불러오고 FX를 겹쳐 보세요. 화면을 끌면 위치가 옮겨져요', 2800); if (K.S.audio) mic();
+  }
+  function close() { if (!K.on) return; if (K.rec) K.rec.stop(); if (K.vid) K.vid.pause(); K.on = false; q('fxl').hidden = true; if (A.onClose) A.onClose(); }
+  function init(adapter) { A = adapter; if (A.button) A.button.onclick = open; }
+  const api = { init, open, close, K, FX, get cv() { return K.cv; } }; window.__FXL = api; return api;
+})();
 // ---- 행성·360 실험실: the camera bent into round worlds. Up to three projection layers stacked (little planet, rabbit hole,
 // crystal ball, mirror ball, 360 band, fisheye, kaleido planet, spiral planet), each with its own size, spin, twist, horizon and
 // blend; fingers drag the centre or bend the space (ripple / twist / bulge / pinch). The camera picture is wrapped without seams.
@@ -2885,12 +3189,12 @@ const VJK = (() => {
 })();
 
 VJK.init({
-  ui: $('vjBox'), get cvs() { return PLAN.K.on ? PLAN.cv : PATK.K.on ? PATK.cv : FRAK.K.on ? FRAK.cv : CANY.K.on ? CANY.cv : GENK.G.on ? GENK.G.cv : cvs; }, vidDefault: '기본 웹캠',
+  ui: $('vjBox'), get cvs() { return FXL.K.on ? FXL.cv : PLAN.K.on ? PLAN.cv : PATK.K.on ? PATK.cv : FRAK.K.on ? FRAK.cv : CANY.K.on ? CANY.cv : GENK.G.on ? GENK.G.cv : cvs; }, vidDefault: '기본 웹캠',
   setVideo: async (id) => { camDev = id; if (id && mirrorCam) $('mirror').click(); await startCam(); },
   setAudio: async (id) => { audDev = id; if (mode === 'cam') await startCam(); },
   count: () => GENK.G.on ? GENK.n : PRESETS.length, index: () => GENK.G.on ? GENK.index : presetIdx, go: (i) => GENK.G.on ? GENK.pick(i) : applyPreset(i),
   random: () => GENK.G.on ? GENK.pick(Math.floor(Math.random() * GENK.n)) : applyPreset(Math.floor(Math.random() * PRESETS.length)), name: (i) => GENK.G.on ? GENK.test.scenes[i] : PRESETS[i].name,
-  hide: () => setPanel(mainEl.classList.contains('wide')), get fullEl() { return PLAN.K.on ? $('plan') : PATK.K.on ? $('patk') : FRAK.K.on ? $('frak') : CANY.K.on ? $('cany') : GENK.G.on ? $('gen') : cvs; },
+  hide: () => setPanel(mainEl.classList.contains('wide')), get fullEl() { return FXL.K.on ? $('fxl') : PLAN.K.on ? $('plan') : PATK.K.on ? $('patk') : FRAK.K.on ? $('frak') : CANY.K.on ? $('cany') : GENK.G.on ? $('gen') : cvs; },
 });
 let genMic = null;
 CANY.init({
@@ -2905,6 +3209,17 @@ CANY.init({
 });
 FRAK.init({
   button: $('frakOpen'), say: (t) => { say(t); setTimeout(() => say(''), 2200); }, dpr: 1.5, maxSide: 1920,
+  source: () => { if ((mode === 'cam' && camStream || mode === 'clip' && clip) && video.readyState >= 2 && video.videoWidth) return { el: video, w: video.videoWidth, h: video.videoHeight, mirror: mode === 'cam' ? !!mirrorCam : !!(clip && clip.mirror) }; return null; },
+  audio: async () => { ensureAudio(); micGain.gain.value = 1; if (!micNode && !genMic) { try { genMic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); ac.createMediaStreamSource(genMic).connect(micGain); } catch (e) { genMic = null; } } return (micNode || genMic) ? analyser : null; },
+  audioTrack: () => (genMic || camStream) && (genMic || camStream).getAudioTracks()[0],
+  save: async (blob, ext, pre) => { const name = pre + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ext;
+    try { const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; if (dl) { await dl.save({ filename: name, data: blob }); return; } } catch (e) { if (e && e.code === 'declined') return; }
+    const file = new File([blob], name, { type: blob.type }); if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); },
+  onOpen: () => VJK.refresh(), onClose: () => VJK.refresh(),
+});
+FXL.init({
+  button: $('fxlOpen'), say: (t) => { say(t); setTimeout(() => say(''), 2200); }, dpr: 2, maxSide: 2560,
   source: () => { if ((mode === 'cam' && camStream || mode === 'clip' && clip) && video.readyState >= 2 && video.videoWidth) return { el: video, w: video.videoWidth, h: video.videoHeight, mirror: mode === 'cam' ? !!mirrorCam : !!(clip && clip.mirror) }; return null; },
   audio: async () => { ensureAudio(); micGain.gain.value = 1; if (!micNode && !genMic) { try { genMic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); ac.createMediaStreamSource(genMic).connect(micGain); } catch (e) { genMic = null; } } return (micNode || genMic) ? analyser : null; },
   audioTrack: () => (genMic || camStream) && (genMic || camStream).getAudioTracks()[0],
@@ -3151,11 +3466,11 @@ void main(){vec2 p=(gl_FragCoord.xy-0.5*uRes)/uRes.y;vec3 d=normalize(vec3(p*1.2
 })();
 VR360.init({
   button: $('vrOpen'), say: (m) => { say(m); setTimeout(() => say(''), 3000); }, mb: () => mbP, save: (b, n) => saveBlob(b, n),
-  source: () => PLAN.K.on ? { el: PLAN.cv, name: '행성·360' } : PATK.K.on ? { el: PATK.cv, name: '무늬 터널' } : FRAK.K.on ? { el: FRAK.cv, name: '프랙탈 터널' } : CANY.K.on ? { el: CANY.cv, name: '협곡 실험실' } : GENK.G.on ? { el: GENK.G.cv, name: '소리 비주얼' } : { el: cvs, name: '스튜디오 화면' },
+  source: () => FXL.K.on ? { el: FXL.cv, name: 'FX·모션그래픽' } : PLAN.K.on ? { el: PLAN.cv, name: '행성·360' } : PATK.K.on ? { el: PATK.cv, name: '무늬 터널' } : FRAK.K.on ? { el: FRAK.cv, name: '프랙탈 터널' } : CANY.K.on ? { el: CANY.cv, name: '협곡 실험실' } : GENK.G.on ? { el: GENK.G.cv, name: '소리 비주얼' } : { el: cvs, name: '스튜디오 화면' },
   audioTrack: () => (genMic || camStream) && (genMic || camStream).getAudioTracks()[0],
 });
 // ---- 즐겨찾기 (shared with the phone page through touchVisual.favs): lab effects switch a block on/off in my chain, panels open
-{ const PANELS = [['planOpen', '행성·360 실험실'], ['patkOpen', '무늬 터널 실험실'], ['frakOpen', '프랙탈 터널 실험실'], ['canyOpen', '협곡 실험실'], ['genOpen', '소리 비주얼'], ['vrOpen', 'VR 360°']];
+{ const PANELS = [['fxlOpen', 'FX·모션그래픽 실험실'], ['planOpen', '행성·360 실험실'], ['patkOpen', '무늬 터널 실험실'], ['frakOpen', '프랙탈 터널 실험실'], ['canyOpen', '협곡 실험실'], ['genOpen', '소리 비주얼'], ['vrOpen', 'VR 360°']];
   const load = () => { try { return JSON.parse(localStorage.getItem('touchVisual.favs') || '[]'); } catch (e) { return []; } };
   const save = (l) => { try { localStorage.setItem('touchVisual.favs', JSON.stringify(l)); } catch (e) {} };
   const esc3 = (t) => String(t).replace(/[&<>"]/g, '');
