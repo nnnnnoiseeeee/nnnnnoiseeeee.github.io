@@ -347,6 +347,10 @@ h1{display:none}
 #dock .qa input[type=range]{flex:1;min-width:0}
 #lensRow{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 10px}
 #lensRow[hidden]{display:none}
+#ghostRow{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;align-self:center;width:min(380px,calc(100% - 28px));padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font:500 11px "Red Hat Text",system-ui,sans-serif;color:rgba(255,255,255,.8)}#ghostRow[hidden]{display:none}
+#ghostRow .gh{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin-bottom:4px}#ghostRow .gs{color:rgba(255,255,255,.55);font-size:10.5px;line-height:1.3}
+#ghostRow button{flex:none;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:12px}#ghostRow button[aria-pressed=true]{border-color:#ffd23f;color:#ffd23f;background:rgba(255,210,63,.14)}
+#ghostRow label{display:grid;grid-template-columns:auto 1fr 22px;align-items:center;gap:6px}#ghostRow input{width:100%;min-width:0;accent-color:#ffd23f}#ghostRow b{font-weight:500;text-align:right;color:#fff}
 #lensRow .lch{display:flex;align-items:flex-start;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
 #lensRow .lch::-webkit-scrollbar{display:none}
 #lensRow .lch button{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;width:50px;border:0;background:none;color:rgba(255,255,255,.75);font:500 10.5px "Red Hat Text",system-ui,sans-serif;cursor:pointer;padding:0}
@@ -548,7 +552,8 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <div id="dockUp"><div id="dockTop">
   <div id="lensRow" hidden><div class="lch" role="group" aria-label="렌즈"><button data-lz="0.5"><i>.5</i><small>초광각</small></button><button data-lz="1"><i>1×</i><small>기본</small></button><button data-lz="2"><i>2×</i><small>망원</small></button><span class="sep"></span><button data-lf="1"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3c-4 4-4 14 0 18M12 3c4 4 4 14 0 18M3 12h18"/></svg></i><small>어안</small></button><button data-lf="2"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14c-4 0-6-3-6-7 2 0 4 1 6 3 2-2 4-3 6-3 0 4-2 7-6 7zM12 10V5"/></svg></i><small>매크로</small></button><button data-lf="3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="8" rx="2"/><rect x="5" y="13" width="14" height="8" rx="2"/></svg></i><small>듀얼</small></button></div><div class="lamt" id="lensAmtRow" hidden><span>렌즈 세기</span><input type="range" id="lensAmt" min="0" max="100" value="70" aria-label="렌즈 세기"><span class="val" id="lensAmtV">70</span></div></div>
   <div id="favBar" hidden></div>
-  <div class="qa"><div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5" aria-pressed="false">.5</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2" aria-pressed="false">2</button><button id="lensBtn" class="lb" aria-pressed="false" aria-label="렌즈 패널"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg><b id="lensBtnL" hidden></b></button></div><span>강도</span><input type="range" id="quickAmt" min="0" max="100" value="60" aria-label="효과 강도"><span class="val" id="quickAmtV">60</span></div>
+  <div id="ghostRow" hidden><div class="gh"><button id="ghostOn" aria-pressed="false">잔상 꺼짐</button><span class="gs">사람이 있으면 플래시로 선명하게 남고, 뒤로 끌린 잔상과 빛 줄기가 생겨요</span></div><label><span>잔상 남김</span><input type="range" data-g="p0" min="0" max="100"><b></b></label><label><span>끌림 길이</span><input type="range" data-g="p1" min="0" max="100"><b></b></label><label><span>플래시 선명</span><input type="range" data-g="p2" min="0" max="100"><b></b></label><label><span>빛 줄기</span><input type="range" data-g="p3" min="0" max="100"><b></b></label><label><span>배경 끌림</span><input type="range" data-g="b1z" min="0" max="100"><b></b></label><label><span>방향</span><input type="range" data-g="b1x" min="0" max="100"><b></b></label><label><span>움직임 따라가기</span><input type="range" data-g="b1y" min="0" max="100"><b></b></label><label><span>흔들림</span><input type="range" data-g="b1w" min="0" max="100"><b></b></label></div>
+  <div class="qa"><div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5" aria-pressed="false">.5</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2" aria-pressed="false">2</button><button id="lensBtn" class="lb" aria-pressed="false" aria-label="렌즈 패널"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg><b id="lensBtnL" hidden></b></button><button id="ghostBtn" class="lb" aria-pressed="false" aria-label="사람 잔상"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="7" r="2.6"/><path d="M15 10v6M12 21l3-5 3 5"/><path d="M4 9h5M3 13h6M5 17h5" opacity=".6"/></svg></button></div><span>강도</span><input type="range" id="quickAmt" min="0" max="100" value="60" aria-label="효과 강도"><span class="val" id="quickAmtV">60</span></div>
   <div class="bar">
     <div class="fx pre" id="presets"></div>
   </div>
@@ -978,6 +983,21 @@ bg=mix(bg,lm(bg)*tc*1.5,uBg2.x);
 vec3 per=mix(S(uv).rgb,texture2D(uOrig,uv).rgb,uBg3.z);
 float e=pm*(1.0-pm)*4.0;vec3 o=mix(bg,per,pm);o=mix(o,max(o,bg),e*uBg2.w);
 c=vec4(o,1.0);`],
+  ['slowsync', '사람 잔상', 'time', [['잔상 남김', 0.6], ['끌림 길이', 0.5], ['플래시 선명', 0.7], ['빛 줄기', 0.5]], `
+/*MAIN*/
+float pm=uSegOn>0.5?PM(uv,5.0,0.5,0.18):0.0;
+vec4 fl=texture2D(uFld,uv);vec2 mv=(fl.rg*255.0-128.0)/127.0;mv.y=-mv.y;float ml=length(mv);
+float an=uBg1.x*6.2832;vec2 dr=vec2(cos(an),sin(an));vec2 au=ml>0.04?-mv/ml:dr;vec2 dd=normalize(mix(dr,au,uBg1.y)+1e-4);vec2 dir=dd/asp;
+float jt=(vn(vec2(uv.y*30.0,uTime*2.5))-0.5)*uBg1.w*1.6;float L=uP.y*0.16*(1.0+jt);
+vec3 acc=vec3(0.0),hl=vec3(0.0);float ws=0.0;
+for(int i=0;i<12;i++){float t=float(i)/11.0;vec3 s=S(uv-dir*L*t).rgb;float w=1.0-0.6*t;acc+=s*w;hl+=max(s-0.55,0.0)*w;ws+=w;}
+vec3 sm=acc/ws+hl/ws*uP.w*2.2;
+float near=uSegOn>0.5?PM(uv-dir*L*0.6,14.0,0.3,0.3):1.0;float amt=mix(uBg1.z,1.0,near);
+vec3 cur=S(uv).rgb;vec3 base=mix(cur,sm,amt);
+vec3 pv=texture2D(uPrev,uv-dir*0.003*(0.4+uP.y)).rgb;
+vec3 tr=max(base,pv*(0.82+uP.x*0.16)*mix(uBg1.z,1.0,max(near,0.3)));tr=mix(base,tr,uP.x);
+vec3 pr=cur*(1.0+uP.z*0.3)+max(cur-0.6,0.0)*uP.z*0.5;
+c=vec4(mix(tr,pr,pm*uP.z),1.0);`],
   ['greyband', '흑백 명암 띠', 'shape', [['명암 세기', 0.7], ['밝은 띠 굵기', 0.5], ['바뀌는 속도', 0.3], ['흑백 대비', 0.5]], `
 /*MAIN*/
 vec2 C=ctr;vec2 d=(uv-C)*asp;
@@ -3646,7 +3666,7 @@ CANY.init({
 });
 // 빨려드는 터널: 무늬 느낌 (pattern shape only) and 색감 (colour) are separate choices, sent to the block as uBg1/uBg2
 const TUNX = (() => { let v = null; try { v = JSON.parse(localStorage.getItem('touchVisual.tunX') || 'null'); } catch (e) {} return v && v.b1 ? v : { b1: [0, 0.75, 0, 0.8], b2: [0.4, 0.35, 0, 0], b3: [0, 0, 0, 0] }; })();
-const tunHalo = () => LABFX.has('tunnel') && Math.round(TUNX.b1[0] * 5) === 4;
+const tunHalo = () => LABFX.has('slowsync') || (LABFX.has('tunnel') && Math.round(TUNX.b1[0] * 5) === 4);
 { const box = $('tunSet'), save = () => { SEGU.U.tunnel = TUNX; try { localStorage.setItem('touchVisual.tunX', JSON.stringify(TUNX)); } catch (e) {} };
   const mark = () => { box.querySelectorAll('[data-tf]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.tf === Math.round(TUNX.b1[0] * 5)))); box.querySelectorAll('[data-tc]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.tc === Math.round(TUNX.b1[2] * 5)))); };
   box.querySelectorAll('input[data-x]').forEach((el) => { const [a, i] = el.dataset.x.split('.'); el.value = Math.round(TUNX[a][+i] * 100); el.oninput = () => { TUNX[a][+i] = el.value / 100; save(); }; });
@@ -3748,6 +3768,19 @@ const RFOG = ZP.make({ id: 'redfog', title: '붉은 안개 터널 실험실', bl
     ['사이키', [['p0', '전체 덮기 (교차)', '띠만', '화면 전체'], ['b2w', '사이키 일렁임', '반듯', '크게 일렁임'], ['b1x', '경계 번짐', '또렷', '흐릿하게'], ['b1w', '사람 실루엣', '안 씀', '사람만 까맣게']]],
     ['빨강·검정 띠', [['p2', '바뀌는 속도', '아주 천천히', '빠르게'], ['p1', '빨강 띠 굵기', '가늘게', '굵게'], ['b1z', '띠 간격', '촘촘', '넓게'], ['b1y', '모양', '사각', '둥근']]]],
   hint: '피사체는 제자리에 있고, 사각 터널 모양의 빨강·검정 띠가 빨아들이는 움직임 없이 그 자리에서 번갈아 뒤집히며 화면 전체를 덮어요. 빨강 띠가 지나갈 때 사람은 검정, 검정 띠가 지나갈 때 사람은 빨강으로 뒤집혀요. ‘전체 덮기’를 내리면 배경에만 띠가 흘러요. 화면을 누르면 띠가 모이는 중심이 그곳으로 옮겨가요. 밝은 색과 어두운 색은 자유롭게 바꿀 수 있어요. 사람 인식이 되면 ‘사람 실루엣’으로 사람만 더 까맣게 남길 수 있어요.' });
+// 사람 잔상 (셔터 위 버튼): slow-sync flash look — the person stays sharp, a dragged ghost and light streaks trail behind
+{ const D = { p: [0.6, 0.5, 0.7, 0.5], b1: [0, 0.6, 0.35, 0.3], b2: [0, 0, 0, 0], b3: [0, 0, 0, 0] };
+  let G = null; try { G = JSON.parse(localStorage.getItem('touchVisual.ghost') || 'null'); } catch (e) {} if (!G || !G.p) G = JSON.parse(JSON.stringify(D));
+  const row = $('ghostRow'), arr = (k) => (k[0] === 'p' ? G.p : G[k.slice(0, 2)]), ix = (k) => (k[0] === 'p' ? +k[1] : 'xyzw'.indexOf(k[2]));
+  const push = () => { LAB_P.slowsync = G.p.slice(); SEGU.U.slowsync = { b1: G.b1, b2: G.b2, b3: G.b3 }; effChain.k = null; try { localStorage.setItem('touchVisual.ghost', JSON.stringify(G)); } catch (e) {} };
+  const sync = () => { const on = LABFX.has('slowsync'); $('ghostOn').textContent = on ? '잔상 켜짐' : '잔상 꺼짐'; $('ghostOn').setAttribute('aria-pressed', String(on)); $('ghostBtn').setAttribute('aria-pressed', String(on || !row.hidden));
+    row.querySelectorAll('[data-g]').forEach((r) => { r.value = Math.round(arr(r.dataset.g)[ix(r.dataset.g)] * 100); r.nextElementSibling.textContent = r.value; }); };
+  row.addEventListener('input', (e) => { const r = e.target; if (!r.dataset.g) return; arr(r.dataset.g)[ix(r.dataset.g)] = r.value / 100; r.nextElementSibling.textContent = r.value; push(); });
+  const setOn = (on) => { if (on) { LABFX.add('slowsync'); SEGU.on = 1; if (!SEG.net) { say('사람 인식 준비 중…'); segLoad().then(() => { say(SEG.net ? '사람이 화면에 들어오면 잔상이 생겨요' : '사람 인식을 못 불러와서 화면 전체에 잔상을 넣었어요'); setTimeout(() => say(''), 2400); }); } }
+    else { LABFX.delete('slowsync'); if (!ZP.ALL.some((x) => x.K.on || LABFX.has(x.block))) SEGU.on = tunHalo() ? 1 : 0; } effChain.k = null; sync(); };
+  $('ghostOn').onclick = () => setOn(!LABFX.has('slowsync'));
+  $('ghostBtn').onclick = () => { row.hidden = !row.hidden; if (!row.hidden && !LABFX.has('slowsync')) setOn(true); sync(); };
+  push(); sync(); window.__GHOST = { setOn, G }; }
 const GBAND = ZP.make({ id: 'greyband', title: '흑백 명암 띠 실험실', block: 'greyband', button: $('gbandOpen'), aud: { 0: ['bass', 0.25] }, ready: '사람 인식이 됐어요. ‘사람은 그대로’로 사람만 띠에서 뺄 수 있어요',
   def: { p: [0.7, 0.5, 0.3, 0.5], b1: [0.6, 0.12, 0.35, 0.4], b2: [0.5, 0.25, 0.25, 0], b3: [0, 0, 0, 0], aud: 1 },
   toggle: ['b3x', '사람에도 띠', '사람은 그대로'],
