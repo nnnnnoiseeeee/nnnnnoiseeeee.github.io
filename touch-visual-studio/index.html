@@ -1601,8 +1601,8 @@ const PATK = (() => {
   const NAMES = ['촉수 꽃', '산호', '만다라', '눈동자', '비늘', '깃털', '성게', '세포', '페이즐리', '결정', '꽃잎 소용돌이', '별빛', '내 사진'];
   const TT = ['물결', '비틀림', '볼록', '오목'];
   const L0 = (k, on, mix, n, sp, tw, hue) => ({ on, k, mix, n, sp, tw, hue });
-  const D = { L: [L0(0, 1, 1, 0.45, 0.35, 0.5, 0), L0(7, 1, 0.5, 0.7, 0.2, 0.6, 0.35), L0(11, 0, 0.6, 0.3, 0.5, 0.4, 0.7)], cam: 0, fog: 0.5, glow: 0.4, sat: 0.6, tt: 0, tamt: 0.6, audio: 1 };
-  const K = { on: false, gl: null, cv: null, u: {}, tr: [0, 0, 0], ptr: new Map(), tch: [], an: null, buf: null, pk: 0.05, bass: 0, bAvg: 0, kick: 0, last: 0, cam: null, pat: null, shot: false, t0: performance.now(), sel: 0 };
+  const D = { L: [L0(0, 1, 1, 0.45, 0.35, 0.5, 0), L0(7, 1, 0.5, 0.7, 0.2, 0.6, 0.35), L0(11, 0, 0.6, 0.3, 0.5, 0.4, 0.7)], cam: 0, fog: 0.5, glow: 0.4, sat: 0.6, tt: 0, tamt: 0.6, audio: 1, fx: null };
+  const K = { on: false, gl: null, cv: null, u: {}, tr: [0, 0, 0], ptr: new Map(), tch: [], an: null, buf: null, pk: 0.05, bass: 0, bAvg: 0, kick: 0, last: 0, cam: null, pat: null, shot: false, t0: performance.now(), sel: 0, fx: false, fxTab: 'fx', fxQ: '' };
   let A = null;
   const q = (id) => document.getElementById(id);
   const load = (k) => { try { return JSON.parse(localStorage.getItem('touchVisual.patlab.' + k) || 'null'); } catch (e) { return null; } };
@@ -1663,6 +1663,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p
 #patkDr.shut{transform:translateY(calc(100% - 44px))}#patkGrip{display:block;margin:0 auto 6px;border:0!important;background:transparent!important;padding:6px 40px!important;font-size:12px;color:rgba(255,255,255,.7)}
 #patk .cr{display:grid;grid-template-columns:auto 1fr 32px;align-items:center;gap:10px;margin:5px 0}#patk .cr input{width:100%;accent-color:#ffd23f}#patk .cr b{font-weight:500;color:rgba(255,255,255,.8);min-width:72px}#patk .cr i{font-style:normal;color:rgba(255,255,255,.55);text-align:right;font-size:11.5px}
 #patk .cs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#patk .pk button{font-size:12px;padding:5px 9px}#patk h4{margin:12px 0 4px;font:700 12px "Red Hat Display",system-ui,sans-serif;color:#ffd23f;letter-spacing:.03em}
+#patk.fxon{background:transparent}#patk.fxon #patkCv{opacity:0}#patk .fxl{display:flex;flex-wrap:wrap;gap:5px;max-height:150px;overflow-y:auto;margin:6px 0}#patk .fxl button{font-size:12px;padding:5px 9px}#patk input[type=search]{width:100%;box-sizing:border-box;background:#1b1b22;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:7px 10px;font:inherit}
 #patkMsg{position:absolute;left:16px;right:16px;top:22%;margin:0;text-align:center;font-size:14px;color:rgba(255,255,255,.85);text-shadow:0 1px 8px #000;pointer-events:none;transition:opacity .6s;opacity:0}
 @media (min-width:900px){#patkDr{left:auto;right:16px;bottom:16px;width:380px;border-radius:18px;max-height:calc(100% - 90px)}}`;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -1675,6 +1676,9 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p
       + '<h4>무늬</h4><div class="cs pk" id="patkPk">' + NAMES.map((n, i) => `<button data-k="${i}">${n}${i === 12 ? '…' : ''}</button>`).join('') + '</div><input type="file" id="patkFile" accept="image/*" hidden>'
       + LS.map(([k, n]) => `<div class="cr"><b>${n}</b><input type="range" data-l="${k}" min="0" max="100" aria-label="${n}"><i></i></div>`).join('')
       + '<h4>전체</h4>' + GS.map(([k, n]) => `<div class="cr"><b>${n}</b><input type="range" data-g="${k}" min="0" max="100" aria-label="${n}"><i></i></div>`).join('')
+      + '<h4>효과 겹치기 · 지금까지 만든 효과 전부</h4><div class="cs"><button id="patkFx">효과 쓰기 꺼짐</button><button id="patkFxClr">효과 모두 끄기</button></div>'
+      + '<div class="cs" id="patkTab"><button data-tab="fx">효과</button><button data-tab="tone">톤</button><button data-tab="lab">실험실 (여러 개)</button></div><input type="search" id="patkQ" placeholder="효과 이름 찾기"><div class="fxl" id="patkFxL"></div>'
+      + '<div class="cr"><b>효과 세기</b><input type="range" id="patkAmt" min="0" max="100" aria-label="효과 세기"><i></i></div>'
       + '<h4>터치 왜곡</h4><div class="cs" id="patkTT">' + TT.map((n, i) => `<button data-tt="${i}">${n}</button>`).join('') + '</div>'
       + '<div class="cs"><button id="patkAud">저음에 반응</button><button id="patkReset">처음 값으로</button></div>'
       + '<h4>빠른 슬롯 · 누르면 불러오기, 꾹 누르면 저장</h4><div class="cs">' + [1, 2, 3].map((n) => `<button data-slot="${n}">슬롯 ${n}</button>`).join('') + '</div>'
@@ -1694,16 +1698,33 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p
     q('patkAud').onclick = () => { K.S.audio = K.S.audio ? 0 : 1; sync(); save(); if (K.S.audio) mic(); };
     q('patkReset').onclick = () => { K.S = fix(null); sync(); save(); say('처음 값으로 돌렸어요', 1200); };
     document.querySelectorAll('#patk [data-slot]').forEach((b) => { let tm = 0, long = false;
-      b.addEventListener('pointerdown', () => { long = false; tm = setTimeout(() => { long = true; store('slot' + b.dataset.slot, K.S); try { navigator.vibrate && navigator.vibrate(25); } catch (e) {} say('슬롯 ' + b.dataset.slot + '에 저장했어요', 1400); sync(); }, 650); });
+      b.addEventListener('pointerdown', () => { long = false; tm = setTimeout(() => { long = true; fxSave(); store('slot' + b.dataset.slot, K.S); try { navigator.vibrate && navigator.vibrate(25); } catch (e) {} say('슬롯 ' + b.dataset.slot + '에 저장했어요', 1400); sync(); }, 650); });
       ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, () => clearTimeout(tm)));
-      b.addEventListener('click', () => { if (long) return; const v = load('slot' + b.dataset.slot); if (!v) { say('비어 있어요. 꾹 누르면 지금 설정이 저장돼요', 2000); return; } K.S = fix(v); sync(); save(); say('슬롯 ' + b.dataset.slot + ' 불러옴', 1200); });
+      b.addEventListener('click', () => { if (long) return; const v = load('slot' + b.dataset.slot); if (!v) { say('비어 있어요. 꾹 누르면 지금 설정이 저장돼요', 2000); return; } K.S = fix(v); if (A.fx && K.S.fx) { fxMode(!!K.S.fx.on); if (K.fx) A.fx.set(K.S.fx); } sync(); save(); say('슬롯 ' + b.dataset.slot + ' 불러옴', 1200); });
       b.addEventListener('contextmenu', (e) => e.preventDefault()); });
+    q('patkFx').onclick = () => fxMode(!K.fx);
+    q('patkFxClr').onclick = () => { if (A.fx) { A.fx.clear(); fxSave(); fxDraw(); } };
+    q('patkTab').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { K.fxTab = b.dataset.tab; fxDraw(); } });
+    q('patkQ').oninput = (e) => { K.fxQ = e.target.value.trim(); fxDraw(); };
+    q('patkFxL').addEventListener('click', (e) => { const b = e.target.closest('[data-fx]'); if (!b || !A.fx) return; if (!K.fx) fxMode(true); A.fx.toggle(b.dataset.fx); fxSave(); setTimeout(fxDraw, 30); });
+    q('patkAmt').oninput = (e) => { if (!A.fx) return; A.fx.amt(e.target.value / 100); e.target.nextElementSibling.textContent = e.target.value; fxSave(); };
     q('patkShot').onclick = () => { K.shot = true; }; q('patkRec').onclick = rec;
     const cv = K.cv, at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height]; };
     cv.addEventListener('pointerdown', (e) => { try { cv.setPointerCapture(e.pointerId); } catch (er) {} const [x, y] = at(e); const t = { x, y, age: 0, w: 1, live: true, id: e.pointerId }; K.ptr.set(e.pointerId, t); K.tch.push(t); });
     cv.addEventListener('pointermove', (e) => { const t = K.ptr.get(e.pointerId); if (!t) return; const [x, y] = at(e); const mv = Math.hypot(x - t.x, y - t.y); t.x = x; t.y = y; if (K.S.tt === 0 && mv > 0.04) { t.live = false; const n = { x, y, age: 0, w: 1, live: true, id: e.pointerId }; K.ptr.set(e.pointerId, n); K.tch.push(n); } });
     const up = (e) => { const t = K.ptr.get(e.pointerId); if (t) t.live = false; K.ptr.delete(e.pointerId); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  }
+  // effects from the rest of the app: the pattern picture becomes the app's own source, so every effect works on it
+  function fxMode(on) { if (!A.fx) { say('이 화면에서는 효과 겹치기를 쓸 수 없어요', 1800); return; } if (!on && K.fx) fxSave(); K.fx = on; q('patk').classList.toggle('fxon', on); A.fx.mode(on); if (on) fxSave(); else if (K.S.fx) { K.S.fx.on = 0; store('now', K.S); } fxDraw(); }
+  function fxSave() { if (!A.fx) return; K.S.fx = Object.assign(A.fx.state(), { on: K.fx ? 1 : 0 }); store('now', K.S); }
+  function fxDraw() {
+    const box = q('patkFxL'); if (!box) return; const b = q('patkFx'); b.textContent = K.fx ? '효과 쓰기 켜짐' : '효과 쓰기 꺼짐'; b.setAttribute('aria-pressed', String(K.fx));
+    document.querySelectorAll('#patk [data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.tab === K.fxTab)));
+    if (!A.fx) { box.innerHTML = '<small style="color:rgba(255,255,255,.55)">휴대폰 화면에서 쓸 수 있어요</small>'; return; }
+    const qq = K.fxQ, list = A.fx.list().filter((f) => (qq ? f.name.includes(qq) : f.group === K.fxTab));
+    box.innerHTML = list.map((f) => `<button data-fx="${f.id}" aria-pressed="${f.on}">${f.name.replace(/[&<>"]/g, '')}</button>`).join('') || '<small style="color:rgba(255,255,255,.55)">찾는 효과가 없어요</small>';
+    const a = q('patkAmt'); a.value = Math.round(A.fx.getAmt() * 100); a.nextElementSibling.textContent = a.value;
   }
   function sync() {
     const S = K.S, L = S.L[K.sel];
@@ -1715,10 +1736,11 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p
     document.querySelectorAll('#patk [data-tt]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.tt === S.tt)));
     q('patkAud').setAttribute('aria-pressed', String(!!S.audio));
     document.querySelectorAll('#patk [data-slot]').forEach((b) => { b.textContent = '슬롯 ' + b.dataset.slot + (load('slot' + b.dataset.slot) ? ' ●' : ''); });
+    fxDraw();
   }
   const say = (t, ms) => { const m = q('patkMsg'); if (!m) return; m.textContent = t; m.style.opacity = t ? '1' : '0'; clearTimeout(say.tm); if (t && ms) say.tm = setTimeout(() => { m.style.opacity = '0'; }, ms); };
   function gl() {
-    const g = K.cv.getContext('webgl', { antialias: false, preserveDrawingBuffer: false }); if (!g) return null;
+    const g = K.cv.getContext('webgl', { antialias: false, preserveDrawingBuffer: true }); if (!g) return null;
     const mk = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
     const pr = g.createProgram(); g.attachShader(pr, mk(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}')); g.attachShader(pr, mk(g.FRAGMENT_SHADER, FS));
     g.bindAttribLocation(pr, 0, 'a'); g.linkProgram(pr); g.useProgram(pr);
@@ -1754,13 +1776,14 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p
     g.uniform4fv(u.uL, S.L.flatMap((L) => [L.k === 12 && !K.pat ? 0 : L.k, L.mix, L.n, L.on])); g.uniform4fv(u.uL2, S.L.flatMap((L, i) => [K.tr[i], L.tw, L.hue, 0]));
     g.uniform4f(u.uG, S.cam, S.fog, S.glow, S.sat); g.uniform4fv(u.uTch, T); g.uniform2f(u.uTT, S.tt, S.tamt); g.uniform1f(u.uBass, kick * 0.8 + K.bass * S.audio * 0.2);
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+    if (K.shot && K.fx && A.fx) { K.shot = false; A.fx.photo(); }
     if (K.shot) { K.shot = false; K.cv.toBlob((b) => b && A.save && A.save(b, 'jpg', 'touch-visual-pattern-'), 'image/jpeg', 0.95); }
   }
   function rec() {
     const b = q('patkRec');
     if (K.rec) { K.rec.stop(); return; }
     if (!window.MediaRecorder || !K.cv.captureStream) { say('이 브라우저는 녹화를 못 해요', 2000); return; }
-    const st = K.cv.captureStream(30), tr = A.audioTrack && A.audioTrack(); if (tr) st.addTrack(tr);
+    const st = (K.fx && A.fx ? A.fx.canvas() : K.cv).captureStream(30), tr = A.audioTrack && A.audioTrack(); if (tr) st.addTrack(tr);
     const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
     const ch = []; K.rec = new MediaRecorder(st, mime ? { mimeType: mime, videoBitsPerSecond: 12e6 } : {});
     K.rec.ondataavailable = (e) => { if (e.data.size) ch.push(e.data); };
@@ -1770,10 +1793,10 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p
   function open() {
     if (K.on) return; if (!q('patk')) build();
     if (!K.gl) { try { K.gl = gl(); } catch (e) { console.warn(e); K.gl = null; } if (!K.gl) { A.say && A.say('이 기기에서는 무늬 터널 실험실을 쓸 수 없어요'); return; } }
-    q('patk').hidden = false; K.on = true; sync(); if (A.onOpen) A.onOpen(); K.last = performance.now(); requestAnimationFrame(frame);
+    q('patk').hidden = false; K.on = true; if (A.onOpen) A.onOpen(); if (A.fx && K.S.fx && K.S.fx.on) fxMode(true); sync(); K.last = performance.now(); requestAnimationFrame(frame);
     say('겹마다 무늬를 고르고, 화면을 만져서 휘게 해 보세요', 2600); if (K.S.audio) mic();
   }
-  function close() { if (!K.on) return; if (K.rec) K.rec.stop(); K.on = false; q('patk').hidden = true; if (A.onClose) A.onClose(); }
+  function close() { if (!K.on) return; if (K.rec) K.rec.stop(); if (K.fx && A.fx) { A.fx.mode(false); } K.fx = false; q('patk').classList.remove('fxon'); K.on = false; q('patk').hidden = true; if (A.onClose) A.onClose(); }
   function init(adapter) { A = adapter; if (A.button) A.button.onclick = open; }
   const api = { init, open, close, K, get cv() { return K.cv; } }; window.__PATK = api; return api;
 })();
