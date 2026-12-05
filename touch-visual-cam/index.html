@@ -398,6 +398,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 #menu .vjb{display:flex;gap:6px}#menu .vjb button{flex:1;border:1px solid var(--line);background:transparent;color:#fff;border-radius:999px;padding:7px 4px;font:500 12px "Red Hat Text",system-ui,sans-serif;cursor:pointer}
 #menu .vjb button[aria-pressed=true]{background:#ffd23f;color:#000;border-color:#ffd23f}
 #menu .vjn{margin:0;font-size:11.5px;line-height:1.4;color:var(--soft)}
+.lnb{display:inline-flex;gap:3px;align-items:center}.lnb button{padding:7px 9px!important;min-width:34px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -1289,7 +1290,9 @@ let lz = 1, zoom = 1, lensK = 1, hwZoom = null, pinch = null, camId = null, cams
 const ULTRA_RE = /ultra\s*-?\s*wide|ultrawide|초광각|ultra\s*grand|ultra\s*gran|超広角|超广角|0[.,]5\s*x/i;
 const FRONT_RE = /front|전면|user|facetime|前面|前置/i;
 const clampZ = (z) => Math.min(4, Math.max(0.5, z));
+function lensSync() { const near = [0.5, 1, 2].reduce((a, b) => (Math.abs(b - lz) < Math.abs(a - lz) ? b : a)); document.querySelectorAll('.lnb [data-lnz]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.lnz === near))); }
 function showZoom() {
+  lensSync();
   const bs = $('zoomBar').querySelectorAll('[data-z]'); const near = [0.5, 1, 2].reduce((a, b) => (Math.abs(b - lz) < Math.abs(a - lz) ? b : a));
   document.querySelectorAll('#lensRow [data-lz]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.lz === near)));
   bs.forEach((b) => { const z = +b.dataset.z, act = z === near; b.setAttribute('aria-pressed', String(act)); b.textContent = act ? (Math.round(lz * 10) / 10) + '×' : (z === 0.5 ? '.5' : String(z)); });
@@ -4161,7 +4164,13 @@ document.addEventListener('click', (e) => { const b = e.target.closest && e.targ
 // a ⚡ button on every lab panel's top bar and next to the shutter; each tap goes 끔 → 찍을 때 → 계속 → 박자
 function flashButtons() {
   document.querySelectorAll('#frak .ct, #patk .ct, #cany .ct, #gen .ct, #plan .ct, #fxl .ct, .zp .ct').forEach((ct) => { if (ct.querySelector('.flb')) return; const b = document.createElement('button'); b.className = 'flb'; b.type = 'button'; b.setAttribute('aria-label', '플래시');
-    b.onclick = () => FLASH.set((FLASH.mode + 1) % 4); const sp = ct.querySelector('span[style*="flex:1"]'); if (sp) sp.after(b); else ct.appendChild(b); });
+    b.onclick = () => FLASH.set((FLASH.mode + 1) % 4); const sp = ct.querySelector('span[style*="flex:1"]'); if (sp) sp.after(b); else ct.appendChild(b);
+    if (ct.closest('#gen')) return; const g = document.createElement('span'); g.className = 'lnb'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', '카메라 렌즈');
+    g.innerHTML = '<button type="button" data-lnz="0.5" aria-label="초광각 0.5배">.5</button><button type="button" data-lnz="1" aria-label="기본 1배">1×</button><button type="button" data-lnz="2" aria-label="망원 2배">2×</button><button type="button" data-lnf aria-label="앞뒤 카메라 바꾸기">⇄</button>';
+    g.onclick = async (e) => { const z = e.target.closest('[data-lnz]'), fl = e.target.closest('[data-lnf]'); if (src !== 'cam') { say('카메라 화면에서 쓸 수 있어요'); setTimeout(() => say(''), 1600); return; }
+      if (fl) { $('flip').onclick(); return; } if (z) { if (+z.dataset.lnz < 0.95 && facing === 'user') { facing = 'environment'; camId = null; await startCam(); } setZoom(+z.dataset.lnz); } };
+    if (sp) sp.before(g); else ct.appendChild(g); });
+  lensSync();
   FLASH.subs.forEach((f) => f());
 }
 { const shot0 = $('shot').onclick; $('shot').onclick = (e) => { if (FLASH.mode === 1 && capMode !== 'video' && !photoReq && src === 'cam') { FLASH.pop(420); setTimeout(() => shot0(e), FLASH.torch || facing === 'user' ? 260 : 60); return; } shot0(e); }; }
@@ -4253,7 +4262,7 @@ const SPOT = ZP.make({ id: 'spotwin', title: '스포트라이트 창 실험실',
     tl.addEventListener('pointerup', up); tl.addEventListener('pointercancel', up);
     tl.addEventListener('wheel', (e) => { e.preventDefault(); const S = K.S; if (e.shiftKey) S.b2[0] = ((S.b2[0] + e.deltaY * 0.0006) % 1 + 1) % 1; else { const k = -e.deltaY * 0.0008; S.b1[2] = cl(S.b1[2] + k); S.b1[3] = cl(S.b1[3] + k); } api.sync(); clearTimeout(tl.tm); tl.tm = setTimeout(done, 300); }, { passive: false });
   } });
-const CAMC = ZP.make({ id: 'camcord', title: '올드 캠코더 실험실', block: 'camcord', button: $('camcOpen'), aud: { 1: ['bass', 0.15] }, ready: '',
+const CAMC = ZP.make({ id: 'camcord', title: '올드 캠코더 실험실', block: 'camcord', button: $('camcOpen'), aud: { 1: ['bass', 0.15] }, noSeg: true, ready: '',
   def: { p: [0.3, 0.15, 0.7, 0.25], b1: [0.38, 0.55, 0.05, 0.5], b2: [0.55, 0.35, 0, 0], b3: [0, 0.35, 0.2, 0], aud: 0 },
   presets: [['DV 캠', { p: [0.3, 0.15, 0.7, 0.25], b1: [0.38, 0.55, 0.05, 0.5], b2: [0.55, 0.35, 0, 0], b3: [0, 0.35, 0.2, 0] }],
     ['8mm 테이프', { p: [0.55, 0.4, 0.45, 0.5], b1: [0.66, 0.62, 0.25, 0.45], b2: [0.62, 0.45, 0, 0], b3: [0, 0.5, 0.35, 0] }],
