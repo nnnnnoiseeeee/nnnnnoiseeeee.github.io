@@ -1082,7 +1082,7 @@ async function startCam() {
   if (taking) stopTake();
   video.pause(); setMode('cam'); stopCam();
   const [rw, rh] = RES[$('camRes').value];
-  const vc = { ...(camDev ? { deviceId: { exact: camDev } } : {}), width: { ideal: rw }, height: { ideal: rh }, frameRate: { ideal: 30 } };
+  const vc = { ...(camDev ? { deviceId: { exact: camDev } } : (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? { facingMode: 'environment' } : {})), width: { ideal: rw }, height: { ideal: rh }, frameRate: { ideal: 30 } };
   try { camStream = await navigator.mediaDevices.getUserMedia({ video: vc, audio: { ...(audDev ? { deviceId: { exact: audDev } } : {}), echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
   catch (e) { try { camStream = await navigator.mediaDevices.getUserMedia({ video: vc }); } catch (e2) { camStream = null; } }
   if (!camStream) { $('camInfo').textContent = ''; say('웹캠을 켤 수 없어요. 브라우저 주소창 옆에서 카메라 권한을 허용해 주세요. 영상 파일은 바로 열 수 있어요.'); return; }

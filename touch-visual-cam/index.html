@@ -1012,7 +1012,7 @@ function resize(w, h, ptsW, ptsH) {
 // ---- sources: camera or picked file (black until the camera starts)
 const blank = document.createElement('canvas'); blank.width = blank.height = 4;
 const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.loop = true;
-let img = null, src = 'cam', facing = 'user', camStream = null;
+let img = null, src = 'cam', facing = 'environment', camStream = null;
 function setSrc(s) { src = s; if (micGain) micGain.gain.value = s === 'file' && !img ? 0 : 1; $('play').hidden = !(s === 'file' && !img); $('fit').hidden = s !== 'file'; ['Cam', 'File'].forEach((k) => $('src' + k).setAttribute('aria-pressed', String(s === k.toLowerCase()))); $('flip').hidden = s !== 'cam'; $('torch').hidden = s !== 'cam'; if (s !== 'cam') setTorch(false, true); $('lens').hidden = s !== 'cam' || facing !== 'environment' || cams.length < 2; }
 // ---- zoom: logical zoom (what the pills show) = lens factor × digital zoom.
 // 0.5× uses the real ultra-wide lens: after permission the camera list is read again (labels only appear then),
