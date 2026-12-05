@@ -631,7 +631,7 @@ let MASTER = (() => { try { const q = new URLSearchParams(location.search).get('
 const preName = (pr) => (MASTER && pr.mname) || pr.name;
 function setMaster(on) { MASTER = on; try { if (on) localStorage.setItem('touchVisual.master', '1'); else localStorage.removeItem('touchVisual.master'); } catch (e) {} }
 // Every block parameter can be wired to an input (touch, finger position, sound bands, time waves), like patching nodes.
-const CH_HEAD = `precision highp float;uniform sampler2D uIn;uniform sampler2D uPrev;uniform sampler2D uFld;uniform vec2 uView;uniform vec2 uPts;uniform float uTime;uniform vec4 uP;uniform vec4 uT;uniform sampler2D uOrig;uniform vec4 uQ;uniform sampler2D uHand;uniform float uHandOn;
+const CH_HEAD = `precision highp float;uniform sampler2D uIn;uniform sampler2D uPrev;uniform sampler2D uFld;uniform vec2 uView;uniform vec2 uPts;uniform float uTime;uniform vec4 uP;uniform vec4 uT;uniform sampler2D uOrig;uniform vec4 uQ;uniform sampler2D uHand;uniform float uHandOn;uniform sampler2D uPat;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}
 float fb(vec2 p){float s=0.0,a=0.5;for(int i=0;i<4;i++){s+=a*vn(p);p*=2.03;a*=0.5;}return s;}
@@ -649,6 +649,8 @@ const CH_FLD = { tex: null };
 const CH_ORIG = { tex: null, t: null };
 // hands seen by the camera, drawn in screen space: r = hand, gb = which way the hand moves (128 = still). Phone page only.
 const HAND = { tex: null };
+// my own photo used as the 무늬 터널 pattern (unit 5)
+const PAT = { tex: null };
 // fisheye (peephole) state for the chain passes: [on, circle radius in points]. Set every frame by the renderer.
 let PEEP = [0, 0];
 const peepR = (pw, ph) => Math.min(pw, ph) * 0.42;
@@ -700,6 +702,30 @@ const BLOCKS = Object.fromEntries([
   ['dolly', '달리 줌', 'shape', [['세기', 0.6], ['길이', 0.5], ['방향', 0]], 'float T=4.0+uP.y*14.0;float ph=fract(uTime/T);float pr=smoothstep(0.0,0.86,ph)*(1.0-smoothstep(0.9,1.0,ph));float ph2=fract((uTime-0.08)/T);float pr2=smoothstep(0.0,0.86,ph2)*(1.0-smoothstep(0.9,1.0,ph2));float spd=clamp(abs(pr-pr2)*25.0,0.0,1.0);float dir=uP.z>0.5?-1.0:1.0;vec2 d=(uv-ctr)*asp;float r=length(d);float w=smoothstep(0.05,0.8,r);float A=uP.x*0.6*pr;vec2 m=d*(1.0-dir*A*w)/(1.0+dir*A*0.08*(1.0-w));vec2 tg=d/max(r,1e-4);vec4 a=vec4(0.0);for(int i=0;i<7;i++){float f=(float(i)/6.0-0.5)*w*(0.004+spd*0.03);a+=S(ctr+(m+tg*f)/asp);}c=a/7.0;'],
   ['planet2', '토끼굴', 'shape', [['행성↔토끼굴', 0.85], ['자동 회전', 0.45], ['크기', 0.35]], 'vec2 C2=uT.w>0.5&&uT.z<1.5?uT.xy:vec2(0.5,0.5);vec2 d=(uv-C2)*asp;float r=length(d);float a=atan(d.y,d.x);float R=0.18+uP.z*0.55;float t=atan(r/R)/1.5708;float hole=step(0.5,uP.x);float curl=abs(uP.x-0.5)*2.0;float tt=mix(t,pow(t,0.6),curl);float sy=mix(tt,1.0-tt,hole);float u=a/6.2832+0.25+uTime*(uP.y-0.5)*0.12;u=abs(fract(u)*2.0-1.0);vec2 su=vec2(mix(0.02,0.98,u),mix(0.02,0.98,sy));c=S(su);float rim=smoothstep(0.92,1.0,t)*(1.0-hole);c.rgb=mix(c.rgb,S(vec2(su.x,0.98)).rgb,rim*0.5);'],
   ['motionmosh', '움직임 깨짐', 'time', [['깊이', 0.7], ['블록 크기', 0.4], ['색 깨짐', 0.5]], 'vec2 bs=vec2(12.0+uP.y*28.0)/uView;vec2 bid=floor(uv/bs);vec2 bc=(bid+0.5)*bs;vec4 f=texture2D(uFld,uv);vec2 v=(f.rg*255.0-128.0)/127.0;v=vec2(v.x,-v.y);vec4 fb2=texture2D(uFld,bc);vec2 vb=(fb2.rg*255.0-128.0)/127.0;vb=vec2(vb.x,-vb.y);float m=smoothstep(0.03,0.3,f.b);float mb=smoothstep(0.03,0.3,fb2.b);float n=h21(bid+floor(uTime*6.0));float A=0.012+0.05*uP.x;vec2 sq=v*A*(1.0+2.0*m);vec2 sw=vec2(sin(uv.y*18.0+uTime*3.0),cos(uv.x*14.0-uTime*2.0))*0.006*m*uP.x;vec3 cam=S(uv-sq*0.6+sw).rgb;vec2 q=uv-sq-sw;q=mix(q,q-vb*A*1.5*step(0.55,n),mb);vec3 pr=texture2D(uPrev,q).rgb;vec3 br=vec3(texture2D(uPrev,q+sq*0.5).r,pr.g,texture2D(uPrev,q-sq*0.5).b);br=mix(pr,br,uP.z);br=mix(br,hrot(br,(n-0.5)*uP.z*1.6),mb*step(0.82,n)*uP.z);float still=1.0-max(m,mb);float keep=mix(0.95+uP.x*0.03,0.992,1.0-still);keep*=1.0-0.5*step(0.35,lm(abs(cam-pr)))*still;c=vec4(mix(cam,br,keep),1.0);'],
+  ['pattun', '무늬 터널', 'shape', [['속도', 0.35], ['무늬 비중', 0.85], ['개수·꼬임', 0.5], ['무늬', 0]], `
+#define TAU 6.2831853
+vec3 pal(float t){return 0.5+0.5*cos(TAU*(t+vec3(0.0,0.33,0.67)));}
+vec2 h22(vec2 p){return vec2(h21(p),h21(p+19.19));}
+vec4 PAT(vec2 f,vec2 id,float t,float k){vec2 p=f-0.5;float r=length(p);float a=atan(p.y,p.x);float h=h21(id);vec3 c1=pal(h*0.5+uTime*0.03+k*0.2);vec3 c2=pal(h*0.5+0.45+uTime*0.03);float m=0.0;vec3 col=c1;
+ if(k<0.5){float aa=a+sin(r*9.0-t*2.0+h*6.0)*0.6;float arm=smoothstep(0.35,0.9,cos(aa*9.0));m=arm*smoothstep(0.5,0.42,r)*smoothstep(0.03,0.09,r);col=mix(c1,vec3(1.0,0.6,0.2),smoothstep(0.28,0.45,r))*(0.5+0.8*arm);float ctr=smoothstep(0.1,0.05,r)*(0.6+0.4*pow(max(cos(a*9.0),0.0),2.0));m=max(m,ctr);col=mix(col,c2*1.4,ctr);}
+ else if(k<1.5){float n=fb(f*3.0+id*7.0+t*0.1);float br=1.0-abs(n*2.0-1.0);m=smoothstep(0.78,0.92,br)*smoothstep(0.55,0.3,r);col=mix(c1,c2,n)*(0.6+br);}
+ else if(k<2.5){float pet=abs(cos(a*6.0+r*4.0));float ring=fract(r*7.0-t*0.5);m=smoothstep(0.5,0.47,r)*(smoothstep(0.5,0.9,pet)*0.7+smoothstep(0.1,0.0,abs(ring-0.5)-0.3)*0.6);col=mix(c1,c2,step(0.5,fract(r*3.5)))*(0.6+pet*0.6);}
+ else if(k<3.5){float R=0.36+0.06*h;float iris=smoothstep(R,R-0.02,r);float pu=smoothstep(R*0.38,R*0.3,r);float fib=0.6+0.4*cos(a*30.0+h*9.0);m=iris;col=mix(c1*fib,vec3(0.02),pu)+vec3(1.0)*smoothstep(0.06,0.0,length(p-vec2(-0.08,0.09)));col*=0.4+0.6*smoothstep(R,R*0.5,r);}
+ else if(k<4.5){vec2 q=vec2(f.x+0.5*mod(id.y,2.0),f.y);vec2 qi=fract(q)-vec2(0.5,0.0);float rr=length(qi);m=smoothstep(0.56,0.52,rr);float rim=smoothstep(0.42,0.54,rr);col=mix(c1,c2,rr*1.5)*(0.6+rim*0.8);}
+ else if(k<5.5){float ax=abs(p.x);float barb=pow(abs(sin((p.y+ax*0.8)*40.0)),3.0);m=smoothstep(0.32,0.28,ax/(0.5-abs(p.y)*0.9+0.001)*0.3)*smoothstep(0.5,0.4,abs(p.y));m*=0.5+0.5*barb;m=max(m,smoothstep(0.015,0.0,ax)*step(abs(p.y),0.45));col=mix(c1,c2,ax*3.0)*(0.6+barb*0.6);}
+ else if(k<6.5){float sp=pow(max(cos(a*22.0+h*3.0),0.0),30.0);m=max(sp*smoothstep(0.5,0.1,r),smoothstep(0.12,0.09,r));col=mix(c2,c1,r*2.0)*(0.7+sp);}
+ else if(k<7.5){vec2 g=f*2.0;vec2 gi=floor(g),gf=fract(g);float d1=9.0,d2=9.0;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2 pp=o+0.5+0.35*sin(t+TAU*h22(gi+o+id*3.0))-gf;float d=dot(pp,pp);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}float e=sqrt(d2)-sqrt(d1);m=smoothstep(0.04,0.12,e);col=mix(c2,c1,smoothstep(0.1,0.5,e))+vec3(1.0,0.7,0.3)*smoothstep(0.12,0.04,sqrt(d1));}
+ else if(k<8.5){vec2 q=p*vec2(1.0,1.3);q.x+=0.18*q.y*q.y*6.0;float body=length(q+vec2(0.0,0.08))-(0.28-0.25*smoothstep(-0.1,0.4,q.y));m=smoothstep(0.01,-0.01,body);float rings=0.5+0.5*cos(body*70.0);col=mix(c1,c2,rings)*(0.6+0.6*rings);}
+ else if(k<9.5){vec2 q=abs(p);float hex=max(q.x*0.866+q.y*0.5,q.y);float fac=floor((a+3.1416)/(TAU/6.0));m=smoothstep(0.42,0.4,hex);col=mix(c1,c2,h21(vec2(fac,h)))*(0.5+0.8*(1.0-hex*2.0))+vec3(1.0)*smoothstep(0.02,0.0,abs(hex-0.4));}
+ else if(k<10.5){float sw=a+r*10.0-t;float pet=pow(max(cos(sw*5.0),0.0),3.0);m=pet*smoothstep(0.5,0.45,r);col=mix(c1,c2,fract(sw/TAU*5.0))*(0.5+pet);}
+ else if(k<11.5){float st=pow(max(cos(a*5.0+h*6.0),0.0),4.0);float s=smoothstep(0.42*st+0.06,0.42*st+0.02,r);float gl=0.04/(r+0.04)*0.3;m=max(s,gl);col=mix(c2,vec3(1.0,0.9,0.6),smoothstep(0.15,0.0,r))*(0.6+s);}
+ else{vec3 ph=texture2D(uPat,f).rgb;m=smoothstep(0.5,0.42,max(abs(p.x),abs(p.y)));col=ph;}
+ return vec4(col,m);}
+/*MAIN*/vec2 d=(uv-ctr)*asp;float r=max(length(d),1e-4);float N=floor(5.0+uP.z*9.0);float tw=(uP.z-0.5)*1.5;float t=uTime*(0.05+uP.x*0.6);float K=floor(uP.w*12.0+0.5);
+float U=(atan(d.y,d.x)/TAU+0.5)*N;float V=log(r)*N/TAU;
+vec4 L=vec4(0.0);for(int i=1;i>=0;i--){float o=float(i)*0.5;vec2 g=vec2(U+V*tw*0.15+o+t*0.3*float(i),V-t*N*0.25+o);vec2 id=floor(g);id.x=mod(id.x,N);vec4 q=PAT(fract(g),id+float(i)*31.0,uTime,K);q.rgb*=1.0-0.35*float(i);L.rgb=mix(L.rgb,q.rgb,q.a);L.a=max(L.a,q.a);}
+float fade=smoothstep(0.015,0.09,r);vec3 cam=S(uv).rgb;float amt=uP.y*fade;
+vec3 under=cam*(1.0-0.75*uP.y)*(0.4+0.6*smoothstep(0.0,0.5,r));c=vec4(mix(under,L.rgb*(0.8+0.5*lm(cam)+0.4*uP.y),L.a*amt),1.0);`],
   ['handmosh', '손만 깨짐', 'time', [['깊이', 0.75], ['블록 크기', 0.4], ['색 깨짐', 0.55]], 'vec2 bs=vec2(12.0+uP.y*28.0)/uView;vec2 bid=floor(uv/bs);vec2 bc=(bid+0.5)*bs;vec4 hk=texture2D(uHand,uv);float hmk=smoothstep(0.06,0.45,hk.r)*uHandOn;vec2 hv=(hk.gb*255.0-128.0)/127.0;vec4 hk2=texture2D(uHand,bc);float hmb=smoothstep(0.06,0.45,hk2.r)*uHandOn;vec2 hvb=(hk2.gb*255.0-128.0)/127.0;vec4 f=texture2D(uFld,uv);vec2 v=(f.rg*255.0-128.0)/127.0;v=vec2(v.x,-v.y);v=mix(v,hv*1.6,0.6)*hmk;vec4 fb2=texture2D(uFld,bc);vec2 vb=(fb2.rg*255.0-128.0)/127.0;vb=vec2(vb.x,-vb.y);vb=mix(vb,hvb*1.6,0.6)*hmb;float m=max(smoothstep(0.03,0.3,f.b),smoothstep(0.02,0.22,length(hv)))*hmk;float mb=max(smoothstep(0.03,0.3,fb2.b),smoothstep(0.02,0.22,length(hvb)))*hmb;float n=h21(bid+floor(uTime*6.0));float A=0.02+0.07*uP.x;vec2 sq=v*A*(1.0+2.0*m);vec2 sw=vec2(sin(uv.y*18.0+uTime*3.0),cos(uv.x*14.0-uTime*2.0))*0.006*m*uP.x;vec3 cam=S(uv-sq*0.6+sw).rgb;vec2 q=uv-sq-sw;q=mix(q,q-vb*A*1.5*step(0.55,n),mb);vec3 pr=texture2D(uPrev,q).rgb;vec3 br=vec3(texture2D(uPrev,q+sq*0.5).r,pr.g,texture2D(uPrev,q-sq*0.5).b);br=mix(pr,br,uP.z);br=mix(br,hrot(br,(n-0.5)*uP.z*1.6),mb*step(0.82,n)*uP.z);float still=1.0-max(m,mb);float keep=mix(0.95+uP.x*0.03,0.992,1.0-still);keep*=1.0-0.5*step(0.35,lm(abs(cam-pr)))*still;c=vec4(mix(cam,br,keep),1.0);'],
   ['planet', '작은 행성', 'shape', [['행성↔토끼굴', 0.2], ['자동 회전', 0.55], ['크기', 0.4]], 'vec2 C2=uT.w>0.5&&uT.z<1.5?uT.xy:vec2(0.5,0.5);vec2 d=(uv-C2)*asp;float r=length(d);float a=atan(d.y,d.x);float R=0.18+uP.z*0.55;float t=atan(r/R)/1.5708;float hole=step(0.5,uP.x);float curl=abs(uP.x-0.5)*2.0;float tt=mix(t,pow(t,0.6),curl);float sy=mix(tt,1.0-tt,hole);float u=a/6.2832+0.25+uTime*(uP.y-0.5)*0.12;u=abs(fract(u)*2.0-1.0);vec2 su=vec2(mix(0.02,0.98,u),mix(0.02,0.98,sy));c=S(su);float rim=smoothstep(0.92,1.0,t)*(1.0-hole);c.rgb=mix(c.rgb,S(vec2(su.x,0.98)).rgb,rim*0.5);'],
   ['shaketrail', '흔들 빛줄기', 'time', [['남는 시간', 0.6], ['터짐', 0.7], ['색 흐름', 0.4]], 'c=S(uv);vec2 px=4.0/uView;float mot=0.0;for(int i=0;i<3;i++)for(int j=0;j<3;j++){mot+=texture2D(uFld,vec2(0.2+0.3*float(i),0.2+0.3*float(j))).b;}mot=clamp(mot/9.0*2.5,0.0,1.0);vec3 hb=vec3(0.0);for(int i=0;i<8;i++){float a=float(i)*0.785;for(int k=1;k<4;k++){hb+=max(S(uv+vec2(cos(a),sin(a))*px*float(k*k)).rgb-0.62,0.0)/float(k);}}hb/=8.0;vec3 hi=max(c.rgb-0.62,0.0)*2.6;vec4 fl=texture2D(uFld,uv);vec2 mv=(fl.rg*255.0-128.0)/127.0;mv=vec2(mv.x,-mv.y)*0.025*smoothstep(0.02,0.2,fl.b);vec4 p=texture2D(uPrev,uv);for(int i=1;i<5;i++){p=max(p,texture2D(uPrev,uv-mv*float(i)*0.25)*(1.0-float(i)*0.06));}vec3 pt=hrot(p.rgb,0.02+0.05*uP.z);pt=mix(vec3(lm(pt)),pt,1.08);float keep=smoothstep(0.03,0.16,lm(p.rgb)-lm(c.rgb));float dec=0.88+uP.x*0.1-0.04*(1.0-mot);c.rgb=mix(c.rgb,pt*dec,keep);vec3 neon=0.6+0.4*cos(6.2832*(uTime*0.15+uv.y*0.6+vec3(0.0,0.33,0.67)));c.rgb+=hi*neon*(0.25+1.2*mot)*uP.y+hb*neon*(0.6+2.4*mot)*uP.y;'],
@@ -772,7 +798,9 @@ const newBlock = (type, p, mods) => {
 const chainActive = (ch) => !!(ch && ch.blocks && ch.blocks.some((b) => b.on && BLOCKS[b.type]));
 const cloneChain = (ch) => (ch ? JSON.parse(JSON.stringify(ch)) : null);
 const _chTarget = target, CHP = {}, CH = { t: [], h: [], w: 0, hh: 0, cur: 0 }, CHM = { touch: 0, fx: 0.5, fy: 0.5 };
-const chainProg = (type) => CHP[type] || (CHP[type] = program(CH_HEAD + BLOCKS[type].glsl + CH_TAIL));
+// a block may put its own helper functions before /*MAIN*/; they go above main()
+const chainSrc = (g) => { const k = g.indexOf('/*MAIN*/'); return k < 0 ? CH_HEAD + g + CH_TAIL : CH_HEAD.replace('void main(){', g.slice(0, k) + '\nvoid main(){') + g.slice(k) + CH_TAIL; };
+const chainProg = (type) => CHP[type] || (CHP[type] = program(chainSrc(BLOCKS[type].glsl)));
 function chainTargets(w, h) {
   if (CH.w === w && CH.hh === h) return;
   [...CH.t, ...CH.h].forEach((x) => { gl.deleteTexture(x.tex); gl.deleteFramebuffer(x.fb); });
@@ -800,7 +828,8 @@ function runChain(ch, inTex, w, h, pts, time, M, tmp) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, hist);
     gl.uniform1i(P.u.uIn, 0); gl.uniform1i(P.u.uPrev, 1); if (P.u.uFld) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, CH_FLD.tex || src); gl.uniform1i(P.u.uFld, 7); gl.activeTexture(gl.TEXTURE0); }
     if (P.u.uOrig) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, CH_ORIG.tex || inTex); gl.uniform1i(P.u.uOrig, 3); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(P.u.uQ, b.p[4] != null ? b.p[4] : 0.5, 0, 0, 0); }
-    if (P.u.uHand) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, HAND.tex || src); gl.uniform1i(P.u.uHand, 4); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(P.u.uHandOn, HAND.tex ? 1 : 0); } gl.uniform2f(P.u.uView, w, h); gl.uniform2f(P.u.uPts, pts[0], pts[1]); gl.uniform1f(P.u.uTime, time);
+    if (P.u.uHand) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, HAND.tex || src); gl.uniform1i(P.u.uHand, 4); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(P.u.uHandOn, HAND.tex ? 1 : 0); }
+    if (P.u.uPat) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, PAT.tex || src); gl.uniform1i(P.u.uPat, 5); gl.activeTexture(gl.TEXTURE0); } gl.uniform2f(P.u.uView, w, h); gl.uniform2f(P.u.uPts, pts[0], pts[1]); gl.uniform1f(P.u.uTime, time);
     gl.uniform4f(P.u.uP, v[0], v[1], v[2], v[3]); gl.uniform2f(P.u.uPeep, PEEP[0], PEEP[1]); if (lb) gl.uniform4f(P.u.uT, LIGHT.x, LIGHT.y, 2, LIGHT.ok ? 1 : 0); else gl.uniform4f(P.u.uT, M.tx, M.ty, M.touch, M.down);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); src = dst.tex;
   });
