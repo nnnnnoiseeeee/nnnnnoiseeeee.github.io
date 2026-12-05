@@ -773,7 +773,8 @@ vec3 cur=S(uv).rgb;vec3 base=mix(cur,sm,amt);
 vec3 pv=texture2D(uPrev,uv-dir*0.003*(0.4+uP.y)).rgb;
 vec3 tr=max(base,pv*(0.82+uP.x*0.16)*mix(uBg1.z,1.0,max(near,0.3)));tr=mix(base,tr,uP.x);
 vec3 pr=cur*(1.0+uP.z*0.3)+max(cur-0.6,0.0)*uP.z*0.5;
-c=vec4(mix(tr,pr,pm*uP.z),1.0);`],
+vec3 o=mix(tr,pr,pm*uP.z);float fx=uBg2.x*(0.35+0.65*max(pm,0.25));o=o*(1.0+fx*0.9)+fx*vec3(0.06,0.065,0.08);
+c=vec4(o,1.0);`],
   ['greyband', '흑백 명암 띠', 'shape', [['명암 세기', 0.7], ['밝은 띠 굵기', 0.5], ['바뀌는 속도', 0.3], ['흑백 대비', 0.5]], `
 /*MAIN*/
 vec2 C=ctr;vec2 d=(uv-C)*asp;
