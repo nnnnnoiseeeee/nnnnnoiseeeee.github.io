@@ -430,7 +430,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <div class="lab"><div class="lh">실험실<small>써 보고 남길지 정해 주세요</small></div>
   <button class="mi lt" id="labBeat" aria-pressed="false">비트 싱크<small>쿵 소리마다 화면이 튀고 8박마다 효과가 바뀌어요</small></button>
   <button class="mi" id="bgkOpen">배경만 효과 실험실<small>사람은 그대로 두고 뒤 배경만 옆으로 흩날리고, 잔상이 남고, 빛이 터지고, 망점 격자가 깔려요. 사람 경계는 부드럽게 이어지고 모든 값을 직접 조절, 슬롯 저장</small></button>
-  <button class="mi" id="rfogOpen">붉은 안개 터널 실험실<small>실제 카메라 화면이 붉은 안개 속 검은 실루엣이 되고, 피사체는 가만히 있는 채 빨강·검정 빛 띠가 사각 터널처럼 계속 흘러들며 비춰요. 두 색, 띠 굵기·간격·속도·모양, 안개, 번짐을 직접 조절</small></button>
+  <button class="mi" id="rfogOpen">붉은 안개 터널 실험실<small>실제 카메라 화면이 붉은 안개 속 검은 실루엣이 되고, 피사체는 그대로 두고 사각 터널 모양의 빨강·검정이 사이키하게 번갈아 뒤집히며 화면 전체를 덮어요. 두 색, 덮기, 교차 속도, 띠 굵기·간격·모양, 일렁임을 직접 조절</small></button>
   <button class="mi" id="planOpen">행성·360 실험실<small>카메라를 작은 행성·토끼굴·수정 구슬·거울 구·360 띠·어안·만화경·소용돌이 행성으로 감아요. 3겹까지 겹치고, 끌어서 중심을 옮기거나 터치로 휘게, 슬롯 저장</small></button>
   <button class="mi" id="patkOpen">무늬 터널 실험실<small>무늬 3겹을 골라 겹치고 겹마다 개수·속도·꼬임·색을 바꿔요. 화면을 만지면 물결·비틀림·볼록·오목으로 휘어요. 카메라와 섞기, 슬롯 저장</small></button>
   <button class="mi" id="frakOpen">프랙탈 터널 실험실<small>카메라 화면이 가운데로 끝없이 빨려 들어가고, 나뭇가지와 눈동자 같은 프랙탈이 잎·윤곽 같은 결 위에 맺혀요. 끌면 중심이 옮겨지고, 꾹 누르면 더 빨라지며 색이 뒤집혀요</small></button>
@@ -977,25 +977,24 @@ bg=mix(bg,lm(bg)*tc*1.5,uBg2.x);
 vec3 per=mix(S(uv).rgb,texture2D(uOrig,uv).rgb,uBg3.z);
 float e=pm*(1.0-pm)*4.0;vec3 o=mix(bg,per,pm);o=mix(o,max(o,bg),e*uBg2.w);
 c=vec4(o,1.0);`],
-  ['redfog', '붉은 안개 터널', 'shape', [['안개 농도', 0.35], ['빨강 띠 굵기', 0.5], ['흐르는 속도', 0.4], ['실루엣 대비', 0.55]], `
+  ['redfog', '붉은 안개 터널', 'shape', [['전체 덮기', 0.85], ['빨강 띠 굵기', 0.5], ['교차 속도', 0.4], ['실루엣 대비', 0.55]], `
 /*MAIN*/
 vec2 C=ctr;vec2 d=(uv-C)*asp;
 float br=1.0+uBg1.x*8.0;vec2 px=br/uView;float Lb=0.0;
 for(int i=0;i<9;i++){vec2 o=vec2(mod(float(i),3.0)-1.0,floor(float(i)/3.0)-1.0);Lb+=lm(S(uv+o*px).rgb);}Lb/=9.0;
 float L=mix(lm(S(uv).rgb),Lb,0.4+uBg1.x*0.6);float mn=0.0;for(int i=0;i<8;i++){float a=float(i)*0.7854;mn+=lm(S(uv+vec2(cos(a),sin(a))*0.14/asp).rgb);}mn=mn/8.0*0.7+0.3*Lb;L=mix(L-mn,mn-L,step(0.5,uBg3.w));
 float v=clamp(0.66+L*(1.5+uP.w*6.0),0.0,1.0);float sil=uSegOn>0.5?PM(uv,6.0+uBg1.x*14.0,0.5,0.22):0.0;float sk=smoothstep(0.0,0.6,sil*uBg1.w);v=mix(v,v*0.05,sk);v=v*v*(3.0-2.0*v);
-float rs=max(abs(d.x),abs(d.y));float rc=length(d)*0.8;float r=max(mix(rs,rc,uBg1.y),0.002);
-float ST=0.35+uBg1.z*1.4;float ph=log2(r)/ST*3.0+uTime*(0.15+uP.z*2.2);float f=fract(ph);
-float sw=0.02+uBg1.x*0.22;float duty=0.15+uP.y*0.7;
-float band=smoothstep(0.0,sw,f)*(1.0-smoothstep(duty,duty+sw,f));
-float wide=0.5+0.5*cos(6.2832*(ph-duty*0.5));
-float depth=smoothstep(0.0,0.22,r);
-float lit=mix(band,wide,uP.x*0.55)*depth;
-vec3 rail=mix(uBg3.rgb,uBg2.rgb,lit);rail+=uBg2.rgb*pow(band,4.0)*0.18*depth;
-float n=fb(uv*vec2(3.0,2.0)*asp+vec2(uTime*0.05,-uTime*0.08));
-vec3 fogc=mix(uBg3.rgb,uBg2.rgb,0.35+0.4*n)*uP.x;
-vec3 col=mix(uBg3.rgb,rail,v);col=mix(col,max(col,fogc),uP.x*0.6*(1.0-sk*0.85));
-col+=(h21(gl_FragCoord.xy+fract(uTime)*91.0)-0.5)*uBg2.w*0.12;
+float rs=max(abs(d.x),abs(d.y));float rc=length(d)*0.8;float r=max(mix(rs,rc,uBg1.y),0.002);float an=atan(d.y,d.x);
+float ST=0.3+uBg1.z*1.4;float wob=uBg2.w;
+float ph=log2(r)/ST*3.0;ph+=(sin(an*6.0+uTime*1.3+log2(r)*2.0)*0.35+(fb(vec2(an*2.0+uTime*0.35,log2(r)*1.5+sin(uTime*0.7)))-0.5)*1.2)*wob;
+float f=fract(ph);float sw=0.02+uBg1.x*0.2;float duty=0.15+uP.y*0.7;
+float s=smoothstep(0.0,sw,f)*(1.0-smoothstep(duty,duty+sw,f));
+float ft=fract(uTime*(0.4+uP.z*5.0));float fl=smoothstep(0.5-sw*1.5,0.5,ft)*(1.0-smoothstep(1.0-sw*1.5,1.0,ft));s=mix(s,1.0-s,fl);
+float depth=mix(1.0,smoothstep(0.0,0.18,r),1.0-uP.x*0.7);
+float x=s*v+(1.0-s)*(1.0-v);
+float lit=mix(s*v,x,uP.x)*depth;
+vec3 col=mix(uBg3.rgb,uBg2.rgb,lit);col+=uBg2.rgb*pow(s,5.0)*0.25*depth*uP.x;
+float n=fb(uv*vec2(3.0,2.0)*asp+vec2(uTime*0.05,-uTime*0.08));col=mix(col,max(col,mix(uBg3.rgb,uBg2.rgb,0.3+0.3*n)*0.35),(1.0-uP.x)*0.5*(1.0-sk*0.85));
 c=vec4(col,1.0);`],
   ['embed', '실사에 녹이기', 'color', [['원본 밀착도', 0.7], ['디테일 기준', 0.35], ['호흡 속도', 0.3], ['경계 색수차', 0.35], ['그레인 맞춤', 0.5]], `
 vec2 px=1.0/uView;
@@ -3728,12 +3727,12 @@ const BGK = ZP.make({ id: 'bglab', title: '배경만 효과 실험실', block: '
     ['사람 경계', [['b2y', '경계 부드럽게', '또렷', '아주 부드럽게'], ['b2z', '경계 위치', '바깥으로', '안으로'], ['b2w', '빛 감싸기', '없음', '많이'], ['b3z', '사람 원본 유지', '효과 섞임', '원본 그대로']]]],
   hint: '사람은 원래 모습 그대로 두고 뒤 배경에만 효과가 들어가요. 머리카락처럼 가는 경계가 깨지면 ‘경계 부드럽게’를 올리고 ‘경계 위치’로 안팎을 맞춰 보세요. 사람 인식은 처음 한 번 인터넷에서 받아요.' });
 const RFOG = ZP.make({ id: 'redfog', title: '붉은 안개 터널 실험실', block: 'redfog', button: $('rfogOpen'), aud: { 1: ['bass', 0.25] }, ready: '사람이 검은 실루엣으로 녹아들어요',
-  def: { p: [0.35, 0.5, 0.4, 0.55], b1: [0.35, 0.12, 0.5, 0.7], b2: [0.91, 0.2, 0.12, 0.3], b3: [0.04, 0.01, 0.02, 0], aud: 1 },
+  def: { p: [0.85, 0.5, 0.4, 0.55], b1: [0.3, 0.12, 0.35, 0.7], b2: [0.91, 0.2, 0.12, 0.5], b3: [0.04, 0.01, 0.02, 0], aud: 1 },
   toggle: ['b3w', '어두운 곳이 실루엣', '밝은 곳이 실루엣'],
-  groups: [['색', [['b2c', '밝은 색 (안개)', 'color'], ['b3c', '어두운 색 (실루엣)', 'color'], ['p3', '실루엣 대비', '부드럽게', '강하게'], ['b2w', '그레인', '없음', '거칠게']]],
-    ['안개', [['p0', '안개 농도', '맑게', '짙게'], ['b1x', '경계 번짐', '또렷', '흐릿하게'], ['b1w', '사람 실루엣', '안 씀', '사람만 까맣게']]],
-    ['흐르는 빛 띠', [['p2', '흐르는 속도', '천천히', '빠르게'], ['p1', '빨강 띠 굵기', '가늘게', '굵게'], ['b1z', '띠 간격', '촘촘', '넓게'], ['b1y', '모양', '사각', '둥근']]]],
-  hint: '피사체는 가만히 있고, 빨강과 검정 빛 띠만 사각 터널처럼 가운데로 계속 흘러들며 비춰요. 화면을 누르면 띠가 모이는 중심이 그곳으로 옮겨가요. 밝은 색과 어두운 색은 자유롭게 바꿀 수 있어요. 사람 인식이 되면 ‘사람 실루엣’으로 사람만 더 까맣게 남길 수 있어요.' });
+  groups: [['색', [['b2c', '밝은 색 (안개)', 'color'], ['b3c', '어두운 색 (실루엣)', 'color'], ['p3', '실루엣 대비', '부드럽게', '강하게']]],
+    ['사이키', [['p0', '전체 덮기 (교차)', '띠만', '화면 전체'], ['b2w', '사이키 일렁임', '반듯', '크게 일렁임'], ['b1x', '경계 번짐', '또렷', '흐릿하게'], ['b1w', '사람 실루엣', '안 씀', '사람만 까맣게']]],
+    ['빨강·검정 띠', [['p2', '교차 속도', '천천히', '번쩍번쩍'], ['p1', '빨강 띠 굵기', '가늘게', '굵게'], ['b1z', '띠 간격', '촘촘', '넓게'], ['b1y', '모양', '사각', '둥근']]]],
+  hint: '피사체는 제자리에 있고, 사각 터널 모양의 빨강·검정 띠가 빨아들이는 움직임 없이 그 자리에서 번갈아 뒤집히며 화면 전체를 덮어요. 빨강 띠가 지나갈 때 사람은 검정, 검정 띠가 지나갈 때 사람은 빨강으로 뒤집혀요. ‘전체 덮기’를 내리면 배경에만 띠가 흘러요. 화면을 누르면 띠가 모이는 중심이 그곳으로 옮겨가요. 밝은 색과 어두운 색은 자유롭게 바꿀 수 있어요. 사람 인식이 되면 ‘사람 실루엣’으로 사람만 더 까맣게 남길 수 있어요.' });
 FRAK.init({
   button: $('frakOpen'), say: (t) => { say(t); setTimeout(() => say(''), 2200); },
   audio: async () => { ensureAudio(); await startMic(); return micOn ? analyser : null; },
