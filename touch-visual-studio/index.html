@@ -759,6 +759,20 @@ bg=mix(bg,lm(bg)*tc*1.5,uBg2.x);
 vec3 per=mix(S(uv).rgb,texture2D(uOrig,uv).rgb,uBg3.z);
 float e=pm*(1.0-pm)*4.0;vec3 o=mix(bg,per,pm);o=mix(o,max(o,bg),e*uBg2.w);
 c=vec4(o,1.0);`],
+  ['greyband', '흑백 명암 띠', 'shape', [['명암 세기', 0.7], ['밝은 띠 굵기', 0.5], ['바뀌는 속도', 0.3], ['흑백 대비', 0.5]], `
+/*MAIN*/
+vec2 C=ctr;vec2 d=(uv-C)*asp;
+float g=lm(texture2D(uOrig,uv).rgb);g=clamp((g-0.45)*(0.7+uP.w*1.8)+0.5,0.0,1.0);
+float rs=max(abs(d.x),abs(d.y));float rc=length(d)*0.8;float r=max(mix(rs,rc,uBg1.y),0.002);float an=atan(d.y,d.x);
+float ST=0.3+uBg1.z*1.4;float ph=log2(r)/ST*3.0;ph+=(sin(an*6.0+uTime*1.3+log2(r)*2.0)*0.35+(fb(vec2(an*2.0+uTime*0.35,log2(r)*1.5+sin(uTime*0.7)))-0.5)*1.2)*uBg1.w;
+float f=fract(ph);float sw=0.06+uBg1.x*0.3;float duty=0.2+uP.y*0.6;
+float s=smoothstep(0.0,sw,f)*(1.0-smoothstep(duty,duty+sw,f));
+float fl=0.5+0.5*sin(uTime*(0.25+uP.z*2.5)+log2(r)*0.6);fl=fl*fl*(3.0-2.0*fl);s=mix(s,1.0-s,fl);
+float lo=mix(1.0,uBg2.y,uP.x),hi=mix(1.0,0.6+uBg2.x*0.9,uP.x);
+float k=mix(lo,hi,s);
+float sil=uSegOn>0.5?PM(uv,8.0,0.5,0.22):0.0;k=mix(k,1.0,sil*uBg3.x);
+vec3 col=vec3(g*k);col+=(h21(gl_FragCoord.xy+fract(uTime)*91.0)-0.5)*uBg2.z*0.12;
+c=vec4(col,1.0);`],
   ['redfog', '붉은 안개 터널', 'shape', [['전체 덮기', 0.85], ['빨강 띠 굵기', 0.5], ['교차 속도', 0.4], ['실루엣 대비', 0.55]], `
 /*MAIN*/
 vec2 C=ctr;vec2 d=(uv-C)*asp;
