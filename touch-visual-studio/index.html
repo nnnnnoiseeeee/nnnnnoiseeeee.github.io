@@ -227,6 +227,7 @@ main.wide aside{display:none}
   </div>
   <button class="btn" id="open">영상 열기…</button>
   <button class="btn" id="genOpen">소리 비주얼</button>
+  <button class="btn" id="canyOpen">협곡 실험실</button>
   <button class="btn" id="savePreset">☆ 설정 저장</button>
   <input type="file" id="file" accept="video/*">
   <a href="../touch-visual-cam/">휴대폰 버전 →</a>
@@ -619,6 +620,8 @@ function ensureTargets(w, h, pw, ph) {
   if (pw !== PW || ph !== PH) { PW = pw; PH = ph; resetField(); }
   if (w !== W || h !== H) { W = w; H = h; drop(frames); frames = [target(w, h), target(w, h)]; }
 }
+// the phone page follows the real light for some blocks; the studio has no light tracker, so these stay empty
+const LIGHT_FX = new Set(), SZ = { env: 0, last: 0 }, LIGHT = { x: 0.5, y: 0.6, ok: 0 };
 // @CHAIN  "내 효과 만들기": a chain of blocks (nodes). Each block is its own small full-screen pass, so blocks run in any order.
 // master features: only for the owner's own use, hidden in the public / store build.
 // turn on with ?master=1 in the address (remembered on this device), off with ?master=0
@@ -1490,7 +1493,7 @@ $('camShot').onclick = shoot; $('clipShot').onclick = shoot;
 let lastTs = 0, lastVT = -1, fpsN = 0, fpsT = 0, fpsShow = 0; const t0 = performance.now() / 1000;
 function loop(ts) {
   requestAnimationFrame(loop);
-  if (exporting || GENK.G.on) return;
+  if (exporting || GENK.G.on || CANY.K.on) return;
   const now = ts / 1000, dt = Math.min(Math.max(now - lastTs, 0.001), 0.1); lastTs = now;
   let srcEl = null, sw = 1920, sh = 1080, fresh = false, mirror = 0, time = now - t0;
   if (mode === 'cam' && camStream && video.readyState >= 2 && video.videoWidth) { srcEl = video; sw = video.videoWidth; sh = video.videoHeight; fresh = video.currentTime !== lastVT; lastVT = video.currentTime; mirror = mirrorCam ? 1 : 0; }
@@ -1513,6 +1516,165 @@ rebuildPresets(); syncUI(); applyPreset(mineN); setMode('cam'); startCam(); $('m
   el.addEventListener('pointerdown', () => { stop(); tm = setTimeout(() => { setMaster(!MASTER); $('masterBadge').hidden = !MASTER; rebuildPresets(); syncUI(); say(MASTER ? '마스터 기능 켜짐' : '마스터 기능 꺼짐'); setTimeout(() => say(''), 1500); }, 900); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop)); }
 requestAnimationFrame(loop);
+// ---- 협곡 실험실: a camera-free space you steer by hand. Four layers that can be stacked:
+// arched tunnel, LED dot walls with bloom, iridescent segmented ribbons, star streaks. One fragment shader, all on the GPU.
+const CANY = (() => {
+  const D = { on: [1, 1, 1, 1], mix: [1, 0.8, 0.7, 0.6], speed: 0.45, twist: 0.3, dens: 0.5, bloom: 0.55, ribN: 0.5, hue: 0, streak: 0.6, audio: 1 };
+  const K = { on: false, gl: null, cv: null, pr: null, u: {}, S: null, an: null, buf: null, pk: 0.05, bass: 0, bAvg: 0, kick: 0, last: 0,
+    travel: 0, cx: 0, cy: 0, tx: 0, ty: 0, yaw: 0, fov: 1, warp: 0, ptr: new Map(), pinch: 0, tapAt: 0, shot: false };
+  let A = null;
+  const q = (id) => document.getElementById(id);
+  const load = (k) => { try { return JSON.parse(localStorage.getItem('touchVisual.canyon.' + k) || 'null'); } catch (e) { return null; } };
+  const store = (k, v) => { try { localStorage.setItem('touchVisual.canyon.' + k, JSON.stringify(v)); } catch (e) {} };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  K.S = Object.assign(clone(D), load('now') || {});
+  const FS = `precision highp float;uniform vec2 uRes;uniform float uTime;uniform float uTravel;uniform vec2 uC;uniform float uYaw;uniform float uFov;uniform float uWarp;
+uniform vec4 uOn;uniform vec4 uMix;uniform float uTwist;uniform float uDens;uniform float uBloom;uniform float uRibN;uniform float uHue;uniform float uStreak;uniform float uBass;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}
+float fb(vec2 p){float s=0.0,a=0.5;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+vec2(17.1,9.2);a*=0.5;}return s;}
+vec3 hue(float t){return 0.5+0.5*cos(6.2832*(t+vec3(0.0,0.33,0.67)));}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+void main(){vec2 p=(gl_FragCoord.xy-0.5*uRes)/uRes.y;vec2 d=(p-uC)*uFov;d=rot(uYaw)*d;
+ // arch cross-section: round roof, flatter floor
+ vec2 ds=vec2(d.x,d.y<0.0?d.y*1.7:d.y);float r=max(length(ds),0.002);float a=atan(ds.y,ds.x);
+ float z=0.32/r;float tr=z+uTravel;a+=uTwist*sin(tr*0.35+uTime*0.2)*0.9+uTwist*z*0.05;
+ float fog=exp(-z*0.09);float nearFade=smoothstep(0.0,0.06,r);vec3 col=vec3(0.0);
+ // 1) arched canyon: rock walls and repeating ribs
+ if(uOn.x>0.5){float rock=fb(vec2(a*2.5,tr*0.6))*0.7+fb(vec2(a*9.0,tr*2.4))*0.3;vec3 wall=mix(vec3(0.16,0.07,0.05),vec3(0.62,0.32,0.18),rock)*(0.35+0.65*smoothstep(-1.0,1.0,sin(a)));
+  float rib=fract(tr*0.5);float ribL=exp(-pow((rib-0.5)*14.0,2.0));wall+=vec3(1.0,0.72,0.45)*ribL*(0.35+0.9*uBass);
+  float floorG=smoothstep(0.0,-0.4,sin(a))*0.4;wall=mix(wall,vec3(0.05,0.04,0.06)+vec3(0.2,0.1,0.05)*vn(vec2(a*20.0,tr*4.0)),floorG);
+  col+=wall*fog*nearFade*uMix.x;}
+ // 2) LED dot grid flowing along the walls, with bloom
+ if(uOn.y>0.5){float N=10.0+uDens*38.0;vec2 g=vec2(a/6.2832*N*2.0,tr*N*0.25);vec2 id=floor(g);vec2 f=fract(g)-0.5;float h=h21(id);
+  float wave=0.5+0.5*sin(id.y*0.7-uTime*4.0+id.x*0.3);float lit=step(0.45,h)*(0.4+0.6*wave);
+  vec3 lc=h<0.62?vec3(1.0,0.16,0.1):h<0.8?vec3(1.0,0.55,0.08):vec3(0.1,0.9,1.0);float dd=length(f);
+  float core=smoothstep(0.16,0.06,dd);float glow=exp(-dd*dd*(46.0-uBloom*30.0))*(0.25+uBloom*1.1);
+  col+=lc*lit*(core*1.4+glow*(1.0+uBass*1.5))*fog*nearFade*uMix.y;}
+ // 3) iridescent segmented ribbons drifting and twisting through the space
+ if(uOn.z>0.5){int NR=int(1.0+uRibN*6.0);for(int i=0;i<7;i++){if(i>=NR)break;float fi=float(i);
+  float ph=uTime*(0.25+0.07*fi)+fi*1.9;vec2 q=rot(sin(ph*0.6)*0.8+fi)*(p-uC*0.5);
+  float yc=sin(q.x*(2.0+fi*0.4)+ph)*0.22+cos(q.x*1.3-ph*0.7)*0.1;float w=0.012+0.009*sin(q.x*3.0+ph*1.4);float tw=abs(cos(q.x*2.5+ph));
+  float dy=abs(q.y-yc);float seg=step(0.18,fract(q.x*6.0-uTime*0.8+fi*0.37));float band=smoothstep(w*tw+0.004,w*tw,dy)*seg;
+  vec3 ic=mix(vec3(1.0,0.1,0.75),vec3(0.1,0.95,1.0),0.5+0.5*sin(q.x*4.0+fi+uHue*6.2832+uTime*0.5));ic=mix(ic,hue(q.x*0.5+fi*0.13+uHue),0.3);
+  col+=ic*band*(0.55+0.6*tw)*uMix.z+ic*exp(-dy*dy/(w*w*9.0))*0.12*uMix.z;}}
+ // 4) star streaks bursting outward from the vanishing point (radial motion blur)
+ if(uOn.w>0.5){float bins=220.0;float ai=floor((atan(d.y,d.x)/6.2832+0.5)*bins);float h=h21(vec2(ai,3.1));float sp=0.25+0.75*h21(vec2(ai,7.7));
+  float pos=fract(h+uTravel*0.08*sp+uTime*0.05*sp);float rr=length(d);float head=pos*1.3;float len=(0.04+0.5*(uStreak*0.6+uWarp))*pos;
+  float s=smoothstep(head-len,head,rr)*step(rr,head)*smoothstep(0.0,0.02,head-rr+0.02);float wid=1.0-abs(fract((atan(d.y,d.x)/6.2832+0.5)*bins)-0.5)*2.0;
+  col+=mix(vec3(0.8,0.9,1.0),hue(h+uHue),0.35)*s*smoothstep(0.55,1.0,wid)*(0.4+uStreak*1.6+uWarp*2.0)*step(0.35,h)*uMix.w;}
+ // centre light and vignette
+ col+=vec3(1.0,0.85,0.7)*exp(-length(d)*length(d)*60.0)*(0.25+0.8*uBass+uWarp);
+ col*=1.0-0.35*dot(p,p);col=1.0-exp(-col*1.25);
+ gl_FragColor=vec4(col,1.0);}`;
+  const SL = [['speed', '워프 속도'], ['twist', '굴곡·비틀림'], ['dens', 'LED 밀도'], ['bloom', '빛 번짐'], ['ribN', '리본 개수'], ['hue', '색조 회전'], ['streak', '별빛 궤적']];
+  const LN = ['아치 터널', 'LED 도트', '무지갯빛 리본', '별빛 궤적'];
+  function build() {
+    const css = `#cany{position:fixed;inset:0;z-index:61;background:#000;color:#fff;font:500 13px "Red Hat Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none}#cany[hidden]{display:none}
+#canyCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#cany .ct{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;align-items:center;padding:10px 12px;padding-top:calc(env(safe-area-inset-top,0px) + 10px);background:linear-gradient(#000a,#0000)}
+#cany button{border:1px solid rgba(255,255,255,.22);background:rgba(20,20,26,.62);color:#fff;border-radius:999px;padding:8px 12px;font:inherit;cursor:pointer;white-space:nowrap;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#cany button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+#canyDr{position:absolute;left:0;right:0;bottom:0;max-height:44%;overflow-y:auto;overscroll-behavior:contain;background:rgba(10,10,14,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:18px 18px 0 0;padding:6px 14px calc(env(safe-area-inset-bottom,0px) + 14px);transition:transform .25s}
+#canyDr.shut{transform:translateY(calc(100% - 44px))}#canyGrip{display:block;margin:0 auto 6px;border:0!important;background:transparent!important;padding:6px 40px!important;font-size:12px;color:rgba(255,255,255,.7)}
+#cany .cr{display:grid;grid-template-columns:auto 1fr 36px;align-items:center;gap:10px;margin:6px 0}#cany .cr input{width:100%;accent-color:#ffd23f}#cany .cr b{font-weight:500;color:rgba(255,255,255,.8);min-width:74px}#cany .cr i{font-style:normal;color:rgba(255,255,255,.55);text-align:right;font-size:11.5px}
+#cany .cl{display:grid;grid-template-columns:auto 1fr 36px;align-items:center;gap:10px;margin:6px 0}#cany .cl button{min-width:116px;text-align:left}
+#cany .cs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}#cany h4{margin:12px 0 4px;font:700 12px "Red Hat Display",system-ui,sans-serif;color:#ffd23f;letter-spacing:.03em}
+#canyMsg{position:absolute;left:16px;right:16px;top:22%;margin:0;text-align:center;font-size:14px;color:rgba(255,255,255,.85);text-shadow:0 1px 8px #000;pointer-events:none;transition:opacity .6s;opacity:0}
+@media (min-width:900px){#canyDr{left:auto;right:16px;bottom:16px;width:360px;border-radius:18px;max-height:calc(100% - 90px)}#canyDr.shut{transform:translateY(calc(100% - 44px))}}`;
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    const el = document.createElement('div'); el.id = 'cany'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '협곡 실험실');
+    el.innerHTML = '<canvas id="canyCv"></canvas><div class="ct"><button id="canyX">✕ 나가기</button><span style="flex:1"></span><button id="canyShot">사진</button><button id="canyRec" aria-pressed="false">● 녹화</button></div>'
+      + '<div id="canyDr"><button id="canyGrip">패널 접기 ▾</button>'
+      + '<h4>레이어 · 켜고 끄기와 섞는 양</h4>' + LN.map((n, i) => `<div class="cl"><button data-ly="${i}" aria-pressed="true">${n}</button><input type="range" data-mx="${i}" min="0" max="100" aria-label="${n} 섞는 양"><i></i></div>`).join('')
+      + '<h4>움직임과 빛</h4>' + SL.map(([k, n]) => `<div class="cr"><b>${n}</b><input type="range" data-k="${k}" min="0" max="100" aria-label="${n}"><i></i></div>`).join('')
+      + '<div class="cs"><button id="canyAud" aria-pressed="true">저음에 반응</button><button id="canyReset">처음 값으로</button></div>'
+      + '<h4>빠른 슬롯 · 누르면 불러오기, 꾹 누르면 저장</h4><div class="cs">' + [1, 2, 3].map((n) => `<button data-slot="${n}">슬롯 ${n}</button>`).join('') + '</div>'
+      + '<p style="margin:10px 0 0;color:rgba(255,255,255,.55);font-size:11.5px;line-height:1.45">한 손가락으로 끌면 시점이 돌아가요. 두 손가락으로 벌리고 오므리면 시야가 넓어지고 좁아져요. 두 번 톡 치면 워프로 가속해요.</p></div>'
+      + '<p id="canyMsg"></p>';
+    document.body.appendChild(el); K.cv = q('canyCv');
+    q('canyX').onclick = close; q('canyGrip').onclick = () => { const d = q('canyDr'); d.classList.toggle('shut'); q('canyGrip').textContent = d.classList.contains('shut') ? '패널 열기 ▴' : '패널 접기 ▾'; };
+    q('canyDr').addEventListener('input', (e) => { const t = e.target; if (t.dataset.k) K.S[t.dataset.k] = t.value / 100; if (t.dataset.mx) K.S.mix[+t.dataset.mx] = t.value / 100; sync(); store('now', K.S); });
+    q('canyDr').addEventListener('click', (e) => { const b = e.target.closest('[data-ly]'); if (b) { const i = +b.dataset.ly; K.S.on[i] = K.S.on[i] ? 0 : 1; sync(); store('now', K.S); } });
+    q('canyAud').onclick = () => { K.S.audio = K.S.audio ? 0 : 1; sync(); store('now', K.S); if (K.S.audio) mic(); };
+    q('canyReset').onclick = () => { K.S = clone(D); K.cx = K.cy = K.tx = K.ty = K.yaw = 0; K.fov = 1; sync(); store('now', K.S); say('처음 값으로 돌렸어요', 1400); };
+    document.querySelectorAll('#cany [data-slot]').forEach((b) => { let tm = 0, long = false;
+      b.addEventListener('pointerdown', () => { long = false; tm = setTimeout(() => { long = true; store('slot' + b.dataset.slot, K.S); try { navigator.vibrate && navigator.vibrate(25); } catch (e) {} say('슬롯 ' + b.dataset.slot + '에 저장했어요', 1400); sync(); }, 650); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, () => clearTimeout(tm)));
+      b.addEventListener('click', () => { if (long) return; const v = load('slot' + b.dataset.slot); if (!v) { say('비어 있어요. 꾹 누르면 지금 설정이 저장돼요', 2000); return; } K.S = Object.assign(clone(D), v); sync(); store('now', K.S); say('슬롯 ' + b.dataset.slot + ' 불러옴', 1200); });
+      b.addEventListener('contextmenu', (e) => e.preventDefault()); });
+    q('canyShot').onclick = () => { K.shot = true; }; q('canyRec').onclick = rec;
+    // gestures: one finger steers the view, two fingers change the field of view, double tap = warp
+    const cv = K.cv;
+    cv.addEventListener('pointerdown', (e) => { K.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+      if (K.ptr.size === 2) { const [a, b] = [...K.ptr.values()]; K.pinch = Math.hypot(a.x - b.x, a.y - b.y); }
+      if (K.ptr.size === 1) { const t = performance.now(); if (t - K.tapAt < 300) { K.warp = 1; say('워프!', 700); } K.tapAt = t; } });
+    cv.addEventListener('pointermove', (e) => { const o = K.ptr.get(e.pointerId); if (!o) return; const dx = e.clientX - o.x, dy = e.clientY - o.y; o.x = e.clientX; o.y = e.clientY; const H = cv.clientHeight || 1;
+      if (K.ptr.size === 1) { K.tx = Math.max(-0.45, Math.min(0.45, K.tx + dx / H)); K.ty = Math.max(-0.4, Math.min(0.4, K.ty - dy / H)); K.yaw += dx / H * 0.6; }
+      else if (K.ptr.size === 2) { const [a, b] = [...K.ptr.values()], dd = Math.hypot(a.x - b.x, a.y - b.y); if (K.pinch) K.fov = Math.max(0.35, Math.min(2.6, K.fov * K.pinch / dd)); K.pinch = dd; } });
+    const up = (e) => { K.ptr.delete(e.pointerId); if (K.ptr.size < 2) K.pinch = 0; };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); K.fov = Math.max(0.35, Math.min(2.6, K.fov * Math.exp(e.deltaY * 0.0015))); }, { passive: false });
+  }
+  function sync() {
+    const S = K.S;
+    document.querySelectorAll('#cany [data-ly]').forEach((b) => b.setAttribute('aria-pressed', String(!!S.on[+b.dataset.ly])));
+    document.querySelectorAll('#cany [data-mx]').forEach((el) => { el.value = Math.round(S.mix[+el.dataset.mx] * 100); el.nextElementSibling.textContent = el.value; el.disabled = !S.on[+el.dataset.mx]; });
+    document.querySelectorAll('#cany [data-k]').forEach((el) => { el.value = Math.round(S[el.dataset.k] * 100); el.nextElementSibling.textContent = el.value; });
+    q('canyAud').setAttribute('aria-pressed', String(!!S.audio));
+    document.querySelectorAll('#cany [data-slot]').forEach((b) => { b.textContent = '슬롯 ' + b.dataset.slot + (load('slot' + b.dataset.slot) ? ' ●' : ''); });
+  }
+  const say = (t, ms) => { const m = q('canyMsg'); if (!m) return; m.textContent = t; m.style.opacity = t ? '1' : '0'; clearTimeout(say.tm); if (t && ms) say.tm = setTimeout(() => { m.style.opacity = '0'; }, ms); };
+  function gl() {
+    const g = K.cv.getContext('webgl', { antialias: false, preserveDrawingBuffer: false }); if (!g) return null;
+    const mk = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
+    const pr = g.createProgram(); g.attachShader(pr, mk(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}')); g.attachShader(pr, mk(g.FRAGMENT_SHADER, FS));
+    g.bindAttribLocation(pr, 0, 'a'); g.linkProgram(pr); g.useProgram(pr);
+    const n = g.getProgramParameter(pr, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const k = g.getActiveUniform(pr, i).name; K.u[k] = g.getUniformLocation(pr, k); }
+    const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+    return g;
+  }
+  async function mic() { if (K.an) return; try { K.an = await A.audio(); } catch (e) { K.an = null; } if (K.an) K.buf = new Uint8Array(K.an.frequencyBinCount); }
+  function frame(now) {
+    if (!K.on) return; requestAnimationFrame(frame);
+    const g = K.gl, S = K.S, dt = Math.min(0.1, Math.max(0.001, (now - K.last) / 1000)); K.last = now;
+    const dpr = Math.min(window.devicePixelRatio || 1, A.dpr || 1.25), cap = A.maxSide || 1280;
+    let w = Math.round(K.cv.clientWidth * dpr), h = Math.round(K.cv.clientHeight * dpr); const sc = Math.min(1, cap / Math.max(w, h)); w = Math.max(2, Math.round(w * sc)); h = Math.max(2, Math.round(h * sc));
+    if (K.cv.width !== w || K.cv.height !== h) { K.cv.width = w; K.cv.height = h; }
+    let bass = 0;
+    if (S.audio && K.an) { K.an.getByteFrequencyData(K.buf); const hz = K.an.context.sampleRate / K.an.fftSize; let s = 0, n = 0; for (let i = Math.max(1, Math.floor(30 / hz)); i <= Math.ceil(150 / hz); i++) { s += K.buf[i]; n++; }
+      const v = n ? s / n / 255 : 0; K.pk = Math.max(v, K.pk * Math.exp(-dt * 0.35), 0.05); bass = Math.min(1, v / K.pk) * Math.min(1, v * 6); }
+    K.bass += (bass - K.bass) * (1 - Math.exp(-dt * (bass > K.bass ? 20 : 6))); K.bAvg += (K.bass - K.bAvg) * 0.04;
+    if (K.bass > 0.3 && K.bass > K.bAvg * 1.3 + 0.06) K.kick = 1; K.kick *= Math.exp(-dt * 5); K.warp *= Math.exp(-dt * 1.6);
+    const sp = 0.4 + S.speed * 5 + K.kick * 2.5 * S.audio + K.warp * 14; K.travel += sp * dt;
+    K.cx += (K.tx - K.cx) * (1 - Math.exp(-dt * 6)); K.cy += (K.ty - K.cy) * (1 - Math.exp(-dt * 6)); if (!K.ptr.size) { K.tx *= Math.exp(-dt * 0.4); K.ty *= Math.exp(-dt * 0.4); K.yaw *= Math.exp(-dt * 0.3); }
+    const u = K.u, f = (k, ...v) => { if (u[k]) g['uniform' + v.length + 'f'](u[k], ...v); };
+    g.viewport(0, 0, w, h); f('uRes', w, h); f('uTime', now / 1000); f('uTravel', K.travel); f('uC', K.cx, K.cy); f('uYaw', K.yaw); f('uFov', K.fov); f('uWarp', K.warp);
+    f('uOn', ...S.on); f('uMix', ...S.mix); f('uTwist', S.twist); f('uDens', S.dens); f('uBloom', S.bloom * (1 + K.kick * 0.6 * S.audio)); f('uRibN', S.ribN); f('uHue', S.hue + now / 1000 * 0.01); f('uStreak', S.streak); f('uBass', K.kick * S.audio * 0.8 + K.bass * S.audio * 0.2);
+    g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+    if (K.shot) { K.shot = false; K.cv.toBlob((b) => b && A.save(b, 'jpg', 'touch-visual-canyon-'), 'image/jpeg', 0.95); }
+  }
+  function rec() {
+    const b = q('canyRec');
+    if (K.rec) { K.rec.stop(); return; }
+    if (!window.MediaRecorder || !K.cv.captureStream) { say('이 브라우저는 녹화를 못 해요', 2000); return; }
+    const st = K.cv.captureStream(30), tr = A.audioTrack && A.audioTrack(); if (tr) st.addTrack(tr);
+    const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+    const ch = []; K.rec = new MediaRecorder(st, mime ? { mimeType: mime, videoBitsPerSecond: 12e6 } : {});
+    K.rec.ondataavailable = (e) => { if (e.data.size) ch.push(e.data); };
+    K.rec.onstop = () => { const t = K.rec.mimeType || mime || 'video/webm'; K.rec = null; b.textContent = '● 녹화'; b.setAttribute('aria-pressed', 'false'); A.save(new Blob(ch, { type: t }), t.includes('mp4') ? 'mp4' : 'webm', 'touch-visual-canyon-'); };
+    K.rec.start(500); b.textContent = '■ 멈추기'; b.setAttribute('aria-pressed', 'true');
+  }
+  function open() {
+    if (K.on) return; if (!q('cany')) build();
+    if (!K.gl) { try { K.gl = gl(); } catch (e) { console.warn(e); K.gl = null; } if (!K.gl) { A.say && A.say('이 기기에서는 협곡 실험실을 쓸 수 없어요'); return; } }
+    q('cany').hidden = false; K.on = true; sync(); if (A.onOpen) A.onOpen(); K.last = performance.now(); requestAnimationFrame(frame);
+    say('끌어서 시점을 돌리고, 두 손가락으로 시야를, 두 번 톡 쳐서 워프', 2800); if (K.S.audio) mic();
+  }
+  function close() { if (!K.on) return; if (K.rec) K.rec.stop(); K.on = false; q('cany').hidden = true; if (A.onClose) A.onClose(); }
+  function init(adapter) { A = adapter; if (A.button) A.button.onclick = open; }
+  return { init, open, close, K, get cv() { return K.cv; } };
+})();
 // ---- 소리 비주얼: no camera. Pictures grow out of sound and touch alone (feedback shaders), optionally fed by the user's own photos.
 // Shared by the phone page and the 4K studio; each page passes an adapter (A) for its audio analyser, pausing itself and saving.
 const GENK = (() => {
@@ -1903,14 +2065,24 @@ const VJK = (() => {
 })();
 
 VJK.init({
-  ui: $('vjBox'), get cvs() { return GENK.G.on ? GENK.G.cv : cvs; }, vidDefault: '기본 웹캠',
+  ui: $('vjBox'), get cvs() { return CANY.K.on ? CANY.cv : GENK.G.on ? GENK.G.cv : cvs; }, vidDefault: '기본 웹캠',
   setVideo: async (id) => { camDev = id; if (id && mirrorCam) $('mirror').click(); await startCam(); },
   setAudio: async (id) => { audDev = id; if (mode === 'cam') await startCam(); },
   count: () => GENK.G.on ? GENK.n : PRESETS.length, index: () => GENK.G.on ? GENK.index : presetIdx, go: (i) => GENK.G.on ? GENK.pick(i) : applyPreset(i),
   random: () => GENK.G.on ? GENK.pick(Math.floor(Math.random() * GENK.n)) : applyPreset(Math.floor(Math.random() * PRESETS.length)), name: (i) => GENK.G.on ? GENK.test.scenes[i] : PRESETS[i].name,
-  hide: () => setPanel(mainEl.classList.contains('wide')), get fullEl() { return GENK.G.on ? $('gen') : cvs; },
+  hide: () => setPanel(mainEl.classList.contains('wide')), get fullEl() { return CANY.K.on ? $('cany') : GENK.G.on ? $('gen') : cvs; },
 });
 let genMic = null;
+CANY.init({
+  button: $('canyOpen'), say, dpr: 2, maxSide: 2560,
+  audio: async () => { ensureAudio(); micGain.gain.value = 1; if (!micNode && !genMic) { try { genMic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); ac.createMediaStreamSource(genMic).connect(micGain); } catch (e) { genMic = null; } } return (micNode || genMic) ? analyser : null; },
+  audioTrack: () => (genMic || camStream) && (genMic || camStream).getAudioTracks()[0],
+  save: async (blob, ext, pre) => { const name = pre + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ext;
+    try { const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; if (dl) { await dl.save({ filename: name, data: blob }); return; } } catch (e) { if (e && e.code === 'declined') return; }
+    const file = new File([blob], name, { type: blob.type }); if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); },
+  onOpen: () => { if (mode === 'clip') video.pause(); VJK.refresh(); }, onClose: () => VJK.refresh(),
+});
 GENK.init({
   button: $('genOpen'), say, dpr: 2, maxSide: 2560,
   audio: async () => { ensureAudio(); micGain.gain.value = 1; if (!micNode && !genMic) { try { genMic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); ac.createMediaStreamSource(genMic).connect(micGain); } catch (e) { genMic = null; } } return (micNode || genMic) ? analyser : null; },
