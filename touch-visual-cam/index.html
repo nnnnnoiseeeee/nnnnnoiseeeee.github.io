@@ -395,6 +395,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 </style>
 </head>
 <body>
+
 <div class="phone">
 <div id="fill" hidden></div>
 <canvas id="gl"></canvas>
@@ -428,6 +429,8 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   </div>
   <div class="lab"><div class="lh">실험실<small>써 보고 남길지 정해 주세요</small></div>
   <button class="mi lt" id="labBeat" aria-pressed="false">비트 싱크<small>쿵 소리마다 화면이 튀고 8박마다 효과가 바뀌어요</small></button>
+  <button class="mi" id="bgkOpen">배경만 효과 실험실<small>사람은 그대로 두고 뒤 배경만 옆으로 흩날리고, 잔상이 남고, 빛이 터지고, 망점 격자가 깔려요. 사람 경계는 부드럽게 이어지고 모든 값을 직접 조절, 슬롯 저장</small></button>
+  <button class="mi" id="rfogOpen">붉은 안개 터널 실험실<small>실제 카메라 화면이 붉은 안개 속 검은 실루엣처럼 바뀌고, 빨강과 검정이 가운데로 빨려 들어가며 주변과 녹아들어요. 두 색, 안개, 속도, 번짐을 직접 조절</small></button>
   <button class="mi" id="planOpen">행성·360 실험실<small>카메라를 작은 행성·토끼굴·수정 구슬·거울 구·360 띠·어안·만화경·소용돌이 행성으로 감아요. 3겹까지 겹치고, 끌어서 중심을 옮기거나 터치로 휘게, 슬롯 저장</small></button>
   <button class="mi" id="patkOpen">무늬 터널 실험실<small>무늬 3겹을 골라 겹치고 겹마다 개수·속도·꼬임·색을 바꿔요. 화면을 만지면 물결·비틀림·볼록·오목으로 휘어요. 카메라와 섞기, 슬롯 저장</small></button>
   <button class="mi" id="frakOpen">프랙탈 터널 실험실<small>카메라 화면이 가운데로 끝없이 빨려 들어가고, 나뭇가지와 눈동자 같은 프랙탈이 잎·윤곽 같은 결 위에 맺혀요. 끌면 중심이 옮겨지고, 꾹 누르면 더 빨라지며 색이 뒤집혀요</small></button>
@@ -443,7 +446,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="mi lt" id="labLcd" data-lb="lcd" aria-pressed="false">초록 액정<small>옛날 휴대용 게임기 같은 4단계 초록 화면</small></button>
   <button class="mi lt" id="labSmear" data-lb="smear" aria-pressed="false">시간 번짐<small>움직이면 긴 노출처럼 흐려지며 남아요</small></button>
   <button class="mi lt" id="labTunnel" data-lb="tunnel" aria-pressed="false">빨려드는 터널<small>틀 없이 가운데로 끝없이 쭉 빨려 들어가요. 켜 둔 효과가 그대로 안쪽까지 이어지고, 기본 카메라에서는 움직임만 더해요</small></button>
-  <div class="lsl" id="tunSet" hidden><label>층 간격<span>촘촘</span><input type="range" data-p="3" min="0" max="100" value="62"><span>넓게</span></label><label>경계 흐림<span>또렷</span><input type="range" data-p="2" min="0" max="100" value="80"><span>흐림</span></label><label>속도<span>느리게</span><input type="range" data-p="0" min="0" max="100" value="35"><span>빠르게</span></label><label>모양<span>사각</span><input type="range" data-p="1" min="0" max="100" value="60"><span>둥근</span></label></div>
+  <div class="lsl" id="tunSet" hidden><div class="ptg" id="tunFeel" aria-label="무늬 느낌"><button data-tf="0">무늬 없음</button><button data-tf="1">결 흐름</button><button data-tf="2">줄무늬 지글</button><button data-tf="3">녹는 얼룩</button><button data-tf="4">후광 윤곽</button><button data-tf="5">구슬과 빛살</button></div><label>무늬 세기<span>약하게</span><input type="range" data-x="b1.1" min="0" max="100" value="75"><span>강하게</span></label><label>무늬 크기<span>잘게</span><input type="range" data-x="b2.0" min="0" max="100" value="40"><span>크게</span></label><label>무늬 흐름<span>느리게</span><input type="range" data-x="b2.1" min="0" max="100" value="35"><span>빠르게</span></label><div class="ptg" id="tunCol" aria-label="색감" style="margin-top:6px"><button data-tc="0">원래 색</button><button data-tc="1">무지개</button><button data-tc="2">네온</button><button data-tc="3">흑백</button><button data-tc="4">두 색</button><button data-tc="5">반전</button></div><label>색 세기<span>원래 색</span><input type="range" data-x="b1.3" min="0" max="100" value="80"><span>팔레트</span></label><label>색조<span>0</span><input type="range" data-x="b2.2" min="0" max="100" value="0"><span>한 바퀴</span></label><label>층 간격<span>촘촘</span><input type="range" data-p="3" min="0" max="100" value="62"><span>넓게</span></label><label>경계 흐림<span>또렷</span><input type="range" data-p="2" min="0" max="100" value="80"><span>흐림</span></label><label>속도<span>느리게</span><input type="range" data-p="0" min="0" max="100" value="35"><span>빠르게</span></label><label>모양<span>사각</span><input type="range" data-p="1" min="0" max="100" value="60"><span>둥근</span></label></div>
   <button class="mi lt" id="labEmbed" data-lb="embed" aria-pressed="false">실사에 녹이기<small>켜 둔 효과가 스티커처럼 뜨지 않게, 결이 있는 곳에만 스며들고 매끈한 피부·하얗게 날아간 곳·까만 곳에서는 잦아들어요. 원래 밝기를 그대로 물려받고, 아주 느리게 숨 쉬듯 움직이며, 카메라 노이즈에 맞춘 입자를 더해요</small></button>
   <div class="lsl" id="embSet" hidden><label>원본 밀착<span>약하게</span><input type="range" data-p="0" min="0" max="100" value="70"><span>딱 붙게</span></label><label>디테일<span>넓게</span><input type="range" data-p="1" min="0" max="100" value="35"><span>결만</span></label><label>호흡 속도<span>멈춤</span><input type="range" data-p="2" min="0" max="100" value="30"><span>빠르게</span></label><label>색수차<span>없음</span><input type="range" data-p="3" min="0" max="100" value="35"><span>강하게</span></label><label>그레인<span>없음</span><input type="range" data-p="4" min="0" max="100" value="50"><span>맞춤</span></label></div>
   <button class="mi lt" id="labCrumble" data-lb="crumble" aria-pressed="false">블록 붕괴<small>어둠 속에 파랑·민트·흰 블록 조각만 남아 깜빡여요</small></button>
@@ -851,13 +854,15 @@ let MASTER = (() => { try { const q = new URLSearchParams(location.search).get('
 const preName = (pr) => (MASTER && pr.mname) || pr.name;
 function setMaster(on) { MASTER = on; try { if (on) localStorage.setItem('touchVisual.master', '1'); else localStorage.removeItem('touchVisual.master'); } catch (e) {} }
 // Every block parameter can be wired to an input (touch, finger position, sound bands, time waves), like patching nodes.
-const CH_HEAD = `precision highp float;uniform sampler2D uIn;uniform sampler2D uPrev;uniform sampler2D uFld;uniform vec2 uView;uniform vec2 uPts;uniform float uTime;uniform vec4 uP;uniform vec4 uT;uniform sampler2D uOrig;uniform vec4 uQ;uniform sampler2D uHand;uniform float uHandOn;uniform sampler2D uPat;
+const CH_HEAD = `precision highp float;uniform sampler2D uIn;uniform sampler2D uPrev;uniform sampler2D uFld;uniform vec2 uView;uniform vec2 uPts;uniform float uTime;uniform vec4 uP;uniform vec4 uT;uniform sampler2D uOrig;uniform vec4 uQ;uniform sampler2D uHand;uniform float uHandOn;uniform sampler2D uPat;uniform sampler2D uSegT;uniform float uSegOn;uniform vec4 uSegMap;uniform vec4 uBg1;uniform vec4 uBg2;uniform vec4 uBg3;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}
 float fb(vec2 p){float s=0.0,a=0.5;for(int i=0;i<4;i++){s+=a*vn(p);p*=2.03;a*=0.5;}return s;}
 vec3 hrot(vec3 c,float a){vec3 k=vec3(0.57735);float cs=cos(a);return c*cs+cross(k,c)*sin(a)+k*dot(k,c)*(1.0-cs);}
 float lm(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
 vec4 S(vec2 uv){return texture2D(uIn,uv);}
+float SMk(vec2 u){vec2 s=vec2(uSegMap.x*u.x+uSegMap.y,uSegMap.z*u.y+uSegMap.w);return texture2D(uSegT,clamp(s,0.0,1.0)).r;}
+float PM(vec2 u,float rad,float th,float sf){vec2 px=rad/uView;float m=SMk(u)*0.28;m+=(SMk(u+vec2(px.x,0.0))+SMk(u-vec2(px.x,0.0))+SMk(u+vec2(0.0,px.y))+SMk(u-vec2(0.0,px.y)))*0.12;m+=(SMk(u+px*0.7)+SMk(u-px*0.7)+SMk(u+vec2(px.x,-px.y)*0.7)+SMk(u+vec2(-px.x,px.y)*0.7))*0.06;return smoothstep(th-sf,th+sf,m);}
 uniform vec2 uPeep;
 vec3 peep(vec3 col,vec2 q,vec2 vp,float R){vec2 d=q-vp*0.5;float r=length(d)/R;float inside=1.0-smoothstep(1.0-1.6/R,1.0,r);vec3 o=col*(1.0-0.5*smoothstep(0.55,1.0,r));float side=0.55+0.45*abs(d.x)/max(length(d),1e-3);float rim=smoothstep(0.86,0.985,r)*side;o=mix(o,vec3(0.86,0.9,0.98),rim*0.55);return o*inside;}
 void main(){vec2 uv=gl_FragCoord.xy/uView;vec2 asp=vec2(uView.x/uView.y,1.0);vec2 ctr=uT.w>0.5?uT.xy:vec2(0.5);vec4 c;
@@ -871,6 +876,8 @@ const CH_ORIG = { tex: null, t: null };
 const HAND = { tex: null };
 // my own photo used as the 무늬 터널 pattern (unit 5)
 const PAT = { tex: null };
+// person mask for the panel blocks (배경만 효과 / 붉은 안개 터널): seg texture, view uv → mask uv map, and each panel's extra values. Phone page only.
+const SEGU = { tex: null, on: 0, map: [1, 0, -1, 1], U: {} };
 // fisheye (peephole) state for the chain passes: [on, circle radius in points]. Set every frame by the renderer.
 let PEEP = [0, 0];
 const peepR = (pw, ph) => Math.min(pw, ph) * 0.42;
@@ -899,7 +906,7 @@ const BLOCKS = Object.fromEntries([
   ['mosh', '데이터모시', 'time', [['세기', 0.5], ['흐름', 0.4]], 'vec2 bl=floor(uv*uPts/14.0);float t=floor(uTime*8.0);vec2 mv=(vec2(h21(bl+t),h21(bl+t+7.0))-0.5)*0.012*(0.2+uP.y*2.0);vec4 p=texture2D(uPrev,uv+mv);float keep=step(h21(bl+floor(uTime*1.5)),uP.x*0.9);c=mix(S(uv),p,keep*0.94);'],
   ['lcd', '초록 액정', 'color', [['칸 크기', 0.3], ['섞기', 1]], 'vec2 px=uPts/(2.0+uP.x*6.0);vec2 f=fract(uv*px);vec2 cl=(floor(uv*px)+0.5)/px;float l=lm(S(cl).rgb)+(h21(floor(uv*px))-0.5)*0.15;l=floor(clamp(l,0.0,0.999)*4.0)/3.0;vec3 pal=mix(vec3(0.07,0.2,0.12),vec3(0.62,0.86,0.42),l)*(0.82+0.18*step(0.14,f.x)*step(0.14,f.y));c=S(uv);c.rgb=mix(c.rgb,pal,uP.y);'],
   ['smear', '시간 번짐', 'time', [['길이', 0.6]], 'c=mix(S(uv),texture2D(uPrev,uv),0.55+uP.x*0.4);'],
-  ['tunnel', '빨려드는 터널', 'shape', [['속도', 0.35], ['사각↔둥근', 0.6], ['경계 흐림', 0.8], ['층 간격', 0.62]], '\n#define MR(x) (1.0-abs(fract(((x)+0.5)*0.5)*2.0-1.0))\nfloat t=uTime*(0.08+uP.x*0.9);vec2 dd=uv-0.5;float rs=max(abs(dd.x),abs(dd.y));float rc=length(dd*vec2(uView.x/uView.y,1.0))*0.72;float r=max(mix(rs,rc,uP.y)*2.0,0.003);float ST=0.7+uP.w*2.8;float L=log2(r)/ST+fract(t);float id=floor(L);float e=fract(L);vec2 m=dd*exp2((-id-1.0+fract(t))*ST);float K=exp2(ST);vec3 a0=S(MR(m)).rgb;vec3 aOut=S(MR(m/K)).rgb;vec3 aIn=S(MR(m*K)).rgb;float bw=0.15+uP.z*0.35;float wO=0.5*smoothstep(1.0-bw,1.0,e);float wI=0.5*smoothstep(bw,0.0,e);c=vec4(a0*(1.0-wO-wI)+aOut*wO+aIn*wI,1.0);'],
+  ['tunnel', '빨려드는 터널', 'shape', [['속도', 0.35], ['사각↔둥근', 0.6], ['경계 흐림', 0.8], ['층 간격', 0.62]], '\n#define MR(x) (1.0-abs(fract(((x)+0.5)*0.5)*2.0-1.0))\nfloat t=uTime*(0.08+uP.x*0.9);vec2 dd=uv-0.5;float rs=max(abs(dd.x),abs(dd.y));float rc=length(dd*vec2(uView.x/uView.y,1.0))*0.72;float r=max(mix(rs,rc,uP.y)*2.0,0.003);float ST=0.7+uP.w*2.8;float L=log2(r)/ST+fract(t);float id=floor(L);float e=fract(L);vec2 m=dd*exp2((-id-1.0+fract(t))*ST);float K=exp2(ST);vec3 a0=S(MR(m)).rgb;vec3 aOut=S(MR(m/K)).rgb;vec3 aIn=S(MR(m*K)).rgb;float bw=0.15+uP.z*0.35;float wO=0.5*smoothstep(1.0-bw,1.0,e);float wI=0.5*smoothstep(bw,0.0,e);c=vec4(a0*(1.0-wO-wI)+aOut*wO+aIn*wI,1.0);\nfloat FK=floor(uBg1.x*5.0+0.5);if(FK>0.5){vec3 base=c.rgb;float lum=lm(base);float FA=uBg1.y;float sc=0.5+uBg2.x*2.0;float fs=uBg2.y;vec2 dq=dd*vec2(uView.x/uView.y,1.0);float an=atan(dq.y,dq.x);float tt=uTime*(0.1+fs*1.5);float pat=0.5;\nif(FK<1.5){float w=fb(vec2(an*2.0*sc+3.0,L*1.5-tt));pat=0.5+0.5*sin(an*16.0*sc+w*10.0+L*2.5-tt*2.0+lum*3.0);pat=pat*pat*(3.0-2.0*pat);}\nelse if(FK<2.5){float y=gl_FragCoord.y;float zz=sin(gl_FragCoord.x*0.07*sc+uTime*(2.0+fs*10.0)+floor(y/(2.0+sc*3.0))*1.7)*(1.5+FA*3.0);vec2 o=vec2(zz/uView.x*2.0,0.0);base=mix(base,vec3(S(uv+o*3.0).r,base.g,S(uv-o*3.0).b),FA);pat=step(0.45,fract((y+zz)/(2.5+sc*4.0)))*(0.35+lum*0.9)+0.15;}\nelse if(FK<3.5){vec2 p=dq*2.5*sc+vec2(0.0,L*0.6);p+=vec2(fb(p+tt),fb(p-tt+3.1))*1.8;float n=fb(p*1.3);pat=smoothstep(0.3,0.7,fract(n*3.5+lum*1.2-tt*0.2));}\nelse if(FK<4.5){float mb=0.0;for(int i=0;i<12;i++){float a=float(i)*0.5236;float rr=0.015+0.03*mod(float(i),3.0)*sc;vec2 q=uv+vec2(cos(a),sin(a))*rr/vec2(uView.x/uView.y,1.0);mb+=uSegOn>0.5?SMk(q):smoothstep(0.3,0.7,lm(S(q).rgb));}mb/=12.0;float m0=uSegOn>0.5?SMk(uv):smoothstep(0.3,0.7,lum);pat=(0.5+0.5*sin(mb*34.0/sc-uTime*(1.5+fs*6.0)))*smoothstep(0.01,0.2,mb)*(1.0-m0*0.85)+m0*0.15;}\nelse{float r=length(dq);float rays=0.5+0.5*sin(an*22.0*sc+fb(vec2(an*3.0,r*4.0-tt))*7.0+lum*2.0);float orb=1.0-smoothstep(0.19,0.21,r);vec2 lp=dq/0.2;float rz=sqrt(max(0.0,1.0-dot(lp,lp)));float rings=0.5+0.5*sin(rz*26.0*sc-uTime*(1.0+fs*4.0)+an*2.0);base=mix(base,S(0.5+dd*(0.35+0.5*rz)).rgb,orb*FA);pat=mix(rays,rings,orb);}\nfloat CM=floor(uBg1.z*5.0+0.5);float hu=uBg2.z;vec3 col=base*(0.45+1.0*pat);vec3 pal=col;\nif(CM>0.5&&CM<1.5)pal=0.5+0.5*cos(6.2832*(pat*0.8+lum*0.4+hu+vec3(0.0,0.33,0.67)));\nelse if(CM>1.5&&CM<2.5)pal=clamp(hrot(vec3(1.2,0.15,0.85),(pat+hu)*6.2832)*(0.3+pat)+lum*0.25,0.0,1.0);\nelse if(CM>2.5&&CM<3.5)pal=vec3(smoothstep(0.35,0.65,pat*0.8+lum*0.3));\nelse if(CM>3.5&&CM<4.5)pal=mix(hrot(vec3(0.05,0.1,0.4),hu*6.2832),hrot(vec3(1.0,0.75,0.3),hu*6.2832),clamp(pat*0.7+lum*0.5,0.0,1.0));\nelse if(CM>4.5)pal=mix(base,1.0-base,step(0.5,pat));\nc.rgb=mix(base,mix(col,pal,uBg1.w),FA);}'],
   ['crumble', '블록 붕괴', 'color', [['남김', 0.5], ['블록 크기', 0.3]], 'float bs=8.0+uP.y*24.0;vec2 px=uv*uPts;vec2 bl=floor(px/bs);vec2 cl=(bl+0.5)*bs/uPts;vec2 o=bs*0.5/uPts;vec3 a=S(cl).rgb;float l=lm(a);float e=abs(lm(S(cl+vec2(o.x,0.0)).rgb)-lm(S(cl-vec2(o.x,0.0)).rgb))+abs(lm(S(cl+vec2(0.0,o.y)).rgb)-lm(S(cl-vec2(0.0,o.y)).rgb));float t=floor(uTime*7.0);float hb=h21(bl+t*0.37);float hs0=h21(bl*1.7+floor(uTime*1.3));float keep=step(1.0-uP.x*1.0,e*3.6+hb*0.36+l*0.45)*step(0.1,hs0+uP.x*0.3);vec2 f=fract(px/bs);vec2 sub=floor(f*4.0);float hs=h21(bl*4.0+sub+t);float pat=mix(step(0.45,hs),mod(sub.x+sub.y,2.0),step(0.6,hb));float gl2=step(0.14,fract(f.x*4.0))*step(0.14,fract(f.y*4.0));vec3 col=l>0.72?vec3(0.94,0.96,1.0):(hb>0.94?vec3(0.35,1.0,0.78):(hb<0.06?vec3(1.0,0.62,0.18):vec3(0.16,0.22,1.0)*(0.55+l*0.8)));float solid=step(0.985,h21(bl+floor(uTime*3.0)+11.0));vec3 o2=col*mix(0.3,1.0,max(pat,solid))*mix(gl2,1.0,solid);c=vec4(mix(S(uv).rgb*0.06*(1.0-uP.x*0.5),o2,max(keep,solid)),1.0);'],
   ['radar', '궤도 HUD', 'color', [['세기', 0.8], ['회전', 0.35], ['원본', 0.35]], 'vec2 d=(uv-ctr)*asp;float r=length(d);float a=atan(d.y,d.x);float t=uTime*(0.08+uP.y*0.7);vec3 base=S(uv).rgb;vec3 o=base*mix(0.08,0.6,uP.z);o=mix(o,base,(1.0-smoothstep(0.06,0.16,r))*0.85);float rs=0.048;float ri=floor(r/rs);float rf=fract(r/rs);float dir=mod(ri,2.0)*2.0-1.0;float hr=h21(vec2(ri,1.3));float na=floor(20.0+hr*90.0);float seg=fract((a/6.2832+t*dir*(0.3+hr))*na);float w=1.3/uView.y/rs;float line=(1.0-smoothstep(w,w*2.2,min(rf,1.0-rf)))*step(0.4+hr*0.45,seg);vec3 hc=0.5+0.5*cos(6.2832*(a/6.2832+ri*0.07+uTime*0.05+vec3(0.0,0.33,0.67)));float on=step(0.13,r)*uP.x;o+=hc*line*(0.45+0.7*hr)*on;float na2=max(6.0,floor(6.2832*(ri+0.5)));float ac=(a/6.2832+t*dir*0.5)*na2;vec2 cell=vec2(ri,mod(floor(ac),na2));vec2 lp=vec2(fract(ac)-0.5,rf-0.5);float hd=h21(cell+3.3);float bl2=lm(S(ctr+vec2(cos(a),sin(a))*(ri+0.5)*rs/asp).rgb);if(hd>0.84-bl2*0.12){float aa=atan(lp.y,lp.x);float rr=abs(length(lp)-0.3);float dm=step(0.45,fract(aa/6.2832*14.0+uTime*0.5));vec3 hc2=0.5+0.5*cos(6.2832*(aa/6.2832+hd*3.0+vec3(0.0,0.33,0.67)));o+=hc2*(1.0-smoothstep(0.025,0.07,rr))*dm*1.3*on;}else if(hd>0.74){float n=3.0+floor(h21(cell+9.0)*4.0);float an=atan(lp.y,lp.x)+uTime*(hd-0.79)*30.0;float sg=6.2832/n;float pd=cos(floor(0.5+an/sg)*sg-an)*length(lp);o+=vec3(0.75,0.92,1.0)*(1.0-smoothstep(0.012,0.04,abs(pd-0.3)))*0.85*on;}vec2 sp=floor(uv*uPts/2.0);o+=vec3(1.0)*step(0.996,h21(sp+floor(uTime*8.0)))*(0.3+lm(base))*on*step(0.13,r);vec2 P=uv*uPts;float u0=2.6;float px0=P.x-(uPts.x-92.0);float py0=(uPts.y-P.y)-uPts.y*0.18;float cx=floor(px0/u0),cy=floor(py0/u0);float ln=floor(cy/8.0),cc=floor(cx/4.0),bx=mod(cx,4.0),by=mod(cy,8.0);if(px0>0.0&&py0>0.0&&ln<9.0&&cc<8.0&&cc!=2.0&&bx<3.0&&by<5.0){float dg=floor(h21(vec2(ln,cc)+floor(uTime*(1.0+ln*0.7)))*10.0);float nb=dg<0.5?31599.0:dg<1.5?9362.0:dg<2.5?29671.0:dg<3.5?29391.0:dg<4.5?23497.0:dg<5.5?31183.0:dg<6.5?31215.0:dg<7.5?29257.0:dg<8.5?31727.0:31695.0;float bit=(4.0-by)*3.0+(2.0-bx);float v=mod(floor(nb/exp2(bit)),2.0);vec3 tc=cc<2.0?vec3(0.6,1.0,0.85):0.6+0.4*cos(6.2832*(ln*0.11+cc*0.07+vec3(0.0,0.33,0.67)));o=mix(o,tc,v*0.9*uP.x);}c=vec4(o,1.0);'],
   ['streak', '빛줄기', 'shape', [['길이', 0.5], ['일렁임', 0.3], ['빛', 0.7]], 'c=S(uv);float th=0.8-uP.z*0.22;float jag=0.45+0.9*vn(vec2(uv.x*uPts.x/3.0,uTime*(0.5+uP.y*5.0)));float jh=0.45+0.9*vn(vec2(uv.y*uPts.y/3.0+40.0,uTime*(0.5+uP.y*5.0)));float Lv=(0.04+uP.x*0.42)*jag;float Lh=(0.03+uP.x*0.25)*jh;vec3 g=vec3(0.0);for(int i=1;i<25;i++){float f=float(i)/24.0;float w=pow(1.0-f,1.6);vec3 rb=0.6+0.4*cos(6.2832*(f*1.4+uv.x*0.6+uTime*0.08+vec3(0.0,0.33,0.67)));vec3 a=S(uv+vec2(0.0,f*Lv)).rgb;vec3 b=S(uv-vec2(0.0,f*Lv)).rgb;vec3 h1=S(uv+vec2(f*Lh,0.0)).rgb;vec3 h2=S(uv-vec2(f*Lh,0.0)).rgb;float bv=max(lm(a)-th,0.0)+max(lm(b)-th,0.0);float bh=max(lm(h1)-th,0.0)+max(lm(h2)-th,0.0);g+=(bv*mix((a+b)*0.5,vec3(1.0),0.4)+bh*0.6*mix((h1+h2)*0.5,vec3(1.0),0.4))*rb*w;}g/=(1.0-th)*6.0;c.rgb+=g*(0.5+uP.z*1.2);float sp=max(lm(c.rgb)-0.9,0.0);c.rgb+=vec3(sp*0.5);'],
@@ -949,6 +956,44 @@ vec3 under=cam*(1.0-0.75*uP.y)*(0.4+0.6*smoothstep(0.0,0.5,r));c=vec4(mix(under,
   ['handmosh', '손만 깨짐', 'time', [['깊이', 0.75], ['블록 크기', 0.4], ['색 깨짐', 0.55]], 'vec2 bs=vec2(12.0+uP.y*28.0)/uView;vec2 bid=floor(uv/bs);vec2 bc=(bid+0.5)*bs;vec4 hk=texture2D(uHand,uv);float hmk=smoothstep(0.06,0.45,hk.r)*uHandOn;vec2 hv=(hk.gb*255.0-128.0)/127.0;vec4 hk2=texture2D(uHand,bc);float hmb=smoothstep(0.06,0.45,hk2.r)*uHandOn;vec2 hvb=(hk2.gb*255.0-128.0)/127.0;vec4 f=texture2D(uFld,uv);vec2 v=(f.rg*255.0-128.0)/127.0;v=vec2(v.x,-v.y);v=mix(v,hv*1.6,0.6)*hmk;vec4 fb2=texture2D(uFld,bc);vec2 vb=(fb2.rg*255.0-128.0)/127.0;vb=vec2(vb.x,-vb.y);vb=mix(vb,hvb*1.6,0.6)*hmb;float m=max(smoothstep(0.03,0.3,f.b),smoothstep(0.02,0.22,length(hv)))*hmk;float mb=max(smoothstep(0.03,0.3,fb2.b),smoothstep(0.02,0.22,length(hvb)))*hmb;float n=h21(bid+floor(uTime*6.0));float A=0.02+0.07*uP.x;vec2 sq=v*A*(1.0+2.0*m);vec2 sw=vec2(sin(uv.y*18.0+uTime*3.0),cos(uv.x*14.0-uTime*2.0))*0.006*m*uP.x;vec3 cam=S(uv-sq*0.6+sw).rgb;vec2 q=uv-sq-sw;q=mix(q,q-vb*A*1.5*step(0.55,n),mb);vec3 pr=texture2D(uPrev,q).rgb;vec3 br=vec3(texture2D(uPrev,q+sq*0.5).r,pr.g,texture2D(uPrev,q-sq*0.5).b);br=mix(pr,br,uP.z);br=mix(br,hrot(br,(n-0.5)*uP.z*1.6),mb*step(0.82,n)*uP.z);float still=1.0-max(m,mb);float keep=mix(0.95+uP.x*0.03,0.992,1.0-still);keep*=1.0-0.5*step(0.35,lm(abs(cam-pr)))*still;float hp=smoothstep(0.0,0.35,max(hmk,hmb));c=vec4(mix(S(uv).rgb,mix(cam,br,keep*hp),hp),1.0);'],
   ['planet', '작은 행성', 'shape', [['행성↔토끼굴', 0.2], ['자동 회전', 0.55], ['크기', 0.4]], 'vec2 C2=uT.w>0.5&&uT.z<1.5?uT.xy:vec2(0.5,0.5);vec2 d=(uv-C2)*asp;float r=length(d);float a=atan(d.y,d.x);float R=0.18+uP.z*0.55;float t=atan(r/R)/1.5708;float hole=step(0.5,uP.x);float curl=abs(uP.x-0.5)*2.0;float tt=mix(t,pow(t,0.6),curl);float sy=mix(tt,1.0-tt,hole);float u=a/6.2832+0.25+uTime*(uP.y-0.5)*0.12;u=abs(fract(u)*2.0-1.0);vec2 su=vec2(mix(0.02,0.98,u),mix(0.02,0.98,sy));c=S(su);float rim=smoothstep(0.92,1.0,t)*(1.0-hole);c.rgb=mix(c.rgb,S(vec2(su.x,0.98)).rgb,rim*0.5);'],
   ['shaketrail', '흔들 빛줄기', 'time', [['남는 시간', 0.6], ['터짐', 0.7], ['색 흐름', 0.4]], 'c=S(uv);vec2 px=4.0/uView;float mot=0.0;for(int i=0;i<3;i++)for(int j=0;j<3;j++){mot+=texture2D(uFld,vec2(0.2+0.3*float(i),0.2+0.3*float(j))).b;}mot=clamp(mot/9.0*2.5,0.0,1.0);vec3 hb=vec3(0.0);for(int i=0;i<8;i++){float a=float(i)*0.785;for(int k=1;k<4;k++){hb+=max(S(uv+vec2(cos(a),sin(a))*px*float(k*k)).rgb-0.62,0.0)/float(k);}}hb/=8.0;vec3 hi=max(c.rgb-0.62,0.0)*2.6;vec4 fl=texture2D(uFld,uv);vec2 mv=(fl.rg*255.0-128.0)/127.0;mv=vec2(mv.x,-mv.y)*0.025*smoothstep(0.02,0.2,fl.b);vec4 p=texture2D(uPrev,uv);for(int i=1;i<5;i++){p=max(p,texture2D(uPrev,uv-mv*float(i)*0.25)*(1.0-float(i)*0.06));}vec3 pt=hrot(p.rgb,0.02+0.05*uP.z);pt=mix(vec3(lm(pt)),pt,1.08);float keep=smoothstep(0.03,0.16,lm(p.rgb)-lm(c.rgb));float dec=0.88+uP.x*0.1-0.04*(1.0-mot);c.rgb=mix(c.rgb,pt*dec,keep);vec3 neon=0.6+0.4*cos(6.2832*(uTime*0.15+uv.y*0.6+vec3(0.0,0.33,0.67)));c.rgb+=hi*neon*(0.25+1.2*mot)*uP.y+hb*neon*(0.6+2.4*mot)*uP.y;'],
+  ['bgsmear', '배경만 효과', 'time', [['번짐 길이', 0.55], ['잔상', 0.45], ['빛 터짐', 0.4], ['격자 무늬', 0.25]], `
+/*MAIN*/
+float inv=step(0.5,uBg3.x);
+float pm=uSegOn>0.5?PM(uv,2.0+uBg2.y*16.0,0.5+(uBg2.z-0.5)*0.6,0.03+uBg2.y*0.3):0.0;pm=mix(pm,1.0-pm,inv*uSegOn);
+float an=uBg1.x*3.14159;vec2 dr=vec2(cos(an),sin(an));vec2 dir=dr/asp;
+float perp=dot((uv-0.5)*asp,vec2(-dr.y,dr.x));float rid=floor(perp*uView.y/(3.0+uBg1.y*9.0));
+float jt=h21(vec2(rid,floor(uTime*10.0)))-0.5;float jt2=vn(vec2(rid*0.13,uTime*2.0))-0.5;
+float L=uP.x*0.3*(1.0+uBg1.y*(1.6*jt+1.4*jt2));
+vec3 acc=vec3(0.0),gw=vec3(0.0);float ws=0.0;
+for(int i=0;i<14;i++){float t=float(i)/13.0;vec2 q=uv-dir*L*t;float sm=uSegOn>0.5?SMk(q):0.0;float wq=mix(1.0-sm,sm,inv);wq=max(wq,0.02)*(1.0-0.55*t);vec3 s=S(q).rgb;acc+=s*wq;gw+=max(s-0.6,0.0)*wq;ws+=wq;}
+vec3 bg=acc/ws+gw/ws*uP.x*1.6;
+vec3 bl=vec3(0.0);for(int i=0;i<8;i++){float a=float(i)*0.7854+uTime*0.15;vec2 o=vec2(cos(a),sin(a))/asp;for(int j=1;j<4;j++){vec3 s=S(uv+o*float(j)*0.02*(0.4+uP.z)).rgb;bl+=max(s-uBg1.z,0.0)/float(j);}}
+bg+=bl*uP.z*0.45;
+vec3 pv=texture2D(uPrev,uv-dir*0.006*(0.3+uP.x)).rgb;bg=mix(bg,mix(pv,max(bg,pv),0.5)*0.985,uP.y*0.9);
+float cell=5.0+uBg3.y*20.0;vec2 cg=fract(gl_FragCoord.xy/cell)-0.5;float L0=lm(bg);float rr=0.62*sqrt(clamp(L0,0.0,1.0));float dm=1.0-smoothstep(rr-0.06,rr+0.06,length(cg));float ln=max(smoothstep(0.42,0.48,abs(cg.x)),smoothstep(0.42,0.48,abs(cg.y)));
+vec3 tc=hrot(vec3(0.35,1.0,0.45),uBg1.w*6.2832);
+bg=mix(bg,tc*(0.12+0.95*dm)*(0.5+L0)+ln*tc*0.18,uP.w);
+bg=mix(bg,lm(bg)*tc*1.5,uBg2.x);
+vec3 per=mix(S(uv).rgb,texture2D(uOrig,uv).rgb,uBg3.z);
+float e=pm*(1.0-pm)*4.0;vec3 o=mix(bg,per,pm);o=mix(o,max(o,bg),e*uBg2.w);
+c=vec4(o,1.0);`],
+  ['redfog', '붉은 안개 터널', 'shape', [['안개 농도', 0.45], ['빨려듦 세기', 0.6], ['빨려듦 속도', 0.35], ['실루엣 대비', 0.55]], `
+/*MAIN*/
+vec2 C=ctr;float sp=0.003+uP.z*0.03;float rot=(uBg1.y-0.5)*0.06;
+vec2 d=(uv-C)*asp;float cs=cos(rot),sn=sin(rot);vec2 dz=mat2(cs,-sn,sn,cs)*d*(1.0+sp);
+vec3 pv=texture2D(uPrev,C+dz/asp).rgb;
+float br=1.0+uBg1.x*10.0;vec2 px=br/uView;float Lb=0.0;
+for(int i=0;i<9;i++){vec2 o=vec2(mod(float(i),3.0)-1.0,floor(float(i)/3.0)-1.0);Lb+=lm(S(uv+o*px).rgb);}Lb/=9.0;
+float L=mix(lm(S(uv).rgb),Lb,0.4+uBg1.x*0.6);float mn=0.0;for(int i=0;i<8;i++){float a=float(i)*0.7854;mn+=lm(S(uv+vec2(cos(a),sin(a))*0.14/asp).rgb);}mn=mn/8.0*0.7+0.3*Lb;L=mix(L-mn,mn-L,step(0.5,uBg3.w));
+float v=clamp(0.66+L*(1.5+uP.w*6.0),0.0,1.0);float sil=uSegOn>0.5?PM(uv,6.0+uBg1.x*14.0,0.5,0.22):0.0;v=mix(v,v*0.1,sil*uBg1.w);v=v*v*(3.0-2.0*v);
+float n=fb(uv*vec2(3.0,2.0)*asp+vec2(uTime*0.05,-uTime*0.08));float n2=fb(uv*asp*7.0-vec2(0.0,uTime*0.2));
+v=mix(v,max(v,0.5+0.5*n),uP.x*0.75);v+=(n2-0.5)*uP.x*0.15;
+vec3 col=mix(uBg3.rgb,uBg2.rgb,clamp(v,0.0,1.0));col+=pow(clamp(v,0.0,1.0),6.0)*0.22*uBg2.rgb;
+col+=(h21(gl_FragCoord.xy+fract(uTime)*91.0)-0.5)*uBg2.w*0.12;
+float rw=smoothstep(0.0,0.25+uBg1.z*0.9,length(d));
+float fbw=uP.y*0.94*(1.0-rw*0.55)*(0.75+0.25*n);
+vec3 o=mix(col,pv,fbw);
+c=vec4(o,1.0);`],
   ['embed', '실사에 녹이기', 'color', [['원본 밀착도', 0.7], ['디테일 기준', 0.35], ['호흡 속도', 0.3], ['경계 색수차', 0.35], ['그레인 맞춤', 0.5]], `
 vec2 px=1.0/uView;
 #define OG(o) texture2D(uOrig,uv+(o)*px).rgb
@@ -1049,6 +1094,8 @@ function runChain(ch, inTex, w, h, pts, time, M, tmp) {
     gl.uniform1i(P.u.uIn, 0); gl.uniform1i(P.u.uPrev, 1); if (P.u.uFld) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, CH_FLD.tex || src); gl.uniform1i(P.u.uFld, 7); gl.activeTexture(gl.TEXTURE0); }
     if (P.u.uOrig) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, CH_ORIG.tex || inTex); gl.uniform1i(P.u.uOrig, 3); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(P.u.uQ, b.p[4] != null ? b.p[4] : 0.5, 0, 0, 0); }
     if (P.u.uHand) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, HAND.tex || src); gl.uniform1i(P.u.uHand, 4); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(P.u.uHandOn, HAND.tex ? 1 : 0); }
+    if (P.u.uSegT) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, SEGU.tex || src); gl.uniform1i(P.u.uSegT, 6); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(P.u.uSegOn, SEGU.tex && SEGU.on ? 1 : 0); gl.uniform4fv(P.u.uSegMap, SEGU.map); }
+    { const PU = SEGU.U[b.type]; if (PU && P.u.uBg1) { gl.uniform4fv(P.u.uBg1, PU.b1); gl.uniform4fv(P.u.uBg2, PU.b2); gl.uniform4fv(P.u.uBg3, PU.b3); } }
     if (P.u.uPat) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, PAT.tex || src); gl.uniform1i(P.u.uPat, 5); gl.activeTexture(gl.TEXTURE0); } gl.uniform2f(P.u.uView, w, h); gl.uniform2f(P.u.uPts, pts[0], pts[1]); gl.uniform1f(P.u.uTime, time);
     gl.uniform4f(P.u.uP, v[0], v[1], v[2], v[3]); gl.uniform2f(P.u.uPeep, PEEP[0], PEEP[1]); if (lb) gl.uniform4f(P.u.uT, LIGHT.x, LIGHT.y, 2, LIGHT.ok ? 1 : 0); else gl.uniform4f(P.u.uT, M.tx, M.ty, M.touch, M.down);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); src = dst.tex;
@@ -1560,7 +1607,7 @@ function labTick(now, dt, cw, ch) {
   }
   if (LAB.vj && now - LAB.lastBeat > 4000 && now - LAB.lastAuto > 4000) { LAB.lastAuto = now; labNext(true); }
 }
-const labToggle = (id, on) => { $(id).setAttribute('aria-pressed', String(on)); if (id === 'labTunnel') $('tunSet').hidden = !on; if (id === 'labEmbed') $('embSet').hidden = !on; if (id === 'labPat') $('patSet').hidden = !on; };
+const labToggle = (id, on) => { $(id).setAttribute('aria-pressed', String(on)); if (id === 'labTunnel') { $('tunSet').hidden = !on; try { if (on && Math.round(TUNX.b1[0] * 5) === 4) { SEGU.on = 1; segLoad(); } } catch (e) {} } if (id === 'labEmbed') $('embSet').hidden = !on; if (id === 'labPat') $('patSet').hidden = !on; };
 
 const needMic = () => { if (!soundOn || !micOn) { try { $('soundOn').click(); } catch (e) {} } };
 $('labBeat').onclick = () => { LAB.beat = !LAB.beat; labToggle('labBeat', LAB.beat); if (LAB.beat) { needMic(); say('쿵 하는 소리마다 화면이 튀고, 8박마다 다음 효과로 넘어가요'); setTimeout(() => say(''), 2600); } };
@@ -1667,6 +1714,7 @@ $('diaryList').addEventListener('click', async (e) => {
 try { diaryCount(); } catch (e) {}
 // ---- 사람 인식: MediaPipe selfie segmenter (Apache-2.0) finds the person; effects go only on the person or only on the background
 const SEG = { mode: 0, net: null, loading: false, tex: null, buf: null, w: 0, h: 0, t: 0 };
+window.__SEG = SEG;
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
 async function segLoad() {
   if (SEG.net || SEG.loading) return; SEG.loading = true; say('사람 인식 준비 중… (처음 한 번만 조금 걸려요)');
@@ -1681,7 +1729,7 @@ function segUI() { $('labSeg').querySelectorAll('[data-sg]').forEach((b) => b.se
 $('labSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-sg]'); if (!b) return; SEG.mode = +b.dataset.sg; segUI(); if (SEG.mode) segLoad(); });
 // runs inside frame(): one segmentation every other frame, uploaded as a grey texture on unit 4
 function segStep(el, now) {
-  if (!SEG.mode || !SEG.net || !el || el === blank || ++SEG.t % 2) return;
+  if ((!SEG.mode && !SEGU.on) || !SEG.net || !el || el === blank || ++SEG.t % 2) return;
   try {
     const r = SEG.net.segmentForVideo(el, now), m = r.confidenceMasks && r.confidenceMasks[0]; if (!m) { r.close && r.close(); return; }
     const f = m.getAsFloat32Array(), w = m.width, h = m.height; if (!SEG.buf || SEG.buf.length !== w * h) SEG.buf = new Uint8Array(w * h);
@@ -1691,7 +1739,7 @@ function segStep(el, now) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, w, h, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, SEG.buf); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.activeTexture(gl.TEXTURE0); r.close && r.close();
+    gl.activeTexture(gl.TEXTURE0); r.close && r.close(); SEGU.tex = SEG.tex;
   } catch (e) {}
 }
 // ---- 손 인식: MediaPipe hand landmarker (Apache-2.0). The hands are painted into a small screen-space mask (soft blobs along
@@ -1712,6 +1760,12 @@ function handView(x, y, sw, sh, cw, ch, mirror) {
   const fit = fitAll && src === 'file', s = fit ? Math.min(cw / sw, ch / sh) : Math.max(cw / sw, ch / sh), z = zoom * labZ();
   if (mirror) x = 1 - x; let qx = (cw - sw * s) / 2 + x * sw * s, qy = (ch - sh * s) / 2 + y * sh * s;
   qx = cw / 2 + (qx - cw / 2) * z; qy = ch / 2 + (qy - ch / 2) * z; return [qx / cw, qy / ch];
+}
+// screen uv (0..1, y up) → mask uv (source, y down) as an affine map [ax, bx, ay, by], the same fit / cover / zoom / mirror as the main pass
+function segMapNow(sw, sh, cw, ch, mirror) {
+  const fit = fitAll && src === 'file', s = fit ? Math.min(cw / sw, ch / sh) : Math.max(cw / sw, ch / sh), z = zoom * labZ(), ox = (cw - sw * s) / 2, oy = (ch - sh * s) / 2;
+  let ax = cw / (z * sw * s), bx = (cw / 2 - cw / (2 * z) - ox) / (sw * s); const ay = -ch / (z * sh * s), by = (ch / 2 + ch / (2 * z) - oy) / (sh * s);
+  if (mirror) { ax = -ax; bx = 1 - bx; } return [ax, bx, ay, by];
 }
 function handStep(el, now, sw, sh, cw, ch, mirror) {
   if (!LABFX.has('handmosh') || !HK.net || !el || el === blank || ++HK.t % 2) return;
@@ -1747,7 +1801,7 @@ const LABFX = new Set();
 const LAB_P = (() => { try { return JSON.parse(localStorage.getItem('touchVisual.labP') || '{}'); } catch (e) { return {}; } })();
 const LAB_MODS = { crumble: { 0: ['level', 0.5] }, radar: { 1: ['bass', 0.4] }, streak: { 0: ['high', 0.5] }, film16: { 2: ['level', 0.4] }, zblur: { 0: ['bass', 0.4] }, warp: { 1: ['bass', 0.5] }, ctunnel: { 1: ['level', 0.3] }, starf: { 0: ['high', 0.4] }, pillar: { 0: ['bass', 0.3] }, heatsmear: { 1: ['level', 0.3] }, pattun: { 1: ['bass', 0.15] }, shaketrail: { 1: ['bass', 0.3] } };
 [['tunSet', 'tunnel'], ['embSet', 'embed'], ['patSet', 'pattun']].forEach(([bid, bt]) => { const box = $(bid), d = BLOCKS[bt].params.map(([, v]) => v), cur = () => (LAB_P[bt] || d).slice();
-  box.querySelectorAll('input[type=range]').forEach((el) => { el.value = Math.round(cur()[+el.dataset.p] * 100);
+  box.querySelectorAll('input[type=range][data-p]').forEach((el) => { el.value = Math.round(cur()[+el.dataset.p] * 100);
     el.oninput = () => { const p = cur(); p[+el.dataset.p] = el.value / 100; LAB_P[bt] = p; effChain.k = null; try { localStorage.setItem('touchVisual.labP', JSON.stringify(LAB_P)); } catch (e) {} }; }); });
 { const box = $('patSet'), d = BLOCKS.pattun.params.map(([, v]) => v), cur = () => (LAB_P.pattun || d).slice();
   const mark = (k) => box.querySelectorAll('[data-pt]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.pt === k)));
@@ -1882,7 +1936,7 @@ $('builderClose').onclick = () => $('build').click();
 // clean view: with the panel open, tapping the picture closes it and hides every control; a quick tap brings them back
 const phone = document.querySelector('.phone'); let tapAt = null;
 let cleanHinted = 0;
-function setClean(on) { phone.classList.toggle('clean', on); if (on && cleanHinted++ < 2) { say('화면을 톡 누르면 메뉴가 다시 나와요'); setTimeout(() => { if (status.textContent.startsWith('화면을 톡')) say(''); }, 1800); } }
+function setClean(on) { try { if (!on && ZP.ALL.some((x) => x.K.on)) return; } catch (e) {} phone.classList.toggle('clean', on); if (on && cleanHinted++ < 2) { say('화면을 톡 누르면 메뉴가 다시 나와요'); setTimeout(() => { if (status.textContent.startsWith('화면을 톡')) say(''); }, 1800); } }
 const downs = new Set();
 document.addEventListener('pointerdown', (e) => {
   if (menuEat) { tapAt = null; return; }
@@ -2196,6 +2250,7 @@ function frame(now) {
   else fresh = false;
   if ([...LIGHT_FX].some((t) => LABFX.has(t)) || (chain && chain.blocks && chain.blocks.some((b) => b.on && LIGHT_FX.has(b.type)))) lightTrack(srcEl, sw, sh, cw, ch, mirror);
   if (fresh || srcW !== sw || srcH !== sh) { srcTex.reverse(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); }
+  if (SEGU.on) SEGU.map = segMapNow(sw, sh, cw, ch, mirror);
   segStep(srcEl, now); handStep(srcEl, now, sw, sh, cw, ch, mirror);
   if (srcW !== sw || srcH !== sh) { gl.bindTexture(gl.TEXTURE_2D, srcTex[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); srcW = sw; srcH = sh; }
   const motionOn = motion && (src === 'cam' || (src === 'file' && !img)) && fresh;
@@ -2262,7 +2317,7 @@ function frame(now) {
   if (!shotThisFrame && !recorder && !phone.classList.contains('clean') && ++thumbTick % 4 === 0) { try { drawThumb(u, cw, ch, time); } catch (e) {} }
   // 3b) my own effect chain (blocks) on top
   let shown = frames[1].tex;
-  { const EC = effChain(); if (chainActive(EC)) { chainTargets(w, h); if (EC.blocks.some((b) => b.on && b.type === 'embed')) origPass(w, h, cw, ch, sw, sh, mirror); else CH_ORIG.tex = null; shown = runChain(EC, frames[1].tex, w, h, [cw, ch], time, CM).tex; CH.cur = 1 - CH.cur; } }
+  { const EC = effChain(); if (chainActive(EC)) { chainTargets(w, h); if (EC.blocks.some((b) => b.on && (b.type === 'embed' || b.type === 'bgsmear'))) origPass(w, h, cw, ch, sw, sh, mirror); else CH_ORIG.tex = null; shown = runChain(EC, frames[1].tex, w, h, [cw, ch], time, CM).tex; CH.cur = 1 - CH.cur; } }
   if (COL.on) shown = colScreen(shown, w, h, cw, ch, time, now);
   // 4) copy to screen
   gl.useProgram(P.copy.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
@@ -3562,6 +3617,107 @@ CANY.init({
   onOpen: () => { genCam = src === 'cam' && !!camStream; if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null; try { video.pause(); } catch (e) {} VJK.refresh(); },
   onClose: () => { if (genCam) startCam(); else if (src === 'file' && !img) video.play().catch(() => {}); VJK.refresh(); },
 });
+// 빨려드는 터널: 무늬 느낌 (pattern shape only) and 색감 (colour) are separate choices, sent to the block as uBg1/uBg2
+const TUNX = (() => { let v = null; try { v = JSON.parse(localStorage.getItem('touchVisual.tunX') || 'null'); } catch (e) {} return v && v.b1 ? v : { b1: [0, 0.75, 0, 0.8], b2: [0.4, 0.35, 0, 0], b3: [0, 0, 0, 0] }; })();
+const tunHalo = () => LABFX.has('tunnel') && Math.round(TUNX.b1[0] * 5) === 4;
+{ const box = $('tunSet'), save = () => { SEGU.U.tunnel = TUNX; try { localStorage.setItem('touchVisual.tunX', JSON.stringify(TUNX)); } catch (e) {} };
+  const mark = () => { box.querySelectorAll('[data-tf]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.tf === Math.round(TUNX.b1[0] * 5)))); box.querySelectorAll('[data-tc]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.tc === Math.round(TUNX.b1[2] * 5)))); };
+  box.querySelectorAll('input[data-x]').forEach((el) => { const [a, i] = el.dataset.x.split('.'); el.value = Math.round(TUNX[a][+i] * 100); el.oninput = () => { TUNX[a][+i] = el.value / 100; save(); }; });
+  box.addEventListener('click', (e) => { const f = e.target.closest('[data-tf]'), c = e.target.closest('[data-tc]'); if (!f && !c) return;
+    if (f) { TUNX.b1[0] = +f.dataset.tf / 5; if (+f.dataset.tf === 4) { SEGU.on = 1; segLoad(); } else if (!ZP.ALL.some((x) => x.K.on)) SEGU.on = 0; }
+    if (c) TUNX.b1[2] = +c.dataset.tc / 5; mark(); save(); });
+  mark(); SEGU.U.tunnel = TUNX; }
+// ---- 패널 실험실 (배경만 효과 / 붉은 안개 터널): they run on the main camera engine as one lab block, with a see-through panel of
+// sliders on top. The person mask (사람 인식) is loaded on open; without it the block still works on the whole frame.
+const ZP = (() => {
+  const css = `.zp{position:fixed;inset:0;z-index:61;pointer-events:none;color:#fff;font:500 13px "Red Hat Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none}.zp[hidden]{display:none}
+.zp .ct{pointer-events:auto;position:absolute;left:0;right:0;top:0;display:flex;gap:6px;align-items:center;padding:10px 12px;padding-top:calc(env(safe-area-inset-top,0px) + 10px);background:linear-gradient(#000a,#0000);flex-wrap:wrap}
+.zp button{border:1px solid rgba(255,255,255,.22);background:rgba(20,20,26,.62);color:#fff;border-radius:999px;padding:8px 12px;font:inherit;cursor:pointer;white-space:nowrap;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.zp button[aria-pressed=true]{background:rgba(255,210,63,.18);border-color:#ffd23f;color:#ffd23f}
+.zp .dr{pointer-events:auto;position:absolute;left:0;right:0;bottom:0;max-height:46%;overflow-y:auto;overscroll-behavior:contain;background:rgba(10,10,14,.8);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:18px 18px 0 0;padding:6px 14px calc(env(safe-area-inset-bottom,0px) + 14px);transition:transform .25s}
+.zp .dr.shut{transform:translateY(calc(100% - 44px))}.zp .grip{display:block;margin:0 auto 6px;border:0!important;background:transparent!important;padding:6px 40px!important;font-size:12px;color:rgba(255,255,255,.7)}
+.zp h4{margin:12px 0 2px;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.5);letter-spacing:.02em}
+.zp .cr{display:grid;grid-template-columns:auto 1fr 36px;align-items:center;gap:10px;margin:5px 0}.zp .cr input[type=range]{width:100%;accent-color:#ffd23f}.zp .cr b{font-weight:500;color:rgba(255,255,255,.8);min-width:92px}.zp .cr i{font-style:normal;color:rgba(255,255,255,.55);text-align:right;font-size:11.5px}
+.zp .cr input[type=color]{width:100%;height:30px;border:1px solid rgba(255,255,255,.25);border-radius:8px;background:none;padding:0}
+.zp .cs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}.zp .msg{position:absolute;left:16px;right:16px;top:22%;margin:0;text-align:center;font-size:14px;color:rgba(255,255,255,.88);text-shadow:0 1px 8px #000;transition:opacity .6s;opacity:0}
+@media (min-width:900px){.zp .dr{left:auto;right:16px;bottom:16px;width:360px;border-radius:18px;max-height:calc(100% - 90px)}}`;
+  let styled = false, cur = null; const ALL = [];
+  const hex = (a) => '#' + a.slice(0, 3).map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+  const unhex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16) / 255);
+  function make(o) {
+    // o: { id, title, block, def:{p,b1,b2,b3,aud}, groups:[[title,[[key,label,lo,hi]|[key,label,'color']]]], toggle:[key,label off,label on], aud, hint }
+    if (!styled) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); styled = true; }
+    const K = { on: false, S: null, slot: false }, L = 'touchVisual.' + o.id + '.';
+    const load = (k) => { try { const v = JSON.parse(localStorage.getItem(L + k) || 'null'); return v && v.p ? v : null; } catch (e) { return null; } };
+    const store = (k, v) => { try { localStorage.setItem(L + k, JSON.stringify(v)); } catch (e) {} };
+    const clone = (v) => JSON.parse(JSON.stringify(v));
+    K.S = Object.assign(clone(o.def), load('now') || {});
+    const el = document.createElement('div'); el.className = 'zp'; el.id = o.id; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.title);
+    const ix = (k) => { const c = k.slice(-1), j = 'xyzw'.indexOf(c); return j >= 0 ? j : +c; };
+    const get = (k) => (k === 'aud' ? K.S.aud : (k[0] === 'p' ? K.S.p : K.S[k.slice(0, 2)])[ix(k)]);
+    el.innerHTML = '<div class="ct"><button data-a="x">✕ 나가기</button>' + (o.toggle ? `<button data-a="tg" aria-pressed="false">${o.toggle[1]}</button>` : '') + '<span style="flex:1"></span><button data-a="shot">사진</button><button data-a="rec" aria-pressed="false">● 녹화</button></div>'
+      + '<div class="dr"><button class="grip">패널 접기 ▾</button>'
+      + o.groups.map(([gt, rows]) => `<h4>${gt}</h4>` + rows.map(([k, n, lo, hi]) => lo === 'color' ? `<div class="cr"><b>${n}</b><input type="color" data-c="${k}" aria-label="${n}"><i></i></div>` : `<div class="cr"><b>${n}</b><input type="range" data-k="${k}" min="0" max="100" aria-label="${n} (${lo}↔${hi})" title="${lo} ↔ ${hi}"><i></i></div>`).join('')).join('')
+      + '<div class="cs">' + (o.aud ? '<button data-a="aud" aria-pressed="true">저음에 반응</button>' : '') + '<button data-a="def">처음 값으로</button><button data-a="slot" aria-pressed="false">슬롯에 저장</button>'
+      + [1, 2, 3].map((n) => `<button data-s="${n}">${n}</button>`).join('') + '</div>'
+      + `<p style="margin:10px 0 0;color:rgba(255,255,255,.55);font-size:11.5px;line-height:1.45">${o.hint}</p></div><p class="msg"></p>`;
+    document.body.appendChild(el);
+    const q = (s) => el.querySelector(s);
+    const say = (t, ms) => { const mm = q('.msg'); mm.textContent = t; mm.style.opacity = t ? '1' : '0'; clearTimeout(say.tm); if (t && ms) say.tm = setTimeout(() => { mm.style.opacity = '0'; }, ms); };
+    const push = () => { SEGU.U[o.block] = { b1: K.S.b1, b2: K.S.b2, b3: K.S.b3 }; LAB_P[o.block] = K.S.p.slice(); LAB_MODS[o.block] = K.S.aud ? o.aud : undefined; effChain.k = null; };
+    function sync() {
+      el.querySelectorAll('[data-k]').forEach((r) => { r.value = Math.round(get(r.dataset.k) * 100); r.nextElementSibling.textContent = r.value; });
+      el.querySelectorAll('[data-c]').forEach((r) => { const k = r.dataset.c; r.value = hex(K.S[k.slice(0, 2)]); });
+      if (o.toggle) { const on = get(o.toggle[0]) > 0.5, b = q('[data-a=tg]'); b.textContent = on ? o.toggle[2] : o.toggle[1]; b.setAttribute('aria-pressed', String(on)); }
+      const a = q('[data-a=aud]'); if (a) a.setAttribute('aria-pressed', String(!!K.S.aud));
+      q('[data-a=slot]').setAttribute('aria-pressed', String(K.slot));
+      el.querySelectorAll('[data-s]').forEach((b) => { b.style.opacity = load('slot' + b.dataset.s) ? '1' : '.5'; });
+      push();
+    }
+    el.addEventListener('input', (e) => { const t = e.target;
+      if (t.dataset.k) { const k = t.dataset.k; (k[0] === 'p' ? K.S.p : K.S[k.slice(0, 2)])[ix(k)] = t.value / 100; t.nextElementSibling.textContent = t.value; }
+      else if (t.dataset.c) { const v = unhex(t.value), a = K.S[t.dataset.c.slice(0, 2)]; a[0] = v[0]; a[1] = v[1]; a[2] = v[2]; }
+      push(); store('now', K.S); });
+    q('.grip').onclick = () => { const d = q('.dr'); d.classList.toggle('shut'); q('.grip').textContent = d.classList.contains('shut') ? '패널 열기 ▴' : '패널 접기 ▾'; };
+    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
+      if (a === 'x') close();
+      else if (a === 'tg') { const k = o.toggle[0], A = K.S[k.slice(0, 2)], i = ix(k); A[i] = A[i] > 0.5 ? 0 : 1; sync(); store('now', K.S); }
+      else if (a === 'shot') { if (!photoReq) { photoReq = true; $('shot').classList.add('busy'); } }
+      else if (a === 'rec') { if (recorder) stopRec(); else startRec(); setTimeout(() => b.setAttribute('aria-pressed', String(!!recorder)), 300); }
+      else if (a === 'aud') { K.S.aud = K.S.aud ? 0 : 1; if (K.S.aud) { ensureAudio(); startMic(); } sync(); store('now', K.S); }
+      else if (a === 'def') { K.S = clone(o.def); sync(); store('now', K.S); say('처음 값으로 돌렸어요', 1400); }
+      else if (a === 'slot') { K.slot = !K.slot; sync(); if (K.slot) say('저장할 슬롯 번호를 누르세요', 1800); }
+      else if (b.dataset.s) { const n = b.dataset.s;
+        if (K.slot || !load('slot' + n)) { store('slot' + n, K.S); K.slot = false; sync(); say(n + '번 슬롯에 저장했어요', 1400); }
+        else { K.S = Object.assign(clone(o.def), load('slot' + n)); store('now', K.S); sync(); say(n + '번 슬롯을 불러왔어요', 1400); } } });
+    function open() {
+      if (cur && cur !== api) cur.close(); cur = api; K.on = true; el.hidden = false; menuOpen(false); phone.classList.add('clean');
+      SEGU.on = 1; LABFX.add(o.block); sync(); if (K.S.aud) { ensureAudio(); startMic(); }
+      if (!SEG.net) { segLoad().then(() => { if (!K.on) return; say(SEG.net ? (o.ready || '사람을 찾았어요') : '사람 인식을 못 불러와서 화면 전체에 효과를 넣었어요', 2600); }); say('사람 인식 준비 중…'); }
+      VJK.refresh && VJK.refresh();
+    }
+    function close() { K.on = false; el.hidden = true; LABFX.delete(o.block); effChain.k = null; if (cur === api) cur = null; if (!ALL.some((x) => x.K.on)) SEGU.on = tunHalo() ? 1 : 0; phone.classList.remove('clean'); VJK.refresh && VJK.refresh(); }
+    const api = { K, open, close, el, sync }; ALL.push(api);
+    o.button.addEventListener('click', open); push();
+    return api;
+  }
+  return { make, ALL };
+})();
+const BGK = ZP.make({ id: 'bglab', title: '배경만 효과 실험실', block: 'bgsmear', button: $('bgkOpen'), aud: { 2: ['bass', 0.35] }, ready: '사람은 그대로, 배경만 흩날려요',
+  def: { p: [0.55, 0.45, 0.4, 0.25], b1: [0, 0.5, 0.62, 0], b2: [0.08, 0.5, 0.5, 0.45], b3: [0, 0.35, 1, 0], aud: 1 },
+  toggle: ['b3x', '배경에 효과', '사람에 효과'],
+  groups: [['배경 흩날림', [['p0', '번짐 길이', '짧게', '길게'], ['b1x', '번짐 방향', '가로', '한 바퀴'], ['b1y', '줄마다 흔들림', '고르게', '들쭉날쭉'], ['p1', '잔상', '없음', '길게']]],
+    ['빛', [['p2', '빛 터짐', '없음', '강하게'], ['b1z', '빛 기준', '많이', '밝은 곳만']]],
+    ['무늬와 색', [['p3', '망점 격자', '없음', '가득'], ['b3y', '격자 크기', '촘촘', '크게'], ['b2x', '색 물들임', '원래 색', '한 색'], ['b1w', '색조', '초록', '한 바퀴']]],
+    ['사람 경계', [['b2y', '경계 부드럽게', '또렷', '아주 부드럽게'], ['b2z', '경계 위치', '바깥으로', '안으로'], ['b2w', '빛 감싸기', '없음', '많이'], ['b3z', '사람 원본 유지', '효과 섞임', '원본 그대로']]]],
+  hint: '사람은 원래 모습 그대로 두고 뒤 배경에만 효과가 들어가요. 머리카락처럼 가는 경계가 깨지면 ‘경계 부드럽게’를 올리고 ‘경계 위치’로 안팎을 맞춰 보세요. 사람 인식은 처음 한 번 인터넷에서 받아요.' });
+const RFOG = ZP.make({ id: 'redfog', title: '붉은 안개 터널 실험실', block: 'redfog', button: $('rfogOpen'), aud: { 1: ['bass', 0.25] }, ready: '사람이 검은 실루엣으로 녹아들어요',
+  def: { p: [0.45, 0.6, 0.35, 0.55], b1: [0.4, 0.5, 0.5, 0.7], b2: [0.91, 0.2, 0.12, 0.3], b3: [0.04, 0.01, 0.02, 0], aud: 1 },
+  toggle: ['b3w', '어두운 곳이 실루엣', '밝은 곳이 실루엣'],
+  groups: [['색', [['b2c', '밝은 색 (안개)', 'color'], ['b3c', '어두운 색 (실루엣)', 'color'], ['p3', '실루엣 대비', '부드럽게', '강하게'], ['b2w', '그레인', '없음', '거칠게']]],
+    ['안개', [['p0', '안개 농도', '맑게', '짙게'], ['b1x', '경계 번짐', '또렷', '흐릿하게'], ['b1w', '사람 실루엣', '안 씀', '사람만 까맣게']]],
+    ['빨려드는 터널', [['p1', '빨려듦 세기', '없음', '강하게'], ['p2', '빨려듦 속도', '천천히', '빠르게'], ['b1y', '회전', '왼쪽', '오른쪽'], ['b1z', '주변에 묻어남', '가운데만', '화면 전체']]]],
+  hint: '화면을 누르면 그곳으로 빨려 들어가요. 밝은 색과 어두운 색은 자유롭게 바꿀 수 있어요. 사람 인식이 되면 ‘사람 실루엣’으로 사람만 더 까맣게 남길 수 있어요.' });
 FRAK.init({
   button: $('frakOpen'), say: (t) => { say(t); setTimeout(() => say(''), 2200); },
   audio: async () => { ensureAudio(); await startMic(); return micOn ? analyser : null; },
@@ -3610,6 +3766,3 @@ GENK.init({
 })();
 </script>
 <script src="editor.js?v=1"></script>
-
-</body>
-</html>
