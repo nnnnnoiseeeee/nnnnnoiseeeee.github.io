@@ -228,6 +228,7 @@ main.wide aside{display:none}
   <button class="btn" id="open">영상 열기…</button>
   <button class="btn" id="genOpen">소리 비주얼</button>
   <button class="btn" id="frakOpen">프랙탈 터널</button>
+  <button class="btn" id="vrOpen">VR 360°</button>
   <button class="btn" id="canyOpen">협곡 실험실</button>
   <button class="btn" id="savePreset">☆ 설정 저장</button>
   <input type="file" id="file" accept="video/*">
@@ -2326,6 +2327,218 @@ GENK.init({
   audio: async () => { ensureAudio(); micGain.gain.value = 1; if (!micNode && !genMic) { try { genMic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); ac.createMediaStreamSource(genMic).connect(micGain); } catch (e) { genMic = null; } } return (micNode || genMic) ? analyser : null; },
   audioTrack: () => (genMic || camStream) && (genMic || camStream).getAudioTracks()[0],
   onOpen: () => { if (mode === 'clip') video.pause(); VJK.refresh(); }, onClose: () => VJK.refresh(),
+});
+// ---- VR 360 내보내기: turns whatever is on screen (studio picture, 소리 비주얼, 협곡, 프랙탈) into an equirectangular 2:1
+// picture live, records it as MP4 and writes the spherical-video tag into the file so YouTube shows it as a 360 / VR video.
+// The visuals are 2D, so the sphere is wrapped from them without seams: '터널 감싸기' puts the picture ahead and behind you
+// meeting in a ring around you, '파노라마 띠' runs it all the way round at eye level. 입체 makes a top-bottom 3D VR file
+// with depth guessed from brightness (bright = nearer).
+const VR360 = (() => {
+  const K = { on: false, gl: null, cv: null, P: {}, src: null, rec: null, look: [0, 0], drag: null, view: 'flat', S: null };
+  const D = { map: 0, size: '3840', stereo: 0, depth: 0.5, fps: 30, fill: 0.5 };
+  let A = null;
+  const q = (id) => document.getElementById(id);
+  try { K.S = Object.assign({}, D, JSON.parse(localStorage.getItem('touchVisual.vr360') || '{}')); } catch (e) { K.S = Object.assign({}, D); }
+  const store = () => { try { localStorage.setItem('touchVisual.vr360', JSON.stringify(K.S)); } catch (e) {} };
+  const SIZES = { '2880': [2880, 1440], '3840': [3840, 1920], '4096': [4096, 2048], '5760': [5760, 2880] };
+  const STEREO = { '2880': [2880, 2880], '3840': [3840, 3840], '4096': [4096, 4096], '5760': [5760, 5760] };
+  const HEAD = `precision highp float;uniform vec2 uRes;uniform sampler2D uSrc;uniform vec2 uSrcSz;
+const float PI=3.14159265;
+float lm(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
+vec2 mir(vec2 t){return 1.0-abs(1.0-mod(t,2.0));}
+`;
+  // equirect: lon -PI..PI across, lat -PI/2..PI/2 up. Forward (centre of the frame) is -z.
+  const EQ = HEAD + `uniform float uMap;uniform float uStereo;uniform float uDepth;uniform float uFill;
+vec3 avgCol(){vec3 s=vec3(0.0);for(int i=0;i<4;i++)for(int j=0;j<4;j++)s+=texture2D(uSrc,(vec2(float(i),float(j))+0.5)/4.0).rgb;return s/16.0;}
+vec3 sampleDir(vec3 d){float asp=uSrcSz.x/uSrcSz.y;
+ if(uMap<0.5){ // tunnel wrap: the picture as an angular fisheye ahead and (mirrored) behind, joined around you
+  bool front=d.z<0.0;float th=acos(clamp(abs(d.z),0.0,1.0));float r=th/(PI*0.5);float ph=atan(d.y,d.x);
+  float R=mix(0.5,0.5*length(vec2(asp,1.0)),uFill);vec2 p=vec2(cos(ph),sin(ph))*r*R;
+  vec2 uv=0.5+vec2(p.x/asp,p.y);return texture2D(uSrc,mir(uv)).rgb;}
+ // panorama band: the picture twice around at eye level (second copy mirrored, so no seam), fading to the average at the poles
+ float lon=atan(d.x,-d.z);float lat=asin(clamp(d.y,-1.0,1.0));float u=lon/(2.0*PI)+0.5;float sx=abs(2.0*fract(u+0.25)-1.0);
+ float band=PI/(2.0*asp)*mix(0.8,1.6,uFill);float sy=0.5+lat/band;vec3 c=texture2D(uSrc,mir(vec2(sx,sy))).rgb;
+ float pol=smoothstep(0.5,1.0,abs(lat)/(PI*0.5));return mix(c,avgCol(),pol);}
+vec3 dirOf(vec2 e){float lon=(e.x-0.5)*2.0*PI;float lat=(e.y-0.5)*PI;return vec3(cos(lat)*sin(lon),sin(lat),-cos(lat)*cos(lon));}
+mat3 yaw(float a){float c=cos(a),s=sin(a);return mat3(c,0.0,-s,0.0,1.0,0.0,s,0.0,c);}
+void main(){vec2 e=gl_FragCoord.xy/uRes;float eye=0.0;
+ if(uStereo>0.5){eye=e.y>=0.5?-1.0:1.0;e.y=fract(e.y*2.0);} // top half = left eye
+ vec3 d=dirOf(e);vec3 c=sampleDir(d);
+ if(uStereo>0.5){float near=lm(c);float lat=(e.y-0.5)*PI;float sh=eye*uDepth*0.035*(0.3+near)*cos(lat);c=sampleDir(yaw(sh)*d);}
+ gl_FragColor=vec4(c,1.0);}`;
+  // look-around viewer of the finished 360 picture (only on screen, never recorded)
+  const VIEW = HEAD + `uniform vec2 uLook;uniform float uStereo;
+void main(){vec2 p=(gl_FragCoord.xy-0.5*uRes)/uRes.y;vec3 d=normalize(vec3(p*1.25,-1.0));
+ float cp=cos(uLook.y),sp=sin(uLook.y);d=vec3(d.x,d.y*cp+d.z*sp,-d.y*sp+d.z*cp);float cy=cos(uLook.x),sy=sin(uLook.x);d=vec3(d.x*cy-d.z*sy,d.y,d.x*sy+d.z*cy);
+ float lon=atan(d.x,-d.z);float lat=asin(clamp(d.y,-1.0,1.0));vec2 e=vec2(lon/(2.0*PI)+0.5,lat/PI+0.5);if(uStereo>0.5)e.y=0.5+e.y*0.5;
+ gl_FragColor=vec4(texture2D(uSrc,e).rgb,1.0);}`;
+  function build() {
+    const css = `#vr{position:fixed;top:12px;right:12px;bottom:12px;width:360px;z-index:70;background:rgba(14,14,18,.94);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;overflow-y:auto;font:500 13px "Red Hat Text",system-ui,sans-serif;box-shadow:0 10px 40px #0008;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}#vr[hidden]{display:none}
+#vr h3{margin:0;font:700 15px "Red Hat Display",system-ui,sans-serif}#vr .vh{display:flex;align-items:center;gap:8px;margin-bottom:8px}#vr .vh span{flex:1}
+#vr button{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;border-radius:999px;padding:7px 12px;font:inherit;cursor:pointer;white-space:nowrap}
+#vr button[aria-pressed=true]{background:rgba(255,210,63,.18);border-color:#ffd23f;color:#ffd23f}#vr button:disabled{opacity:.4;cursor:default}
+#vrCv{width:100%;aspect-ratio:2/1;display:block;border-radius:10px;background:#000;touch-action:none;cursor:grab}
+#vr .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#vr label.sl{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:8px;margin:8px 0;color:rgba(255,255,255,.8)}#vr input[type=range]{width:100%;accent-color:#ffd23f}
+#vr select{background:#1b1b22;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 8px;font:inherit}
+#vr .go{background:#ffd23f;color:#111;border-color:#ffd23f;font-weight:700}#vr .rec{background:#e5484d;border-color:#e5484d}
+#vr p{margin:6px 0;color:rgba(255,255,255,.62);font-size:12px;line-height:1.5}#vr .src{color:#ffd23f}#vr ol{margin:6px 0;padding-left:18px;color:rgba(255,255,255,.7);font-size:12px;line-height:1.55}
+#vrRes[hidden]{display:none}#vrRes video{width:100%;border-radius:8px;margin-top:6px}`;
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    const el = document.createElement('div'); el.id = 'vr'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'VR 360 내보내기');
+    el.innerHTML = '<div class="vh"><h3>VR 360° 내보내기</h3><span></span><button id="vrX">닫기</button></div>'
+      + '<canvas id="vrCv"></canvas>'
+      + '<div class="row"><button id="vrFlat" aria-pressed="true">펼친 화면</button><button id="vrLook" aria-pressed="false">둘러보기 (끌어서)</button></div>'
+      + '<p>지금 화면: <b class="src" id="vrSrc">스튜디오</b>. 소리 비주얼·협곡·프랙탈 터널을 켜 두면 그 화면이 360으로 바뀌어요.</p>'
+      + '<div class="row"><button data-map="0">터널 감싸기</button><button data-map="1">파노라마 띠</button></div>'
+      + '<label class="sl">채우기<input type="range" id="vrFill" min="0" max="100"></label>'
+      + '<div class="row"><button id="vrSt" aria-pressed="false">입체 3D (위아래)</button></div>'
+      + '<label class="sl" id="vrDepthL">입체 깊이<input type="range" id="vrDepth" min="0" max="100"></label>'
+      + '<label class="sl">크기<select id="vrSize"><option value="2880">2880 (가벼움)</option><option value="3840">3840 (권장)</option><option value="4096">4096</option><option value="5760">5760 (무거움)</option></select></label>'
+      + '<label class="sl">프레임<select id="vrFps"><option value="30">30fps</option><option value="60">60fps</option></select></label>'
+      + '<div class="row"><button id="vrRec" class="go">● 360 녹화 시작</button><span id="vrTime" style="align-self:center;color:rgba(255,255,255,.7)"></span></div>'
+      + '<div id="vrRes" hidden><p id="vrResT"></p><video id="vrVid" controls muted playsinline></video><div class="row"><button id="vrSave" class="go">파일 저장</button></div>'
+      + '<p>유튜브에 올리는 법</p><ol><li>저장한 MP4를 그대로 유튜브 스튜디오에 올려요. 360 정보는 이미 파일 안에 들어 있어요.</li><li>올린 뒤 처리가 끝날 때까지 기다려요(4K 360은 몇 시간 걸릴 수 있어요). 그 전에는 펼친 화면으로 보일 수 있어요.</li><li>휴대폰 유튜브 앱에서 폰을 돌리거나, 컴퓨터에서 끌어서 둘러볼 수 있으면 성공이에요.</li></ol></div>'
+      + '<p>녹화하는 동안 왼쪽 화면은 그대로 손과 소리로 조종할 수 있어요. 끝나면 파일에 유튜브 360 정보를 자동으로 넣어요. 컴퓨터 Chrome·Edge에서 가장 잘 돼요.</p>';
+    document.body.appendChild(el); K.cv = q('vrCv');
+    q('vrX').onclick = close;
+    q('vrFlat').onclick = () => setView('flat'); q('vrLook').onclick = () => setView('look');
+    el.querySelectorAll('[data-map]').forEach((b) => { b.onclick = () => { K.S.map = +b.dataset.map; sync(); store(); }; });
+    q('vrFill').oninput = (e) => { K.S.fill = e.target.value / 100; store(); };
+    q('vrDepth').oninput = (e) => { K.S.depth = e.target.value / 100; store(); };
+    q('vrSt').onclick = () => { if (K.rec) return; K.S.stereo = K.S.stereo ? 0 : 1; sync(); store(); };
+    q('vrSize').onchange = (e) => { K.S.size = e.target.value; store(); }; q('vrFps').onchange = (e) => { K.S.fps = +e.target.value; store(); };
+    q('vrRec').onclick = () => (K.rec ? stop() : start());
+    q('vrSave').onclick = () => { if (K.out) A.save(K.out.blob, K.out.name); };
+    const cv = K.cv;
+    cv.addEventListener('pointerdown', (e) => { if (K.view !== 'look') setView('look'); K.drag = [e.clientX, e.clientY]; try { cv.setPointerCapture(e.pointerId); } catch (er) {} });
+    cv.addEventListener('pointermove', (e) => { if (!K.drag) return; const w = cv.clientWidth || 1; K.look[0] += (e.clientX - K.drag[0]) / w * 3.2; K.look[1] = Math.max(-1.45, Math.min(1.45, K.look[1] + (e.clientY - K.drag[1]) / w * 3.2)); K.drag = [e.clientX, e.clientY]; });
+    const up = () => { K.drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  }
+  function setView(v) { if (K.rec && v === 'look') return; K.view = v; q('vrFlat').setAttribute('aria-pressed', String(v === 'flat')); q('vrLook').setAttribute('aria-pressed', String(v === 'look')); }
+  function sync() {
+    const S = K.S; document.querySelectorAll('#vr [data-map]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.map === S.map)));
+    q('vrFill').value = Math.round(S.fill * 100); q('vrDepth').value = Math.round(S.depth * 100); q('vrDepthL').style.display = S.stereo ? '' : 'none';
+    q('vrSt').setAttribute('aria-pressed', String(!!S.stereo)); q('vrSize').value = S.size; q('vrFps').value = String(S.fps);
+  }
+  function mkgl() {
+    const g = K.cv.getContext('webgl', { antialias: false, preserveDrawingBuffer: true }); if (!g) return null;
+    const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
+    const vs = sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}');
+    const prog = (fs) => { const pr = g.createProgram(); g.attachShader(pr, vs); g.attachShader(pr, sh(g.FRAGMENT_SHADER, fs)); g.bindAttribLocation(pr, 0, 'a'); g.linkProgram(pr); const u = {}; const n = g.getProgramParameter(pr, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const k = g.getActiveUniform(pr, i).name; u[k] = g.getUniformLocation(pr, k); } return { pr, u }; };
+    K.P = { eq: prog(EQ), view: prog(VIEW) };
+    const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+    const tx = () => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]].forEach(([a, v]) => g.texParameteri(g.TEXTURE_2D, a, v)); return t; };
+    K.srcT = tx(); K.eqT = tx();
+    K.eqFB = g.createFramebuffer(); K.eqW = 0; K.eqH = 0;
+    return g;
+  }
+  // render the 360 picture at w×h into the framebuffer fb (null = the canvas)
+  function drawEq(g, fb, w, h, srcEl) {
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, K.srcT); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true);
+    try { g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, srcEl); } catch (e) {} g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false);
+    const P = K.P.eq, u = P.u, S = K.S; g.useProgram(P.pr); g.bindFramebuffer(g.FRAMEBUFFER, fb); g.viewport(0, 0, w, h);
+    g.uniform1i(u.uSrc, 0); g.uniform2f(u.uRes, w, h); g.uniform2f(u.uSrcSz, srcEl.width || 16, srcEl.height || 9);
+    g.uniform1f(u.uMap, S.map); g.uniform1f(u.uStereo, S.stereo); g.uniform1f(u.uDepth, S.depth); g.uniform1f(u.uFill, S.fill);
+    g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+  }
+  function frame(now) {
+    if (!K.on) return; requestAnimationFrame(frame);
+    const g = K.gl, s = A.source(), el = s.el; q('vrSrc').textContent = s.name; if (!el || !el.width) return;
+    if (K.rec) {
+      const R = K.rec; if (K.cv.width !== R.w || K.cv.height !== R.h) { K.cv.width = R.w; K.cv.height = R.h; }
+      drawEq(g, null, R.w, R.h, el);
+      const t = (now - R.t0) / 1000;
+      if (t >= R.next && !R.busy) { R.busy = true; R.next = Math.max(R.next + 1 / R.fps, t); R.n++;
+        R.vs.add(t, 1 / R.fps).then(() => { R.busy = false; }, (e) => { R.err = e; R.busy = false; }); } else if (t >= R.next) R.drop++;
+      q('vrTime').textContent = `${fmt(t)} · ${R.w}×${R.h}` + (R.drop > R.n * 0.2 && R.n > 30 ? ' · 컴퓨터가 버거워해요. 크기를 줄여 보세요' : '');
+      if (R.err) { const e = R.err; R.err = null; stop(true); A.say('녹화가 멈췄어요: ' + String((e && e.message) || e).slice(0, 120)); }
+      return;
+    }
+    // preview: a small 360 picture, flat or as a look-around view
+    const pw = 1024, ph = K.S.stereo ? 1024 : 512;
+    if (K.eqW !== pw || K.eqH !== ph) { g.bindTexture(g.TEXTURE_2D, K.eqT); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, pw, ph, 0, g.RGBA, g.UNSIGNED_BYTE, null); g.bindFramebuffer(g.FRAMEBUFFER, K.eqFB); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, K.eqT, 0); K.eqW = pw; K.eqH = ph; }
+    const cw = 720, ch = 360; if (K.cv.width !== cw || K.cv.height !== ch) { K.cv.width = cw; K.cv.height = ch; }
+    if (K.view === 'flat' && !K.S.stereo) { drawEq(g, null, cw, ch, el); return; }
+    drawEq(g, K.eqFB, pw, ph, el);
+    const V = K.P.view; g.useProgram(V.pr); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, cw, ch);
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, K.eqT); g.uniform1i(V.u.uSrc, 0); g.uniform2f(V.u.uRes, cw, ch);
+    g.uniform2f(V.u.uLook, K.view === 'flat' ? 0 : K.look[0], K.view === 'flat' ? 0 : K.look[1]); g.uniform1f(V.u.uStereo, K.S.stereo);
+    g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+  }
+  const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  async function start() {
+    const MB = await A.mb(); if (!MB) { A.say('녹화 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); return; }
+    const S = K.S, [w, h] = (S.stereo ? STEREO : SIZES)[S.size] || [3840, 1920], fps = S.fps;
+    const bitrate = Math.round(Math.min(120e6, w * h * fps * (S.stereo ? 0.11 : 0.14)));
+    const vcodec = await MB.getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width: w, height: h, bitrate });
+    if (!vcodec) { A.say(`이 브라우저는 ${w}×${h} 영상을 만들지 못해요. 크기를 줄여 보세요.`); return; }
+    setView('flat'); q('vrRes').hidden = true; K.out = null;
+    K.cv.width = w; K.cv.height = h;
+    const tgt = new MB.BufferTarget(), output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: false }), target: tgt });
+    const vs = new MB.CanvasSource(K.cv, { codec: vcodec, bitrate, keyFrameInterval: 1 });
+    output.addVideoTrack(vs, { frameRate: fps });
+    let as = null; const tr = A.audioTrack && A.audioTrack();
+    if (tr && MB.MediaStreamAudioTrackSource) { try { const ac = await MB.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: 48000 }); if (ac) { as = new MB.MediaStreamAudioTrackSource(tr, { codec: ac, bitrate: 192000 }); output.addAudioTrack(as); if (as.errorPromise) as.errorPromise.catch(() => {}); } } catch (e) { as = null; } }
+    await output.start();
+    K.rec = { output, tgt, vs, w, h, fps, t0: performance.now(), next: 0, n: 0, drop: 0, busy: false, vcodec };
+    const b = q('vrRec'); b.textContent = '■ 멈추고 파일 만들기'; b.classList.remove('go'); b.classList.add('rec');
+    ['vrSt', 'vrSize', 'vrFps'].forEach((id) => { q(id).disabled = true; });
+  }
+  async function stop(fail) {
+    const R = K.rec; if (!R) return; K.rec = null;
+    const b = q('vrRec'); b.textContent = '● 360 녹화 시작'; b.classList.add('go'); b.classList.remove('rec'); ['vrSt', 'vrSize', 'vrFps'].forEach((id) => { q(id).disabled = false; });
+    if (fail) { try { await R.output.cancel(); } catch (e) {} q('vrTime').textContent = ''; return; }
+    q('vrTime').textContent = '파일 마무리 중…';
+    try {
+      while (R.busy) await new Promise((r) => setTimeout(r, 20));
+      await R.output.finalize();
+      const bytes = injectSpherical(new Uint8Array(R.tgt.buffer), !!K.S.stereo);
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      const name = `touch-visual-360${K.S.stereo ? '-3d' : ''}-${R.w}x${R.h}-${stamp}.mp4`, blob = new Blob([bytes], { type: 'video/mp4' });
+      K.out = { blob, name }; q('vrRes').hidden = false; q('vrVid').src = URL.createObjectURL(blob);
+      q('vrResT').textContent = `완성 ${R.w}×${R.h} · ${R.n}프레임 · ${(blob.size / 1048576).toFixed(1)}MB · 360${K.S.stereo ? ' 입체' : ''} 정보 넣음`;
+      q('vrTime').textContent = '';
+    } catch (e) { q('vrTime').textContent = ''; A.say('파일을 만들지 못했어요: ' + String((e && e.message) || e).slice(0, 120)); }
+  }
+  // ---- spherical video tag (Spherical Video V1: a uuid box with XML inside the video track). Works on any MP4 layout:
+  // the box goes at the end of the video 'trak', parent sizes grow, and chunk offsets move if the data comes after 'moov'.
+  function injectSpherical(buf, stereo) {
+    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), str = (o) => String.fromCharCode(buf[o + 4], buf[o + 5], buf[o + 6], buf[o + 7]);
+    const kids = (s, e) => { const out = []; let o = s; while (o + 8 <= e) { let sz = dv.getUint32(o), hd = 8; if (sz === 1) { sz = Number(dv.getBigUint64(o + 8)); hd = 16; } else if (sz === 0) sz = e - o; if (sz < 8) break; out.push({ o, sz, hd, t: str(o) }); o += sz; } return out; };
+    const top = kids(0, buf.length), moov = top.find((b) => b.t === 'moov'); if (!moov) throw new Error('MP4 구조를 못 읽었어요');
+    const mdat = top.find((b) => b.t === 'mdat'), shift = mdat && mdat.o > moov.o;
+    const traks = kids(moov.o + moov.hd, moov.o + moov.sz).filter((b) => b.t === 'trak');
+    const find = (b, path) => { let cur = [b]; for (const p of path) { const n = cur.flatMap((x) => kids(x.o + x.hd, x.o + x.sz)).filter((x) => x.t === p); if (!n.length) return []; cur = n; } return cur; };
+    const vt = traks.find((t) => { const h = find(t, ['mdia', 'hdlr'])[0]; return h && str(h.o + h.hd + 4) === 'vide'; }) || traks[0];
+    if (!vt) throw new Error('영상 트랙이 없어요');
+    const xml = '<?xml version="1.0"?><rdf:SphericalVideo xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:GSpherical="http://ns.google.com/videos/1.0/spherical/">'
+      + '<GSpherical:Spherical>true</GSpherical:Spherical><GSpherical:Stitched>true</GSpherical:Stitched><GSpherical:StitchingSoftware>Touch Visual Studio</GSpherical:StitchingSoftware>'
+      + '<GSpherical:ProjectionType>equirectangular</GSpherical:ProjectionType>' + (stereo ? '<GSpherical:StereoMode>top-bottom</GSpherical:StereoMode>' : '') + '</rdf:SphericalVideo>';
+    const xb = new TextEncoder().encode(xml), uuid = [0xff, 0xcc, 0x82, 0x63, 0xf8, 0x55, 0x4a, 0x93, 0x88, 0x14, 0x58, 0x7a, 0x02, 0x52, 0x1f, 0xdd];
+    const box = new Uint8Array(24 + xb.length), bv = new DataView(box.buffer); bv.setUint32(0, box.length); box.set([0x75, 0x75, 0x69, 0x64], 4); box.set(uuid, 8); box.set(xb, 24);
+    const N = box.length;
+    if (shift) traks.forEach((t) => { // chunk offsets point into mdat, which moves by N
+      find(t, ['mdia', 'minf', 'stbl', 'stco']).forEach((b) => { const n = dv.getUint32(b.o + b.hd + 4); for (let i = 0; i < n; i++) { const p = b.o + b.hd + 8 + i * 4; dv.setUint32(p, dv.getUint32(p) + N); } });
+      find(t, ['mdia', 'minf', 'stbl', 'co64']).forEach((b) => { const n = dv.getUint32(b.o + b.hd + 4); for (let i = 0; i < n; i++) { const p = b.o + b.hd + 8 + i * 8; dv.setBigUint64(p, dv.getBigUint64(p) + BigInt(N)); } });
+    });
+    const grow = (b) => { if (b.hd === 16) dv.setBigUint64(b.o + 8, BigInt(b.sz + N)); else dv.setUint32(b.o, b.sz + N); };
+    grow(vt); grow(moov);
+    const at = vt.o + vt.sz, out = new Uint8Array(buf.length + N); out.set(buf.subarray(0, at), 0); out.set(box, at); out.set(buf.subarray(at), at + N);
+    return out;
+  }
+  function open() {
+    if (K.on) { close(); return; } if (!q('vr')) build();
+    if (!K.gl) { try { K.gl = mkgl(); } catch (e) { console.warn(e); K.gl = null; } if (!K.gl) { A.say('이 기기에서는 VR 내보내기를 쓸 수 없어요'); return; } }
+    q('vr').hidden = false; K.on = true; sync(); requestAnimationFrame(frame);
+  }
+  function close() { if (K.rec) stop(); K.on = false; if (q('vr')) q('vr').hidden = true; }
+  function init(adapter) { A = adapter; if (A.button) A.button.onclick = open; }
+  const api = { init, open, close, K, inject: injectSpherical, SIZES }; window.__VR = api; return api;
+})();
+VR360.init({
+  button: $('vrOpen'), say: (m) => { say(m); setTimeout(() => say(''), 3000); }, mb: () => mbP, save: (b, n) => saveBlob(b, n),
+  source: () => FRAK.K.on ? { el: FRAK.cv, name: '프랙탈 터널' } : CANY.K.on ? { el: CANY.cv, name: '협곡 실험실' } : GENK.G.on ? { el: GENK.G.cv, name: '소리 비주얼' } : { el: cvs, name: '스튜디오 화면' },
+  audioTrack: () => (genMic || camStream) && (genMic || camStream).getAudioTracks()[0],
 });
 })();
 </script>
