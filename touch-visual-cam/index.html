@@ -460,6 +460,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="mi lt" id="labCool" data-lb="cool" aria-pressed="false">쿨톤<small>차갑고 맑은 푸른 색감</small></button>
   <button class="mi lt" id="labSuperzoom" data-lb="superzoom" aria-pressed="false">슈퍼줌<small>누르고 있으면 그곳으로 확 당겨져요. 큰 박자가 오면 화면 속 불빛 쪽으로 쾅 줌</small></button>
   <button class="mi lt" id="labDolly" data-lb="dolly" aria-pressed="false">달리 줌<small>영화처럼 몇 초에 걸쳐 천천히, 가운데는 그대로 두고 배경만 쭉 당겨지는 현기증 줌</small></button>
+  <button class="mi lt" id="labHMosh" data-lb="handmosh" aria-pressed="false">손만 깨짐<small>화면에 비친 손만 찾아서, 손이 움직이는 곳만 깊게 휘고 찌그러지며 잔상이 쌓여요. 카메라가 흔들리거나 다른 게 움직여도 그대로이고, 손이 없으면 그냥 카메라예요</small></button>
   <button class="mi lt" id="labMMosh" data-lb="motionmosh" aria-pressed="false">움직임 깨짐<small>가만히 있으면 그냥 카메라예요. 카메라를 흔들거나, 빠른 게 지나가거나, 빛이 확 들어오면 그 부분만 화면이 움직임 방향으로 휘고 찌그러져요. 그 잔상이 남아 다음 움직임에 이어서 쌓이고, 멈추면 천천히 돌아와요</small></button>
   <button class="mi lt" id="labPlanet" data-lb="planet" aria-pressed="false">작은 행성<small>360 카메라처럼 땅이 동그랗게 말려 작은 행성이 돼요. 카메라를 옆으로 돌리면 행성도 돌아요. 누른 곳이 중심, 0.5×로 찍으면 더 실감 나요</small></button>
   <button class="mi lt" id="labHole" data-lb="planet2" aria-pressed="false">토끼굴<small>작은 행성을 뒤집어 하늘이 가운데로 빨려 들어가는 굴처럼 보여요</small></button>
@@ -841,7 +842,7 @@ let MASTER = (() => { try { const q = new URLSearchParams(location.search).get('
 const preName = (pr) => (MASTER && pr.mname) || pr.name;
 function setMaster(on) { MASTER = on; try { if (on) localStorage.setItem('touchVisual.master', '1'); else localStorage.removeItem('touchVisual.master'); } catch (e) {} }
 // Every block parameter can be wired to an input (touch, finger position, sound bands, time waves), like patching nodes.
-const CH_HEAD = `precision highp float;uniform sampler2D uIn;uniform sampler2D uPrev;uniform sampler2D uFld;uniform vec2 uView;uniform vec2 uPts;uniform float uTime;uniform vec4 uP;uniform vec4 uT;uniform sampler2D uOrig;uniform vec4 uQ;
+const CH_HEAD = `precision highp float;uniform sampler2D uIn;uniform sampler2D uPrev;uniform sampler2D uFld;uniform vec2 uView;uniform vec2 uPts;uniform float uTime;uniform vec4 uP;uniform vec4 uT;uniform sampler2D uOrig;uniform vec4 uQ;uniform sampler2D uHand;uniform float uHandOn;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}
 float fb(vec2 p){float s=0.0,a=0.5;for(int i=0;i<4;i++){s+=a*vn(p);p*=2.03;a*=0.5;}return s;}
@@ -857,6 +858,8 @@ const CH_TAIL = '\nvec4 zi=S(uv);c.rgb=mix(zi.rgb,c.rgb,zi.a);\nif(uPeep.x>0.5)c
 const CH_FLD = { tex: null };
 // the plain camera picture in the same place on screen (no effects), for blocks that blend effects back into the real scene. Empty in the studio.
 const CH_ORIG = { tex: null, t: null };
+// hands seen by the camera, drawn in screen space: r = hand, gb = which way the hand moves (128 = still). Phone page only.
+const HAND = { tex: null };
 // fisheye (peephole) state for the chain passes: [on, circle radius in points]. Set every frame by the renderer.
 let PEEP = [0, 0];
 const peepR = (pw, ph) => Math.min(pw, ph) * 0.42;
@@ -908,6 +911,7 @@ const BLOCKS = Object.fromEntries([
   ['dolly', '달리 줌', 'shape', [['세기', 0.6], ['길이', 0.5], ['방향', 0]], 'float T=4.0+uP.y*14.0;float ph=fract(uTime/T);float pr=smoothstep(0.0,0.86,ph)*(1.0-smoothstep(0.9,1.0,ph));float ph2=fract((uTime-0.08)/T);float pr2=smoothstep(0.0,0.86,ph2)*(1.0-smoothstep(0.9,1.0,ph2));float spd=clamp(abs(pr-pr2)*25.0,0.0,1.0);float dir=uP.z>0.5?-1.0:1.0;vec2 d=(uv-ctr)*asp;float r=length(d);float w=smoothstep(0.05,0.8,r);float A=uP.x*0.6*pr;vec2 m=d*(1.0-dir*A*w)/(1.0+dir*A*0.08*(1.0-w));vec2 tg=d/max(r,1e-4);vec4 a=vec4(0.0);for(int i=0;i<7;i++){float f=(float(i)/6.0-0.5)*w*(0.004+spd*0.03);a+=S(ctr+(m+tg*f)/asp);}c=a/7.0;'],
   ['planet2', '토끼굴', 'shape', [['행성↔토끼굴', 0.85], ['자동 회전', 0.45], ['크기', 0.35]], 'vec2 C2=uT.w>0.5&&uT.z<1.5?uT.xy:vec2(0.5,0.5);vec2 d=(uv-C2)*asp;float r=length(d);float a=atan(d.y,d.x);float R=0.18+uP.z*0.55;float t=atan(r/R)/1.5708;float hole=step(0.5,uP.x);float curl=abs(uP.x-0.5)*2.0;float tt=mix(t,pow(t,0.6),curl);float sy=mix(tt,1.0-tt,hole);float u=a/6.2832+0.25+uTime*(uP.y-0.5)*0.12;u=abs(fract(u)*2.0-1.0);vec2 su=vec2(mix(0.02,0.98,u),mix(0.02,0.98,sy));c=S(su);float rim=smoothstep(0.92,1.0,t)*(1.0-hole);c.rgb=mix(c.rgb,S(vec2(su.x,0.98)).rgb,rim*0.5);'],
   ['motionmosh', '움직임 깨짐', 'time', [['깊이', 0.7], ['블록 크기', 0.4], ['색 깨짐', 0.5]], 'vec2 bs=vec2(12.0+uP.y*28.0)/uView;vec2 bid=floor(uv/bs);vec2 bc=(bid+0.5)*bs;vec4 f=texture2D(uFld,uv);vec2 v=(f.rg*255.0-128.0)/127.0;v=vec2(v.x,-v.y);vec4 fb2=texture2D(uFld,bc);vec2 vb=(fb2.rg*255.0-128.0)/127.0;vb=vec2(vb.x,-vb.y);float m=smoothstep(0.03,0.3,f.b);float mb=smoothstep(0.03,0.3,fb2.b);float n=h21(bid+floor(uTime*6.0));float A=0.012+0.05*uP.x;vec2 sq=v*A*(1.0+2.0*m);vec2 sw=vec2(sin(uv.y*18.0+uTime*3.0),cos(uv.x*14.0-uTime*2.0))*0.006*m*uP.x;vec3 cam=S(uv-sq*0.6+sw).rgb;vec2 q=uv-sq-sw;q=mix(q,q-vb*A*1.5*step(0.55,n),mb);vec3 pr=texture2D(uPrev,q).rgb;vec3 br=vec3(texture2D(uPrev,q+sq*0.5).r,pr.g,texture2D(uPrev,q-sq*0.5).b);br=mix(pr,br,uP.z);br=mix(br,hrot(br,(n-0.5)*uP.z*1.6),mb*step(0.82,n)*uP.z);float still=1.0-max(m,mb);float keep=mix(0.95+uP.x*0.03,0.992,1.0-still);keep*=1.0-0.5*step(0.35,lm(abs(cam-pr)))*still;c=vec4(mix(cam,br,keep),1.0);'],
+  ['handmosh', '손만 깨짐', 'time', [['깊이', 0.75], ['블록 크기', 0.4], ['색 깨짐', 0.55]], 'vec2 bs=vec2(12.0+uP.y*28.0)/uView;vec2 bid=floor(uv/bs);vec2 bc=(bid+0.5)*bs;vec4 hk=texture2D(uHand,uv);float hmk=smoothstep(0.06,0.45,hk.r)*uHandOn;vec2 hv=(hk.gb*255.0-128.0)/127.0;vec4 hk2=texture2D(uHand,bc);float hmb=smoothstep(0.06,0.45,hk2.r)*uHandOn;vec2 hvb=(hk2.gb*255.0-128.0)/127.0;vec4 f=texture2D(uFld,uv);vec2 v=(f.rg*255.0-128.0)/127.0;v=vec2(v.x,-v.y);v=mix(v,hv*1.6,0.6)*hmk;vec4 fb2=texture2D(uFld,bc);vec2 vb=(fb2.rg*255.0-128.0)/127.0;vb=vec2(vb.x,-vb.y);vb=mix(vb,hvb*1.6,0.6)*hmb;float m=max(smoothstep(0.03,0.3,f.b),smoothstep(0.02,0.22,length(hv)))*hmk;float mb=max(smoothstep(0.03,0.3,fb2.b),smoothstep(0.02,0.22,length(hvb)))*hmb;float n=h21(bid+floor(uTime*6.0));float A=0.02+0.07*uP.x;vec2 sq=v*A*(1.0+2.0*m);vec2 sw=vec2(sin(uv.y*18.0+uTime*3.0),cos(uv.x*14.0-uTime*2.0))*0.006*m*uP.x;vec3 cam=S(uv-sq*0.6+sw).rgb;vec2 q=uv-sq-sw;q=mix(q,q-vb*A*1.5*step(0.55,n),mb);vec3 pr=texture2D(uPrev,q).rgb;vec3 br=vec3(texture2D(uPrev,q+sq*0.5).r,pr.g,texture2D(uPrev,q-sq*0.5).b);br=mix(pr,br,uP.z);br=mix(br,hrot(br,(n-0.5)*uP.z*1.6),mb*step(0.82,n)*uP.z);float still=1.0-max(m,mb);float keep=mix(0.95+uP.x*0.03,0.992,1.0-still);keep*=1.0-0.5*step(0.35,lm(abs(cam-pr)))*still;c=vec4(mix(cam,br,keep),1.0);'],
   ['planet', '작은 행성', 'shape', [['행성↔토끼굴', 0.2], ['자동 회전', 0.55], ['크기', 0.4]], 'vec2 C2=uT.w>0.5&&uT.z<1.5?uT.xy:vec2(0.5,0.5);vec2 d=(uv-C2)*asp;float r=length(d);float a=atan(d.y,d.x);float R=0.18+uP.z*0.55;float t=atan(r/R)/1.5708;float hole=step(0.5,uP.x);float curl=abs(uP.x-0.5)*2.0;float tt=mix(t,pow(t,0.6),curl);float sy=mix(tt,1.0-tt,hole);float u=a/6.2832+0.25+uTime*(uP.y-0.5)*0.12;u=abs(fract(u)*2.0-1.0);vec2 su=vec2(mix(0.02,0.98,u),mix(0.02,0.98,sy));c=S(su);float rim=smoothstep(0.92,1.0,t)*(1.0-hole);c.rgb=mix(c.rgb,S(vec2(su.x,0.98)).rgb,rim*0.5);'],
   ['shaketrail', '흔들 빛줄기', 'time', [['남는 시간', 0.6], ['터짐', 0.7], ['색 흐름', 0.4]], 'c=S(uv);vec2 px=4.0/uView;float mot=0.0;for(int i=0;i<3;i++)for(int j=0;j<3;j++){mot+=texture2D(uFld,vec2(0.2+0.3*float(i),0.2+0.3*float(j))).b;}mot=clamp(mot/9.0*2.5,0.0,1.0);vec3 hb=vec3(0.0);for(int i=0;i<8;i++){float a=float(i)*0.785;for(int k=1;k<4;k++){hb+=max(S(uv+vec2(cos(a),sin(a))*px*float(k*k)).rgb-0.62,0.0)/float(k);}}hb/=8.0;vec3 hi=max(c.rgb-0.62,0.0)*2.6;vec4 fl=texture2D(uFld,uv);vec2 mv=(fl.rg*255.0-128.0)/127.0;mv=vec2(mv.x,-mv.y)*0.025*smoothstep(0.02,0.2,fl.b);vec4 p=texture2D(uPrev,uv);for(int i=1;i<5;i++){p=max(p,texture2D(uPrev,uv-mv*float(i)*0.25)*(1.0-float(i)*0.06));}vec3 pt=hrot(p.rgb,0.02+0.05*uP.z);pt=mix(vec3(lm(pt)),pt,1.08);float keep=smoothstep(0.03,0.16,lm(p.rgb)-lm(c.rgb));float dec=0.88+uP.x*0.1-0.04*(1.0-mot);c.rgb=mix(c.rgb,pt*dec,keep);vec3 neon=0.6+0.4*cos(6.2832*(uTime*0.15+uv.y*0.6+vec3(0.0,0.33,0.67)));c.rgb+=hi*neon*(0.25+1.2*mot)*uP.y+hb*neon*(0.6+2.4*mot)*uP.y;'],
   ['embed', '실사에 녹이기', 'color', [['원본 밀착도', 0.7], ['디테일 기준', 0.35], ['호흡 속도', 0.3], ['경계 색수차', 0.35], ['그레인 맞춤', 0.5]], `
@@ -1006,7 +1010,8 @@ function runChain(ch, inTex, w, h, pts, time, M, tmp) {
     gl.useProgram(P.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb); gl.viewport(0, 0, w, h);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, hist);
     gl.uniform1i(P.u.uIn, 0); gl.uniform1i(P.u.uPrev, 1); if (P.u.uFld) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, CH_FLD.tex || src); gl.uniform1i(P.u.uFld, 7); gl.activeTexture(gl.TEXTURE0); }
-    if (P.u.uOrig) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, CH_ORIG.tex || inTex); gl.uniform1i(P.u.uOrig, 3); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(P.u.uQ, b.p[4] != null ? b.p[4] : 0.5, 0, 0, 0); } gl.uniform2f(P.u.uView, w, h); gl.uniform2f(P.u.uPts, pts[0], pts[1]); gl.uniform1f(P.u.uTime, time);
+    if (P.u.uOrig) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, CH_ORIG.tex || inTex); gl.uniform1i(P.u.uOrig, 3); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(P.u.uQ, b.p[4] != null ? b.p[4] : 0.5, 0, 0, 0); }
+    if (P.u.uHand) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, HAND.tex || src); gl.uniform1i(P.u.uHand, 4); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(P.u.uHandOn, HAND.tex ? 1 : 0); } gl.uniform2f(P.u.uView, w, h); gl.uniform2f(P.u.uPts, pts[0], pts[1]); gl.uniform1f(P.u.uTime, time);
     gl.uniform4f(P.u.uP, v[0], v[1], v[2], v[3]); gl.uniform2f(P.u.uPeep, PEEP[0], PEEP[1]); if (lb) gl.uniform4f(P.u.uT, LIGHT.x, LIGHT.y, 2, LIGHT.ok ? 1 : 0); else gl.uniform4f(P.u.uT, M.tx, M.ty, M.touch, M.down);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); src = dst.tex;
   });
@@ -1651,6 +1656,52 @@ function segStep(el, now) {
     gl.activeTexture(gl.TEXTURE0); r.close && r.close();
   } catch (e) {}
 }
+// ---- 손 인식: MediaPipe hand landmarker (Apache-2.0). The hands are painted into a small screen-space mask (soft blobs along
+// the fingers and palm, coloured by how fast each hand moves) that the '손만 깨짐' block reads, so only the moving hand breaks up.
+const HK = { net: null, loading: false, cv: null, cx: null, t: 0, prev: [], last: 0, seen: 0 };
+const HAND_LINKS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]];
+async function handLoad() {
+  if (HK.net || HK.loading) return; HK.loading = true; say('손 인식 준비 중… (처음 한 번만 조금 걸려요)');
+  try {
+    const mod = await import(MP + '/vision_bundle.mjs'), fs = await mod.FilesetResolver.forVisionTasks(MP + '/wasm');
+    HK.net = await mod.HandLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+    say('손을 화면에 비추고 움직여 보세요'); setTimeout(() => say(''), 2200);
+  } catch (e) { say('손 인식을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'); setTimeout(() => say(''), 3000); }
+  HK.loading = false;
+}
+// source pixel (0..1, y down) → screen uv (0..1, y down), the same mapping as the main pass (fit / cover, zoom, mirror)
+function handView(x, y, sw, sh, cw, ch, mirror) {
+  const fit = fitAll && src === 'file', s = fit ? Math.min(cw / sw, ch / sh) : Math.max(cw / sw, ch / sh), z = zoom * labZ();
+  if (mirror) x = 1 - x; let qx = (cw - sw * s) / 2 + x * sw * s, qy = (ch - sh * s) / 2 + y * sh * s;
+  qx = cw / 2 + (qx - cw / 2) * z; qy = ch / 2 + (qy - ch / 2) * z; return [qx / cw, qy / ch];
+}
+function handStep(el, now, sw, sh, cw, ch, mirror) {
+  if (!LABFX.has('handmosh') || !HK.net || !el || el === blank || ++HK.t % 2) return;
+  let res = null; try { res = HK.net.detectForVideo(el, now); } catch (e) { return; }
+  const W = 96, H = Math.max(16, Math.round(96 * ch / cw));
+  if (!HK.cv) { HK.cv = document.createElement('canvas'); HK.cx = HK.cv.getContext('2d'); }
+  if (HK.cv.width !== W || HK.cv.height !== H) { HK.cv.width = W; HK.cv.height = H; HK.cx.fillStyle = 'rgb(0,128,128)'; HK.cx.fillRect(0, 0, W, H); }
+  const c = HK.cx, dt = Math.max(0.016, Math.min(0.2, (now - HK.last) / 1000)); HK.last = now;
+  c.filter = 'none'; c.globalAlpha = 1; c.fillStyle = 'rgba(0,128,128,0.45)'; c.fillRect(0, 0, W, H); // the old mask fades back to "no hand, still"
+  const hands = (res && res.landmarks) || [], cur = [];
+  hands.forEach((L) => {
+    const P = L.map((p) => handView(p.x, p.y, sw, sh, cw, ch, mirror)), cxm = P.reduce((a, p) => a + p[0], 0) / P.length, cym = P.reduce((a, p) => a + p[1], 0) / P.length;
+    const size = Math.hypot(P[0][0] - P[9][0], (P[0][1] - P[9][1]) * ch / cw) || 0.1;
+    let best = null, bd = 0.25; HK.prev.forEach((q) => { const d = Math.hypot(q[0] - cxm, q[1] - cym); if (d < bd) { bd = d; best = q; } });
+    const vx = best ? (cxm - best[0]) / dt : 0, vy = best ? (cym - best[1]) / dt : 0; cur.push([cxm, cym]);
+    const ex = Math.max(-1, Math.min(1, vx * 0.5)), ey = Math.max(-1, Math.min(1, -vy * 0.5)); // y up in the shader
+    const col = `rgb(255,${Math.round(128 + ex * 127)},${Math.round(128 + ey * 127)})`;
+    c.filter = 'blur(2px)'; c.strokeStyle = col; c.fillStyle = col; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = Math.max(3, size * W * 0.42);
+    HAND_LINKS.forEach((chn) => { c.beginPath(); chn.forEach((k, i) => { const x = P[k][0] * W, y = P[k][1] * H; if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke(); });
+    c.beginPath(); [0, 1, 5, 9, 13, 17].forEach((k, i) => { const x = P[k][0] * W, y = P[k][1] * H; if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.closePath(); c.fill();
+  });
+  c.filter = 'none'; HK.prev = cur; if (hands.length) HK.seen = now;
+  if (!HAND.tex) { HAND.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, HAND.tex);
+    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([a, v]) => gl.texParameteri(gl.TEXTURE_2D, a, v)); }
+  gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, HAND.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, HK.cv); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.activeTexture(gl.TEXTURE0);
+}
+window.__HK = HK;
 // ---- 실험실 2: 창 콜라주 (our own window / notice card / handheld designs, no real brands) + extra blocks switched on from the menu
 const LABFX = new Set();
 // sound links for the lab blocks: [source, depth] per parameter
@@ -1768,7 +1819,7 @@ function colPhoto(inTex, PW, PH, cw, ch, time) {
   return () => { gl.deleteTexture(tex); gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); };
 }
 $('labCol').onclick = () => { COL.on = !COL.on; labToggle('labCol', COL.on); COL.items = null; if (COL.on) { try { document.fonts.load('700 14px "Red Hat Display"'); } catch (e) {} } };
-document.querySelectorAll('#menu [data-lb]').forEach((b) => { b.onclick = () => { const t = b.dataset.lb; if (LABFX.has(t)) LABFX.delete(t); else LABFX.add(t); labToggle(b.id, LABFX.has(t)); effChain.k = null; }; });
+document.querySelectorAll('#menu [data-lb]').forEach((b) => { b.onclick = () => { const t = b.dataset.lb; if (LABFX.has(t)) LABFX.delete(t); else LABFX.add(t); labToggle(b.id, LABFX.has(t)); effChain.k = null; if (t === 'handmosh' && LABFX.has(t)) handLoad(); }; });
 { // hide / show everything above the shutter: the arrow tab on the right slides it in and out
   const up = $('dockUp'), tab = $('dockTab');
   const setTuck = (on) => { up.classList.toggle('tucked', on); tab.setAttribute('aria-expanded', String(!on)); tab.setAttribute('aria-label', on ? '위 패널 보이기' : '위 패널 숨기기'); try { localStorage.setItem('touchVisual.tuck', on ? '1' : ''); } catch (e) {} };
@@ -2094,7 +2145,7 @@ function frame(now) {
   else fresh = false;
   if ([...LIGHT_FX].some((t) => LABFX.has(t)) || (chain && chain.blocks && chain.blocks.some((b) => b.on && LIGHT_FX.has(b.type)))) lightTrack(srcEl, sw, sh, cw, ch, mirror);
   if (fresh || srcW !== sw || srcH !== sh) { srcTex.reverse(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); }
-  segStep(srcEl, now);
+  segStep(srcEl, now); handStep(srcEl, now, sw, sh, cw, ch, mirror);
   if (srcW !== sw || srcH !== sh) { gl.bindTexture(gl.TEXTURE_2D, srcTex[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); srcW = sw; srcH = sh; }
   const motionOn = motion && (src === 'cam' || (src === 'file' && !img)) && fresh;
 
