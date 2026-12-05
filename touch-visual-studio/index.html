@@ -759,6 +759,34 @@ bg=mix(bg,lm(bg)*tc*1.5,uBg2.x);
 vec3 per=mix(S(uv).rgb,texture2D(uOrig,uv).rgb,uBg3.z);
 float e=pm*(1.0-pm)*4.0;vec3 o=mix(bg,per,pm);o=mix(o,max(o,bg),e*uBg2.w);
 c=vec4(o,1.0);`],
+  ['camcord', '올드 캠코더', 'time', [['색 번짐', 0.4], ['테이프 노이즈', 0.3], ['윤곽 헤일로', 0.6], ['해상도 낮추기', 0.35]], `
+vec4 SO(vec2 u){return texture2D(uOrig,u);}
+/*MAIN*/
+float ar=uView.x/uView.y;vec2 px=1.0/uView;
+float x0=0.0;vec2 bx=vec2(0.0);if(uBg2.z>0.5){float ta=ar<1.0?0.75:1.3333;if(ar>ta){bx.x=(1.0-ta/ar)*0.5;}else{bx.y=(1.0-ar/ta)*0.5;}}
+vec2 q=uv;bool out1=q.x<bx.x||q.x>1.0-bx.x||q.y<bx.y||q.y>1.0-bx.y;q=(q-bx)/(1.0-2.0*bx);
+float lines=mix(520.0,170.0,uP.w);vec2 R=vec2(lines*ar*0.82,lines);
+float row=floor(q.y*R.y);float tt=floor(uTime*30.0);
+float hs=(1.0-smoothstep(0.0,0.03*(0.3+uBg1.z),q.y))*(h21(vec2(row,tt))-0.5)*0.06*uBg1.z;
+float bc=fract(-uTime*0.045+0.3);float bd=abs(q.y-bc);float band=(1.0-smoothstep(0.0,0.02+0.03*uBg1.z,bd))*uBg1.z*step(0.35,uBg1.z);
+q.x+=hs+band*(h21(vec2(row,tt+7.0))-0.5)*0.03+(vn(vec2(row*0.05,uTime*3.0))-0.5)*0.002*uP.y;
+vec2 qq=(floor(q*R)+0.5)/R;qq=bx+qq*(1.0-2.0*bx);vec2 qs=bx+q*(1.0-2.0*bx);
+vec3 c0=SO(qq).rgb;float y=lm(c0);
+float yb=0.0;for(int i=-3;i<=3;i++){yb+=lm(SO(qq+vec2(float(i)*2.5*px.x,0.0)).rgb);}yb/=7.0;
+y+=(y-yb)*uP.z*2.6;
+vec3 cb=vec3(0.0);float bw=0.002+uP.x*0.016;for(int i=0;i<7;i++){vec3 s=SO(qs+vec2((float(i)-2.4)*bw,0.0)).rgb;cb+=s-lm(s);}cb/=7.0;
+vec3 col=y+cb*mix(0.55,1.45,uBg2.x);
+float sm=0.0;for(int i=0;i<12;i++){float yy=(float(i)+0.5)/12.0;sm+=max(lm(SO(vec2(qq.x,yy)).rgb)-0.82,0.0);}col+=vec3(0.95,0.9,1.0)*sm*uBg3.y*0.9;
+float br=uBg3.z*(0.5+0.5*sin(uTime*0.7));col=mix(col,(SO(qs+px*3.0).rgb+SO(qs-px*3.0).rgb+SO(qs+vec2(px.x,-px.y)*3.0).rgb+SO(qs-vec2(px.x,-px.y)*3.0).rgb)*0.25*1.0,uBg3.z*0.35);col*=1.0+br*0.12-uBg3.z*0.04;
+float wb=uBg1.x-0.5;col*=vec3(1.0+wb*0.32,1.0+wb*0.04+0.02,1.0-wb*0.38);
+col*=1.0+uBg1.y*0.55;col+=max(yb*(1.0+uBg1.y*0.55)-0.72,0.0)*uBg1.y*1.2;col=1.0-exp(-col*1.15)*(1.0-0.05);col=min(col,vec3(0.97+0.03*(1.0-uBg1.y)));
+float il=mod(floor(gl_FragCoord.y/max(1.0,uView.y/lines)),2.0);vec3 pv=texture2D(uPrev,uv+vec2(0.0015*uBg1.w,0.0)).rgb;col=mix(col,pv,il*uBg1.w*0.55);col*=1.0-il*0.06*uBg1.w;
+float gn=h21(gl_FragCoord.xy*0.5+tt*13.1)-0.5;col+=gn*uP.y*0.14+(h21(vec2(row,tt*3.1))-0.5)*uP.y*0.05;
+float dr=step(0.9985-uP.y*0.004,h21(vec2(row,tt+floor(q.x*7.0))));col=mix(col,vec3(0.92),dr*uP.y);
+col+=band*0.12*(h21(gl_FragCoord.xy+tt)-0.3);
+vec2 vq=q-0.5;col*=1.0-uBg2.y*0.9*dot(vq*vec2(1.0,1.3),vq*vec2(1.0,1.3));
+if(out1)col=vec3(0.0);
+c=vec4(clamp(col,0.0,1.0),1.0);`],
   ['slowsync', '사람 잔상', 'time', [['잔상 남김', 0.6], ['끌림 길이', 0.5], ['플래시 선명', 0.7], ['빛 줄기', 0.5]], `
 /*MAIN*/
 float pm=uSegOn>0.5?PM(uv,5.0,0.5,0.18):0.0;

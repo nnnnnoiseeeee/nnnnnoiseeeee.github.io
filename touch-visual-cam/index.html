@@ -438,6 +438,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="mi" id="bgkOpen">배경만 효과 실험실<small>사람은 그대로 두고 뒤 배경만 옆으로 흩날리고, 잔상이 남고, 빛이 터지고, 망점 격자가 깔려요. 사람 경계는 부드럽게 이어지고 모든 값을 직접 조절, 슬롯 저장</small></button>
   <button class="mi" id="rfogOpen">붉은 안개 터널 실험실<small>실제 카메라 화면이 붉은 안개 속 검은 실루엣이 되고, 피사체는 그대로 두고 사각 터널 모양의 빨강·검정이 사이키하게 번갈아 뒤집히며 화면 전체를 덮어요. 두 색, 덮기, 교차 속도, 띠 굵기·간격·모양, 일렁임을 직접 조절</small></button>
   <button class="mi" id="gbandOpen">흑백 사람 잔상 실험실<small>화면을 흑백으로 두고 사람을 인식해서, 사람이 움직이면 지나간 자리에 사람 모양 잔상이 남았다가 서서히 사라져요. 잔상 길이·밝기·흐림, 플래시, 원하면 명암 띠까지</small></button>
+  <button class="mi" id="camcOpen">올드 캠코더 실험실<small>2000년 전후 가정용 캠코더 테이프 느낌. 색 번짐, 윤곽 헤일로, 날아간 하이라이트, 밝은 빛 세로 번짐, 틀어진 화이트밸런스, 테이프 노이즈·트래킹 줄, 인터레이스, 4:3. 기종 느낌 3가지와 세부 조절</small></button>
   <button class="mi" id="planOpen">행성·360 실험실<small>카메라를 작은 행성·토끼굴·수정 구슬·거울 구·360 띠·어안·만화경·소용돌이 행성으로 감아요. 3겹까지 겹치고, 끌어서 중심을 옮기거나 터치로 휘게, 슬롯 저장</small></button>
   <button class="mi" id="patkOpen">무늬 터널 실험실<small>무늬 3겹을 골라 겹치고 겹마다 개수·속도·꼬임·색을 바꿔요. 화면을 만지면 물결·비틀림·볼록·오목으로 휘어요. 카메라와 섞기, 슬롯 저장</small></button>
   <button class="mi" id="frakOpen">프랙탈 터널 실험실<small>카메라 화면이 가운데로 끝없이 빨려 들어가고, 나뭇가지와 눈동자 같은 프랙탈이 잎·윤곽 같은 결 위에 맺혀요. 끌면 중심이 옮겨지고, 꾹 누르면 더 빨라지며 색이 뒤집혀요</small></button>
@@ -986,6 +987,34 @@ bg=mix(bg,lm(bg)*tc*1.5,uBg2.x);
 vec3 per=mix(S(uv).rgb,texture2D(uOrig,uv).rgb,uBg3.z);
 float e=pm*(1.0-pm)*4.0;vec3 o=mix(bg,per,pm);o=mix(o,max(o,bg),e*uBg2.w);
 c=vec4(o,1.0);`],
+  ['camcord', '올드 캠코더', 'time', [['색 번짐', 0.4], ['테이프 노이즈', 0.3], ['윤곽 헤일로', 0.6], ['해상도 낮추기', 0.35]], `
+vec4 SO(vec2 u){return texture2D(uOrig,u);}
+/*MAIN*/
+float ar=uView.x/uView.y;vec2 px=1.0/uView;
+float x0=0.0;vec2 bx=vec2(0.0);if(uBg2.z>0.5){float ta=ar<1.0?0.75:1.3333;if(ar>ta){bx.x=(1.0-ta/ar)*0.5;}else{bx.y=(1.0-ar/ta)*0.5;}}
+vec2 q=uv;bool out1=q.x<bx.x||q.x>1.0-bx.x||q.y<bx.y||q.y>1.0-bx.y;q=(q-bx)/(1.0-2.0*bx);
+float lines=mix(520.0,170.0,uP.w);vec2 R=vec2(lines*ar*0.82,lines);
+float row=floor(q.y*R.y);float tt=floor(uTime*30.0);
+float hs=(1.0-smoothstep(0.0,0.03*(0.3+uBg1.z),q.y))*(h21(vec2(row,tt))-0.5)*0.06*uBg1.z;
+float bc=fract(-uTime*0.045+0.3);float bd=abs(q.y-bc);float band=(1.0-smoothstep(0.0,0.02+0.03*uBg1.z,bd))*uBg1.z*step(0.35,uBg1.z);
+q.x+=hs+band*(h21(vec2(row,tt+7.0))-0.5)*0.03+(vn(vec2(row*0.05,uTime*3.0))-0.5)*0.002*uP.y;
+vec2 qq=(floor(q*R)+0.5)/R;qq=bx+qq*(1.0-2.0*bx);vec2 qs=bx+q*(1.0-2.0*bx);
+vec3 c0=SO(qq).rgb;float y=lm(c0);
+float yb=0.0;for(int i=-3;i<=3;i++){yb+=lm(SO(qq+vec2(float(i)*2.5*px.x,0.0)).rgb);}yb/=7.0;
+y+=(y-yb)*uP.z*2.6;
+vec3 cb=vec3(0.0);float bw=0.002+uP.x*0.016;for(int i=0;i<7;i++){vec3 s=SO(qs+vec2((float(i)-2.4)*bw,0.0)).rgb;cb+=s-lm(s);}cb/=7.0;
+vec3 col=y+cb*mix(0.55,1.45,uBg2.x);
+float sm=0.0;for(int i=0;i<12;i++){float yy=(float(i)+0.5)/12.0;sm+=max(lm(SO(vec2(qq.x,yy)).rgb)-0.82,0.0);}col+=vec3(0.95,0.9,1.0)*sm*uBg3.y*0.9;
+float br=uBg3.z*(0.5+0.5*sin(uTime*0.7));col=mix(col,(SO(qs+px*3.0).rgb+SO(qs-px*3.0).rgb+SO(qs+vec2(px.x,-px.y)*3.0).rgb+SO(qs-vec2(px.x,-px.y)*3.0).rgb)*0.25*1.0,uBg3.z*0.35);col*=1.0+br*0.12-uBg3.z*0.04;
+float wb=uBg1.x-0.5;col*=vec3(1.0+wb*0.32,1.0+wb*0.04+0.02,1.0-wb*0.38);
+col*=1.0+uBg1.y*0.55;col+=max(yb*(1.0+uBg1.y*0.55)-0.72,0.0)*uBg1.y*1.2;col=1.0-exp(-col*1.15)*(1.0-0.05);col=min(col,vec3(0.97+0.03*(1.0-uBg1.y)));
+float il=mod(floor(gl_FragCoord.y/max(1.0,uView.y/lines)),2.0);vec3 pv=texture2D(uPrev,uv+vec2(0.0015*uBg1.w,0.0)).rgb;col=mix(col,pv,il*uBg1.w*0.55);col*=1.0-il*0.06*uBg1.w;
+float gn=h21(gl_FragCoord.xy*0.5+tt*13.1)-0.5;col+=gn*uP.y*0.14+(h21(vec2(row,tt*3.1))-0.5)*uP.y*0.05;
+float dr=step(0.9985-uP.y*0.004,h21(vec2(row,tt+floor(q.x*7.0))));col=mix(col,vec3(0.92),dr*uP.y);
+col+=band*0.12*(h21(gl_FragCoord.xy+tt)-0.3);
+vec2 vq=q-0.5;col*=1.0-uBg2.y*0.9*dot(vq*vec2(1.0,1.3),vq*vec2(1.0,1.3));
+if(out1)col=vec3(0.0);
+c=vec4(clamp(col,0.0,1.0),1.0);`],
   ['slowsync', '사람 잔상', 'time', [['잔상 남김', 0.6], ['끌림 길이', 0.5], ['플래시 선명', 0.7], ['빛 줄기', 0.5]], `
 /*MAIN*/
 float pm=uSegOn>0.5?PM(uv,5.0,0.5,0.18):0.0;
@@ -2364,7 +2393,7 @@ function frame(now) {
   if (!shotThisFrame && !recorder && !phone.classList.contains('clean') && ++thumbTick % 4 === 0) { try { drawThumb(u, cw, ch, time); } catch (e) {} }
   // 3b) my own effect chain (blocks) on top
   let shown = frames[1].tex;
-  { const EC = effChain(); if (chainActive(EC)) { chainTargets(w, h); if (EC.blocks.some((b) => b.on && (b.type === 'embed' || b.type === 'bgsmear' || b.type === 'greyband'))) origPass(w, h, cw, ch, sw, sh, mirror); else CH_ORIG.tex = null; shown = runChain(EC, frames[1].tex, w, h, [cw, ch], time, CM).tex; CH.cur = 1 - CH.cur; } }
+  { const EC = effChain(); if (chainActive(EC)) { chainTargets(w, h); if (EC.blocks.some((b) => b.on && (b.type === 'embed' || b.type === 'bgsmear' || b.type === 'greyband' || b.type === 'camcord'))) origPass(w, h, cw, ch, sw, sh, mirror); else CH_ORIG.tex = null; shown = runChain(EC, frames[1].tex, w, h, [cw, ch], time, CM).tex; CH.cur = 1 - CH.cur; } }
   if (COL.on) shown = colScreen(shown, w, h, cw, ch, time, now);
   // 4) copy to screen
   gl.useProgram(P.copy.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
@@ -3709,11 +3738,12 @@ const ZP = (() => {
     const store = (k, v) => { try { localStorage.setItem(L + k, JSON.stringify(v)); } catch (e) {} };
     const clone = (v) => JSON.parse(JSON.stringify(v));
     K.S = Object.assign(clone(o.def), load('now') || {});
+    const TG = o.toggles || (o.toggle ? [o.toggle] : []);
     const el = document.createElement('div'); el.className = 'zp'; el.id = o.id; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.title);
     const ix = (k) => { const c = k.slice(-1), j = 'xyzw'.indexOf(c); return j >= 0 ? j : +c; };
     const get = (k) => (k === 'aud' ? K.S.aud : (k[0] === 'p' ? K.S.p : K.S[k.slice(0, 2)])[ix(k)]);
-    el.innerHTML = '<div class="ct"><button data-a="x">✕ 나가기</button>' + (o.toggle ? `<button data-a="tg" aria-pressed="false">${o.toggle[1]}</button>` : '') + '<span style="flex:1"></span><button data-a="shot">사진</button><button data-a="rec" aria-pressed="false">● 녹화</button></div>'
-      + '<div class="dr"><button class="grip">패널 접기 ▾</button>'
+    el.innerHTML = '<div class="ct"><button data-a="x">✕ 나가기</button>' + TG.map((t, i) => `<button data-a="tg" data-t="${i}" aria-pressed="false">${t[1]}</button>`).join('') + '<span style="flex:1"></span><button data-a="shot">사진</button><button data-a="rec" aria-pressed="false">● 녹화</button></div>'
+      + '<div class="dr"><button class="grip">패널 접기 ▾</button>' + (o.presets ? '<h4>기종 느낌</h4><div class="cs">' + o.presets.map(([n], i) => `<button data-pr="${i}">${n}</button>`).join('') + '</div>' : '')
       + o.groups.map(([gt, rows]) => `<h4>${gt}</h4>` + rows.map(([k, n, lo, hi]) => lo === 'color' ? `<div class="cr"><b>${n}</b><input type="color" data-c="${k}" aria-label="${n}"><i></i></div>` : `<div class="cr"><b>${n}</b><input type="range" data-k="${k}" min="0" max="100" aria-label="${n} (${lo}↔${hi})" title="${lo} ↔ ${hi}"><i></i></div>`).join('')).join('')
       + '<div class="cs">' + (o.aud ? '<button data-a="aud" aria-pressed="true">저음에 반응</button>' : '') + '<button data-a="def">처음 값으로</button><button data-a="slot" aria-pressed="false">슬롯에 저장</button>'
       + [1, 2, 3].map((n) => `<button data-s="${n}">${n}</button>`).join('') + '</div>'
@@ -3725,7 +3755,8 @@ const ZP = (() => {
     function sync() {
       el.querySelectorAll('[data-k]').forEach((r) => { r.value = Math.round(get(r.dataset.k) * 100); r.nextElementSibling.textContent = r.value; });
       el.querySelectorAll('[data-c]').forEach((r) => { const k = r.dataset.c; r.value = hex(K.S[k.slice(0, 2)]); });
-      if (o.toggle) { const on = get(o.toggle[0]) > 0.5, b = q('[data-a=tg]'); b.textContent = on ? o.toggle[2] : o.toggle[1]; b.setAttribute('aria-pressed', String(on)); }
+      TG.forEach((t, i) => { const on = get(t[0]) > 0.5, b = q(`[data-a=tg][data-t="${i}"]`); b.textContent = on ? t[2] : t[1]; b.setAttribute('aria-pressed', String(on)); });
+      el.querySelectorAll('[data-pr]').forEach((b) => b.setAttribute('aria-pressed', String(K.pr === +b.dataset.pr)));
       const a = q('[data-a=aud]'); if (a) a.setAttribute('aria-pressed', String(!!K.S.aud));
       q('[data-a=slot]').setAttribute('aria-pressed', String(K.slot));
       el.querySelectorAll('[data-s]').forEach((b) => { b.style.opacity = load('slot' + b.dataset.s) ? '1' : '.5'; });
@@ -3738,7 +3769,8 @@ const ZP = (() => {
     q('.grip').onclick = () => { const d = q('.dr'); d.classList.toggle('shut'); q('.grip').textContent = d.classList.contains('shut') ? '패널 열기 ▴' : '패널 접기 ▾'; };
     el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
       if (a === 'x') close();
-      else if (a === 'tg') { const k = o.toggle[0], A = K.S[k.slice(0, 2)], i = ix(k); A[i] = A[i] > 0.5 ? 0 : 1; sync(); store('now', K.S); }
+      else if (a === 'tg') { const k = TG[+b.dataset.t][0], A = K.S[k.slice(0, 2)], i = ix(k); A[i] = A[i] > 0.5 ? 0 : 1; sync(); store('now', K.S); }
+      else if (b.dataset.pr != null) { const P = o.presets[+b.dataset.pr]; K.S = Object.assign(clone(o.def), clone(P[1])); K.pr = +b.dataset.pr; store('now', K.S); sync(); say(P[0] + ' 느낌으로 맞췄어요', 1400); }
       else if (a === 'shot') { if (!photoReq) { photoReq = true; $('shot').classList.add('busy'); } }
       else if (a === 'rec') { if (recorder) stopRec(); else startRec(); setTimeout(() => b.setAttribute('aria-pressed', String(!!recorder)), 300); }
       else if (a === 'aud') { K.S.aud = K.S.aud ? 0 : 1; if (K.S.aud) { ensureAudio(); startMic(); } sync(); store('now', K.S); }
@@ -3864,6 +3896,16 @@ nightUI(); window.__NI = NI;
   row.querySelector('[data-g="b2y"]').addEventListener('input', (e) => { FLASH.amt = e.target.value / 100; FLASH.save(); });
   G.b2[0] = 0; G.b2[1] = FLASH.amt;
   push(); sync(); fmSync(); window.__GHOST = { setOn, G }; }
+const CAMC = ZP.make({ id: 'camcord', title: '올드 캠코더 실험실', block: 'camcord', button: $('camcOpen'), aud: { 1: ['bass', 0.15] }, ready: '',
+  def: { p: [0.3, 0.15, 0.7, 0.25], b1: [0.38, 0.55, 0.05, 0.5], b2: [0.55, 0.35, 0, 0], b3: [0, 0.35, 0.2, 0], aud: 0 },
+  presets: [['DV 캠', { p: [0.3, 0.15, 0.7, 0.25], b1: [0.38, 0.55, 0.05, 0.5], b2: [0.55, 0.35, 0, 0], b3: [0, 0.35, 0.2, 0] }],
+    ['8mm 테이프', { p: [0.55, 0.4, 0.45, 0.5], b1: [0.66, 0.62, 0.25, 0.45], b2: [0.62, 0.45, 0, 0], b3: [0, 0.5, 0.35, 0] }],
+    ['가정용 VHS-C', { p: [0.8, 0.6, 0.35, 0.75], b1: [0.56, 0.45, 0.6, 0.35], b2: [0.45, 0.5, 1, 0], b3: [0, 0.6, 0.5, 0] }]],
+  toggles: [['b2z', '4:3 끔', '4:3 켬']],
+  groups: [['화질', [['p3', '해상도 낮추기', '선명', '뭉개짐'], ['p2', '윤곽 헤일로', '없음', '강하게'], ['p0', '색 번짐', '없음', '많이'], ['b2x', '채도', '바램', '진하게'], ['b1w', '인터레이스', '없음', '줄 많이']]],
+    ['빛과 색', [['b1x', '화이트밸런스', '푸르게', '누렇게'], ['b1y', '하이라이트 날림', '없음', '많이'], ['b3y', '밝은 빛 세로 번짐', '없음', '길게'], ['b3z', '노출 숨쉬기·초점 흐림', '없음', '많이'], ['b2y', '비네팅', '없음', '진하게']]],
+    ['테이프', [['p1', '테이프 노이즈', '깨끗', '지글지글'], ['b1z', '트래킹 줄', '없음', '많이']]]],
+  hint: '집에서 쓰던 옛날 테이프 캠코더처럼 보여요. 위의 기종 느낌을 먼저 고르고, 세부 값을 바꿔 보세요.' });
 const GBAND = ZP.make({ id: 'greyband', title: '흑백 사람 잔상 실험실', block: 'greyband', button: $('gbandOpen'), aud: { 0: ['bass', 0.25] }, ready: '사람이 움직이면 잔상이 남아요',
   def: { p: [0, 0.5, 0.3, 0.55], b1: [0.6, 0.12, 0.35, 0.4], b2: [0.5, 0.25, 0.2, 0.35], b3: [0, 0.75, 0.35, 0], aud: 0 },
   toggle: ['b3x', '띠는 사람에도', '띠는 배경만'],
