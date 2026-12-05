@@ -15,7 +15,7 @@
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 "Red Hat Text",system-ui,sans-serif;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
-.app{display:grid;grid-template-rows:auto 1fr;height:100%}
+.app{display:grid;grid-template-rows:auto auto 1fr;height:100%}
 header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
 header b{font:700 16px "Red Hat Display",system-ui,sans-serif;letter-spacing:-.01em;margin-right:6px}
 header a{color:var(--soft);font-size:13px;margin-left:auto;text-decoration:none}
@@ -215,6 +215,8 @@ main.wide aside{display:none}
 .vj{display:flex;flex-direction:column;gap:8px}.vjr{display:flex;align-items:center;gap:10px}.vjr span{width:64px;color:var(--soft);flex:none}.vjr select{flex:1;min-width:0}
 .vjb{display:flex;gap:8px}.vjb button{flex:1;border:1px solid var(--line2);background:var(--panel2);border-radius:9px;padding:7px 10px;cursor:pointer;color:inherit;font:inherit}
 .vjb button[aria-pressed=true]{background:#ffd23f;color:#000;border-color:#ffd23f}.vjn{margin:0;font-size:12px;line-height:1.45;color:var(--soft)}
+#favBar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--panel)}#favBar b{color:#ffd23f;font-size:12.5px;white-space:nowrap;margin-right:4px}
+#favBar .btn{padding:5px 10px;font-size:12.5px}#favBar .btn[aria-pressed=true]{border-color:#ffd23f;color:#ffd23f}#favPick{position:fixed;top:96px;left:16px;z-index:72;width:min(560px,calc(100% - 32px));max-height:70vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:12px 14px;box-shadow:0 10px 40px #0008}#favPick[hidden]{display:none}#favPick .g{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}#favPick h4{margin:4px 0;font-size:12.5px;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -236,6 +238,7 @@ main.wide aside{display:none}
   <a href="../touch-visual-cam/">휴대폰 버전 →</a>
   <button class="btn" id="panelBtn" aria-pressed="true" aria-controls="side">패널 숨기기</button>
 </header>
+<div id="favBar"></div><div id="favPick" hidden></div>
 <main>
   <section class="left">
     <div id="stage">
@@ -1592,12 +1595,21 @@ rebuildPresets(); syncUI(); applyPreset(mineN); setMode('cam'); startCam(); $('m
   el.addEventListener('pointerdown', () => { stop(); tm = setTimeout(() => { setMaster(!MASTER); $('masterBadge').hidden = !MASTER; rebuildPresets(); syncUI(); say(MASTER ? '마스터 기능 켜짐' : '마스터 기능 꺼짐'); setTimeout(() => say(''), 1500); }, 900); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop)); }
 requestAnimationFrame(loop);
-// ---- 협곡 실험실: a camera-free space you steer by hand. Four layers that can be stacked:
-// arched tunnel, LED dot walls with bloom, iridescent segmented ribbons, star streaks. One fragment shader, all on the GPU.
 // ---- 무늬 터널 실험실: up to three pattern layers stacked inside an endless pull-in tunnel, each with its own pattern, amount,
 // count, speed, twist and colour; fingers bend the space where they touch (ripple / twist / bulge / pinch). Patterns are all
 // made from formulas in the shader (no outside images); '내 사진' uses the user's own photo.
 const PATK = (() => {
+  // zoom: two-finger pinch or the mouse wheel (below 1 = zoomed out). The slider id is optional.
+  function zoomGestures(cv, get, set, sliderId) {
+    const P = new Map(); let d0 = 0;
+    const upd = (z) => { z = Math.max(0.3, Math.min(2.5, z)); set(z); const s = sliderId && document.getElementById(sliderId); if (s) { s.value = Math.round(Math.log2(z) * 50 + 100); if (s.nextElementSibling && s.nextElementSibling.tagName === 'I') s.nextElementSibling.textContent = z.toFixed(2) + '×'; } };
+    cv.addEventListener('pointerdown', (e) => { P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    cv.addEventListener('pointermove', (e) => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2 && d0) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); upd(get() * d / d0); d0 = d; } });
+    const up = (e) => { P.delete(e.pointerId); if (P.size < 2) d0 = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); upd(get() * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+    if (sliderId) { const s = document.getElementById(sliderId); s.oninput = () => upd(Math.pow(2, (s.value - 100) / 50)); upd(get()); }
+    return upd;
+  }
   const NAMES = ['촉수 꽃', '산호', '만다라', '눈동자', '비늘', '깃털', '성게', '세포', '페이즐리', '결정', '꽃잎 소용돌이', '별빛', '내 사진'];
   const TT = ['물결', '비틀림', '볼록', '오목'];
   const L0 = (k, on, mix, n, sp, tw, hue) => ({ on, k, mix, n, sp, tw, hue });
@@ -1611,7 +1623,7 @@ const PATK = (() => {
   const fix = (v) => { const S = Object.assign(clone(D), v || {}); S.L = D.L.map((d, i) => Object.assign(clone(d), (v && v.L && v.L[i]) || {})); return S; };
   K.S = fix(load('now'));
   const FS = `precision highp float;uniform vec2 uRes;uniform float uTime;uniform sampler2D uPat;uniform sampler2D uCam;uniform vec2 uCS;uniform float uMir;uniform float uHasCam;
-uniform vec4 uL[3];uniform vec4 uL2[3];uniform vec4 uG;uniform vec4 uTch[6];uniform vec2 uTT;uniform float uBass;
+uniform vec4 uL[3];uniform vec4 uL2[3];uniform vec4 uG;uniform vec4 uTch[6];uniform vec2 uTT;uniform float uBass;uniform float uZm;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}
 float fb(vec2 p){float s=0.0,a=0.5;for(int i=0;i<4;i++){s+=a*vn(p);p*=2.03;a*=0.5;}return s;}
@@ -1638,9 +1650,9 @@ vec4 PAT(vec2 f,vec2 id,float t,float k){vec2 p=f-0.5;float r=length(p);float a=
  return vec4(col,m);}
 
 vec3 cam(vec2 uv){vec2 c=0.5+(uv-0.5)*uCS;if(uMir>0.5)c.x=1.0-c.x;return texture2D(uCam,clamp(c,0.0,1.0)).rgb;}
-void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p=(uv-0.5)*asp;
+void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p=(uv-0.5)*asp/uZm;
  // touch distortion: each touch is (x,y,age,strength); type 0 ripple 1 twist 2 bulge 3 pinch
- for(int i=0;i<6;i++){vec4 t=uTch[i];if(t.w<=0.001)continue;vec2 c=(t.xy-0.5)*asp;vec2 d=p-c;float r=length(d);float k=t.w*uTT.y;
+ for(int i=0;i<6;i++){vec4 t=uTch[i];if(t.w<=0.001)continue;vec2 c=(t.xy-0.5)*asp/uZm;vec2 d=p-c;float r=length(d);float k=t.w*uTT.y;
   if(uTT.x<0.5){float R=t.z*0.7;float w=exp(-pow((r-R)*9.0,2.0))*exp(-t.z*1.2);p+=d/(r+1e-4)*sin((r-R)*40.0)*0.03*w*k;}
   else if(uTT.x<1.5){float a=2.5*k*exp(-r*r*14.0);float cs=cos(a),sn=sin(a);p=c+mat2(cs,-sn,sn,cs)*d;}
   else if(uTT.x<2.5){p=c+d*(1.0-0.6*k*exp(-r*r*16.0));}
@@ -1679,6 +1691,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p
       + '<h4>효과 겹치기 · 지금까지 만든 효과 전부</h4><div class="cs"><button id="patkFx">효과 쓰기 꺼짐</button><button id="patkFxClr">효과 모두 끄기</button></div>'
       + '<div class="cs" id="patkTab"><button data-tab="fx">효과</button><button data-tab="tone">톤</button><button data-tab="lab">실험실 (여러 개)</button></div><input type="search" id="patkQ" placeholder="효과 이름 찾기"><div class="fxl" id="patkFxL"></div>'
       + '<div class="cr"><b>효과 세기</b><input type="range" id="patkAmt" min="0" max="100" aria-label="효과 세기"><i></i></div>'
+      + '<div class="cr"><b>줌</b><input type="range" id="patkZm" min="0" max="150" aria-label="줌 (왼쪽 줌아웃)"><i></i></div>'
       + '<h4>터치 왜곡</h4><div class="cs" id="patkTT">' + TT.map((n, i) => `<button data-tt="${i}">${n}</button>`).join('') + '</div>'
       + '<div class="cs"><button id="patkAud">저음에 반응</button><button id="patkReset">처음 값으로</button></div>'
       + '<h4>빠른 슬롯 · 누르면 불러오기, 꾹 누르면 저장</h4><div class="cs">' + [1, 2, 3].map((n) => `<button data-slot="${n}">슬롯 ${n}</button>`).join('') + '</div>'
@@ -1714,6 +1727,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p
     cv.addEventListener('pointermove', (e) => { const t = K.ptr.get(e.pointerId); if (!t) return; const [x, y] = at(e); const mv = Math.hypot(x - t.x, y - t.y); t.x = x; t.y = y; if (K.S.tt === 0 && mv > 0.04) { t.live = false; const n = { x, y, age: 0, w: 1, live: true, id: e.pointerId }; K.ptr.set(e.pointerId, n); K.tch.push(n); } });
     const up = (e) => { const t = K.ptr.get(e.pointerId); if (t) t.live = false; K.ptr.delete(e.pointerId); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    zoomGestures(cv, () => K.zm || 1, (z) => { K.zm = z; }, 'patkZm');
   }
   // effects from the rest of the app: the pattern picture becomes the app's own source, so every effect works on it
   function fxMode(on) { if (!A.fx) { say('이 화면에서는 효과 겹치기를 쓸 수 없어요', 1800); return; } if (!on && K.fx) fxSave(); K.fx = on; q('patk').classList.toggle('fxon', on); A.fx.mode(on); if (on) fxSave(); else if (K.S.fx) { K.S.fx.on = 0; store('now', K.S); } fxDraw(); }
@@ -1774,7 +1788,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p
     const u = K.u; g.viewport(0, 0, w, h);
     g.uniform2f(u.uRes, w, h); g.uniform1f(u.uTime, (now - K.t0) / 1000); g.uniform2f(u.uCS, cs[0], cs[1]); g.uniform1f(u.uMir, mir); g.uniform1f(u.uHasCam, has);
     g.uniform4fv(u.uL, S.L.flatMap((L) => [L.k === 12 && !K.pat ? 0 : L.k, L.mix, L.n, L.on])); g.uniform4fv(u.uL2, S.L.flatMap((L, i) => [K.tr[i], L.tw, L.hue, 0]));
-    g.uniform4f(u.uG, S.cam, S.fog, S.glow, S.sat); g.uniform4fv(u.uTch, T); g.uniform2f(u.uTT, S.tt, S.tamt); g.uniform1f(u.uBass, kick * 0.8 + K.bass * S.audio * 0.2);
+    g.uniform4f(u.uG, S.cam, S.fog, S.glow, S.sat); g.uniform4fv(u.uTch, T); g.uniform2f(u.uTT, S.tt, S.tamt); g.uniform1f(u.uBass, kick * 0.8 + K.bass * S.audio * 0.2); g.uniform1f(u.uZm, K.zm || 1);
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
     if (K.shot && K.fx && A.fx) { K.shot = false; A.fx.photo(); }
     if (K.shot) { K.shot = false; K.cv.toBlob((b) => b && A.save && A.save(b, 'jpg', 'touch-visual-pattern-'), 'image/jpeg', 0.95); }
@@ -1805,6 +1819,18 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p
 // Kali/Julia fractal (10 iterations, FBM domain warp) grows branches and eye-like spirals. Both cling to the camera's own
 // textured, high-contrast parts (leaves, outlines), so smooth areas stay close to the real picture. All on the GPU.
 const FRAK = (() => {
+
+  // zoom: two-finger pinch or the mouse wheel (below 1 = zoomed out). The slider id is optional.
+  function zoomGestures(cv, get, set, sliderId) {
+    const P = new Map(); let d0 = 0;
+    const upd = (z) => { z = Math.max(0.3, Math.min(2.5, z)); set(z); const s = sliderId && document.getElementById(sliderId); if (s) { s.value = Math.round(Math.log2(z) * 50 + 100); if (s.nextElementSibling && s.nextElementSibling.tagName === 'I') s.nextElementSibling.textContent = z.toFixed(2) + '×'; } };
+    cv.addEventListener('pointerdown', (e) => { P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    cv.addEventListener('pointermove', (e) => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2 && d0) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); upd(get() * d / d0); d0 = d; } });
+    const up = (e) => { P.delete(e.pointerId); if (P.size < 2) d0 = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); upd(get() * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+    if (sliderId) { const s = document.getElementById(sliderId); s.oninput = () => upd(Math.pow(2, (s.value - 100) / 50)); upd(get()); }
+    return upd;
+  }
   const D = { zoom: 0.45, twist: 0.25, trail: 0.7, fmix: 0.45, warp: 0.4, hue: 0.3, audio: 1 };
   const K = { on: false, gl: null, cv: null, P: {}, T: [], cam: null, cur: 0, w: 0, h: 0, an: null, buf: null, pk: 0.05, bass: 0, bAvg: 0, kick: 0, last: 0,
     cx: 0.5, cy: 0.5, tx: 0.5, ty: 0.5, ptr: new Map(), downAt: 0, moved: 0, boost: 0, reset: true, shot: false, hueT: 0, t0: performance.now() };
@@ -1863,8 +1889,9 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 p
  col=mix(col,max(col,o*(0.6+0.4*mk)),0.25);
  gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);}`;
   // display pass: optional colour dispersion and inversion while held, gentle vignette
-  const SHOW = HEAD + `uniform sampler2D uSt;uniform vec2 uC;uniform float uBoost;
-void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 dd=(uv-uC)*0.02*uBoost;vec3 c=vec3(texture2D(uSt,uv+dd).r,texture2D(uSt,uv).g,texture2D(uSt,uv-dd).b);
+  const SHOW = HEAD + `uniform sampler2D uSt;uniform vec2 uC;uniform float uBoost;uniform float uZm;
+vec2 ZM(vec2 uv){uv=0.5+(uv-0.5)/uZm;return 1.0-abs(1.0-mod(uv,2.0));}
+void main(){vec2 uv=ZM(gl_FragCoord.xy/uRes);vec2 dd=(uv-uC)*0.02*uBoost;vec3 c=vec3(texture2D(uSt,uv+dd).r,texture2D(uSt,uv).g,texture2D(uSt,uv-dd).b);
  c=mix(c,vec3(1.0)-c.gbr,smoothstep(0.55,1.0,uBoost)*0.85);vec2 p=uv-0.5;c*=1.0-0.3*dot(p,p)*2.0;gl_FragColor=vec4(c,1.0);}`;
   const SL = [['zoom', '빨려드는 속도'], ['twist', '비틀림'], ['trail', '잔상 유지'], ['fmix', '프랙탈 비중'], ['warp', '유기적 일렁임'], ['hue', '색조 순환']];
   function build() {
@@ -1885,6 +1912,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 dd=(uv-uC)*0.02*uBoost;vec3 c=vec3
     el.innerHTML = '<canvas id="frakCv"></canvas><i id="frakVp"></i><div class="ct"><button id="frakX">✕ 나가기</button><span style="flex:1"></span><button id="frakShot">사진</button><button id="frakRec" aria-pressed="false">● 녹화</button></div>'
       + '<div id="frakDr"><button id="frakGrip">패널 접기 ▾</button>'
       + SL.map(([k, n]) => `<div class="cr"><b>${n}</b><input type="range" data-k="${k}" min="0" max="100" aria-label="${n}"><i></i></div>`).join('')
+      + '<div class="cr"><b>줌</b><input type="range" id="frakZm" min="0" max="150" aria-label="줌 (왼쪽 줌아웃)"><i></i></div>'
       + '<div class="cs"><button id="frakAud" aria-pressed="true">저음에 반응</button><button id="frakClr">피드백 비우기</button><button id="frakDef">처음 값으로</button></div>'
       + '<p style="margin:10px 0 0;color:rgba(255,255,255,.55);font-size:11.5px;line-height:1.45">한 손가락으로 끌면 빨려 들어가는 중심이 따라와요. 가만히 꾹 누르고 있으면 더 빨리 빨려 들어가고 색이 뒤집히며 갈라져요. 화면이 너무 엉키면 ‘피드백 비우기’.</p></div>'
       + '<p id="frakMsg"></p>';
@@ -1902,6 +1930,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 dd=(uv-uC)*0.02*uBoost;vec3 c=vec3
     cv.addEventListener('pointermove', (e) => { const o = K.ptr.get(e.pointerId); if (!o) return; K.moved += Math.hypot(e.clientX - o.x, e.clientY - o.y); o.x = e.clientX; o.y = e.clientY; if (K.ptr.size === 1) [K.tx, K.ty] = at(e); });
     const up = (e) => { K.ptr.delete(e.pointerId); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    zoomGestures(cv, () => K.zm || 1, (z) => { K.zm = z; }, 'frakZm');
   }
   function sync() {
     const S = K.S;
@@ -1961,7 +1990,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 dd=(uv-uC)*0.02*uBoost;vec3 c=vec3
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4); K.cur = 1 - K.cur; K.reset = false;
     // show
     const Q = K.P.show; g.useProgram(Q.pr); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h);
-    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, dst.tex); g.uniform1i(Q.u.uSt, 0); g.uniform2f(Q.u.uRes, w, h); g.uniform2f(Q.u.uC, K.cx, K.cy); g.uniform1f(Q.u.uBoost, K.boost);
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, dst.tex); g.uniform1i(Q.u.uSt, 0); g.uniform2f(Q.u.uRes, w, h); g.uniform2f(Q.u.uC, K.cx, K.cy); g.uniform1f(Q.u.uBoost, K.boost); g.uniform1f(Q.u.uZm, K.zm || 1);
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
     if (K.shot) { K.shot = false; K.cv.toBlob((b) => b && A.save && A.save(b, 'jpg', 'touch-visual-fractal-'), 'image/jpeg', 0.95); }
   }
@@ -1986,6 +2015,8 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 dd=(uv-uC)*0.02*uBoost;vec3 c=vec3
   function init(adapter) { A = adapter; if (A.button) A.button.onclick = open; }
   return { init, open, close, K, get cv() { return K.cv; } };
 })();
+// ---- 협곡 실험실: a camera-free space you steer by hand. Four layers that can be stacked:
+// arched tunnel, LED dot walls with bloom, iridescent segmented ribbons, star streaks. One fragment shader, all on the GPU.
 const CANY = (() => {
   const D = { on: [1, 1, 1, 1], mix: [1, 0.8, 0.7, 0.6], speed: 0.45, twist: 0.3, dens: 0.5, bloom: 0.55, ribN: 0.5, hue: 0, streak: 0.6, audio: 1 };
   const K = { on: false, gl: null, cv: null, pr: null, u: {}, S: null, an: null, buf: null, pk: 0.05, bass: 0, bAvg: 0, kick: 0, last: 0,
@@ -2056,6 +2087,7 @@ void main(){vec2 p=(gl_FragCoord.xy-0.5*uRes)/uRes.y;vec2 d=(p-uC)*uFov;d=rot(uY
       + '<div id="canyDr"><button id="canyGrip">패널 접기 ▾</button>'
       + '<h4>레이어 · 켜고 끄기와 섞는 양</h4>' + LN.map((n, i) => `<div class="cl"><button data-ly="${i}" aria-pressed="true">${n}</button><input type="range" data-mx="${i}" min="0" max="100" aria-label="${n} 섞는 양"><i></i></div>`).join('')
       + '<h4>움직임과 빛</h4>' + SL.map(([k, n]) => `<div class="cr"><b>${n}</b><input type="range" data-k="${k}" min="0" max="100" aria-label="${n}"><i></i></div>`).join('')
+      + '<div class="cr"><b>줌</b><input type="range" id="canyZm" min="0" max="150" aria-label="줌 (왼쪽 줌아웃)"><i></i></div>'
       + '<div class="cs"><button id="canyAud" aria-pressed="true">저음에 반응</button><button id="canyReset">처음 값으로</button></div>'
       + '<h4>빠른 슬롯 · 누르면 불러오기, 꾹 누르면 저장</h4><div class="cs">' + [1, 2, 3].map((n) => `<button data-slot="${n}">슬롯 ${n}</button>`).join('') + '</div>'
       + '<p style="margin:10px 0 0;color:rgba(255,255,255,.55);font-size:11.5px;line-height:1.45">한 손가락으로 끌면 시점이 돌아가요. 두 손가락으로 벌리고 오므리면 시야가 넓어지고 좁아져요. 두 번 톡 치면 워프로 가속해요.</p></div>'
@@ -2083,6 +2115,7 @@ void main(){vec2 p=(gl_FragCoord.xy-0.5*uRes)/uRes.y;vec2 d=(p-uC)*uFov;d=rot(uY
     const up = (e) => { K.ptr.delete(e.pointerId); if (K.ptr.size < 2) K.pinch = 0; };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', (e) => { e.preventDefault(); K.fov = Math.max(0.35, Math.min(2.6, K.fov * Math.exp(e.deltaY * 0.0015))); }, { passive: false });
+    { const s = q('canyZm'), show = () => { s.value = Math.round(Math.log2(1 / K.fov) * 50 + 100); s.nextElementSibling.textContent = (1 / K.fov).toFixed(2) + '×'; }; s.oninput = () => { K.fov = Math.max(0.35, Math.min(2.6, 1 / Math.pow(2, (s.value - 100) / 50))); show(); }; setInterval(() => { if (K.on && document.activeElement !== s) show(); }, 300); show(); }
   }
   function sync() {
     const S = K.S;
@@ -2146,6 +2179,18 @@ void main(){vec2 p=(gl_FragCoord.xy-0.5*uRes)/uRes.y;vec2 d=(p-uC)*uFov;d=rot(uY
 // ---- 소리 비주얼: no camera. Pictures grow out of sound and touch alone (feedback shaders), optionally fed by the user's own photos.
 // Shared by the phone page and the 4K studio; each page passes an adapter (A) for its audio analyser, pausing itself and saving.
 const GENK = (() => {
+
+  // zoom: two-finger pinch or the mouse wheel (below 1 = zoomed out). The slider id is optional.
+  function zoomGestures(cv, get, set, sliderId) {
+    const P = new Map(); let d0 = 0;
+    const upd = (z) => { z = Math.max(0.3, Math.min(2.5, z)); set(z); const s = sliderId && document.getElementById(sliderId); if (s) { s.value = Math.round(Math.log2(z) * 50 + 100); if (s.nextElementSibling && s.nextElementSibling.tagName === 'I') s.nextElementSibling.textContent = z.toFixed(2) + '×'; } };
+    cv.addEventListener('pointerdown', (e) => { P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    cv.addEventListener('pointermove', (e) => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2 && d0) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); upd(get() * d / d0); d0 = d; } });
+    const up = (e) => { P.delete(e.pointerId); if (P.size < 2) d0 = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); upd(get() * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+    if (sliderId) { const s = document.getElementById(sliderId); s.oninput = () => upd(Math.pow(2, (s.value - 100) / 50)); upd(get()); }
+    return upd;
+  }
   const G = { on: false, gl: null, cv: null, scene: 0, layers: [{ s: 0, fb: [] }], multi: false, wv: null, fq: null, wb: new Uint8Array(256), fqb: new Uint8Array(256), tb: null, pal: 0, trail: 0.7, imgs: [], imgI: 0, imgAt: 0, P: {}, D: null, fb: [], w: 0, h: 0, last: 0, t0: 0,
     an: null, buf: null, pk: [0.05, 0.05, 0.05], sm: [0, 0, 0], lv: 0, bAvg: 0, beat: 0, lastBeat: 0, reset: true, shot: false, rec: null, chunks: [],
     T: { x: 0.5, y: 0.5, down: 0, sp: 0, vx: 0, vy: 0, px: 0, py: 0, pt: 0, sx: 0, sy: 0, st: 0 }, burst: { x: 0.5, y: 0.5, t: -9 }, imgTex: null, imgKey: '' };
@@ -2236,10 +2281,11 @@ vec3 tint=mix(vec3(1.0),hue(fa*0.6+uTime*0.05),0.6);vec2 qi=0.5+d*(1.5-0.4*uB)/a
 col=P(uv)*mix(0.7,0.95,uTrail)+tint*bar*0.85+inner;`],
   ];
   const PALS = ['은빛', '원래 색', '불꽃', '바다', '네온'];
-  const DISP = `precision highp float;uniform sampler2D uS;uniform sampler2D uS1;uniform sampler2D uS2;uniform float uN;uniform vec2 uRes;uniform float uPal;uniform float uTime;
+  const DISP = `precision highp float;uniform sampler2D uS;uniform sampler2D uS1;uniform sampler2D uS2;uniform float uN;uniform vec2 uRes;uniform float uPal;uniform float uTime;uniform float uZm;
+vec2 ZM(vec2 uv){uv=0.5+(uv-0.5)/uZm;return 1.0-abs(1.0-mod(uv,2.0));}
 float lm(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
 vec3 L(vec2 q){vec3 c=texture2D(uS,q).rgb;if(uN>1.5)c+=texture2D(uS1,q).rgb;if(uN>2.5)c+=texture2D(uS2,q).rgb;return c;}
-void main(){vec2 uv=gl_FragCoord.xy/uRes;vec3 c=L(uv);vec3 bl=vec3(0.0);
+void main(){vec2 uv=ZM(gl_FragCoord.xy/uRes);vec3 c=L(uv);vec3 bl=vec3(0.0);
 for(int i=0;i<8;i++){float a=float(i)*0.785;bl+=L(uv+vec2(cos(a),sin(a))*vec2(uRes.y/uRes.x,1.0)*0.006);}bl/=8.0;
 c+=max(bl-0.35,0.0)*0.7;float l=lm(c);vec3 o=c;
 if(uPal<0.5)o=vec3(l)*vec3(0.88,0.94,1.0)*1.1;
@@ -2319,7 +2365,7 @@ vec2 d=uv-0.5;o*=1.0-dot(d,d)*0.6;gl_FragColor=vec4(clamp(o,0.0,1.0),1.0);}`;
     G.reset = false;
     g.useProgram(G.D.pr); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h);
     const Ls = G.layers; [0, 1, 2].forEach((i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, (Ls[i] || Ls[0]).fb[0].t); });
-    g.uniform1i(G.D.u.uS, 0); if (G.D.u.uS1) g.uniform1i(G.D.u.uS1, 1); if (G.D.u.uS2) g.uniform1i(G.D.u.uS2, 2); g.uniform1f(G.D.u.uN, Ls.length); g.uniform2f(G.D.u.uRes, w, h); g.uniform1f(G.D.u.uPal, G.pal); g.uniform1f(G.D.u.uTime, time);
+    g.uniform1i(G.D.u.uS, 0); if (G.D.u.uS1) g.uniform1i(G.D.u.uS1, 1); if (G.D.u.uS2) g.uniform1i(G.D.u.uS2, 2); g.uniform1f(G.D.u.uN, Ls.length); g.uniform2f(G.D.u.uRes, w, h); if (G.D.u.uZm) g.uniform1f(G.D.u.uZm, G.zm || 1); g.uniform1f(G.D.u.uPal, G.pal); g.uniform1f(G.D.u.uTime, time);
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
     if (G.shot) { G.shot = false; G.cv.toBlob((b) => { if (b) save(b, 'jpg'); }, 'image/jpeg', 0.95); }
   }
@@ -2366,7 +2412,7 @@ vec2 d=uv-0.5;o*=1.0-dot(d,d)*0.6;gl_FragColor=vec4(clamp(o,0.0,1.0),1.0);}`;
     d.innerHTML = '<canvas id="genCv"></canvas>'
       + '<div class="gb gt"><button id="genX">✕ 나가기</button><div class="gsc" id="genSc">' + SCENES.map((s, i) => `<button data-g="${i}" aria-pressed="${i === 0}">${s[1]}</button>`).join('') + '</div><div class="glv" id="genLv" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>'
       + '<div class="gb gbt"><div class="gsh" id="genShapes" hidden>' + SHAPES.map(([k, l]) => `<button data-sh="${k}">${l}</button>`).join('') + '<input id="genTxt" maxlength="14" placeholder="글자" aria-label="넣을 글자"><button id="genTxtGo">글자 넣기</button></div>'
-      + '<div class="gbr"><button id="genAdd">＋ 내 사진</button><button id="genShp" aria-pressed="false">＋ 도형·글자</button><button id="genMulti" aria-pressed="false">겹치기</button><button id="genClr" hidden>사진·도형 빼기</button><button id="genPal">색 · 은빛</button><label>잔상<input type="range" id="genTr" min="0" max="100" value="70" aria-label="잔상 길이"></label><button id="genShot">사진 저장</button><button id="genRec" aria-pressed="false">● 녹화</button><button id="genHide">버튼 숨기기</button></div></div>'
+      + '<div class="gbr"><button id="genAdd">＋ 내 사진</button><button id="genShp" aria-pressed="false">＋ 도형·글자</button><button id="genMulti" aria-pressed="false">겹치기</button><button id="genClr" hidden>사진·도형 빼기</button><button id="genPal">색 · 은빛</button><label>줌<input type="range" id="genZm" min="0" max="150" aria-label="줌 (왼쪽 줌아웃)"></label><label>잔상<input type="range" id="genTr" min="0" max="100" value="70" aria-label="잔상 길이"></label><button id="genShot">사진 저장</button><button id="genRec" aria-pressed="false">● 녹화</button><button id="genHide">버튼 숨기기</button></div></div>'
       + '<button id="genShow" aria-label="버튼 보이기">≡</button><p id="genMsg"></p><input type="file" id="genFile" accept="image/*" multiple hidden>';
     document.body.appendChild(d); G.cv = q('genCv');
     q('genX').onclick = close; q('genSc').onclick = (e) => { const b = e.target.closest('[data-g]'); if (b) pick(+b.dataset.g, G.multi); };
@@ -2385,6 +2431,7 @@ vec2 d=uv-0.5;o*=1.0-dot(d,d)*0.6;gl_FragColor=vec4(clamp(o,0.0,1.0),1.0);}`;
     q('genClr').onclick = () => { G.imgs = []; G.imgKey = ''; if (G.imgTex) { G.gl.deleteTexture(G.imgTex); G.imgTex = null; } G.reset = true; syncImg(); };
     q('genPal').onclick = () => { G.pal = (G.pal + 1) % PALS.length; q('genPal').textContent = '색 · ' + PALS[G.pal]; };
     q('genTr').oninput = (e) => { G.trail = e.target.value / 100; };
+    zoomGestures(G.cv, () => G.zm || 1, (z) => { G.zm = z; }, 'genZm');
     q('genShot').onclick = () => { G.shot = true; }; q('genRec').onclick = rec;
     q('genHide').onclick = () => ui(false); q('genShow').onclick = () => ui(true);
     const T = G.T, pos = (e) => { const r = G.cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height]; };
@@ -2791,6 +2838,31 @@ VR360.init({
   source: () => PATK.K.on ? { el: PATK.cv, name: '무늬 터널' } : FRAK.K.on ? { el: FRAK.cv, name: '프랙탈 터널' } : CANY.K.on ? { el: CANY.cv, name: '협곡 실험실' } : GENK.G.on ? { el: GENK.G.cv, name: '소리 비주얼' } : { el: cvs, name: '스튜디오 화면' },
   audioTrack: () => (genMic || camStream) && (genMic || camStream).getAudioTracks()[0],
 });
+// ---- 즐겨찾기 (shared with the phone page through touchVisual.favs): lab effects switch a block on/off in my chain, panels open
+{ const PANELS = [['patkOpen', '무늬 터널 실험실'], ['frakOpen', '프랙탈 터널 실험실'], ['canyOpen', '협곡 실험실'], ['genOpen', '소리 비주얼'], ['vrOpen', 'VR 360°']];
+  const load = () => { try { return JSON.parse(localStorage.getItem('touchVisual.favs') || '[]'); } catch (e) { return []; } };
+  const save = (l) => { try { localStorage.setItem('touchVisual.favs', JSON.stringify(l)); } catch (e) {} };
+  const esc3 = (t) => String(t).replace(/[&<>"]/g, '');
+  const usable = (f) => (f.k.startsWith('lb:') ? !!BLOCKS[f.k.slice(3)] : PANELS.some(([id]) => 'mi:' + id === f.k));
+  const hasB = (t) => !!(S.chain && S.chain.blocks && S.chain.blocks.some((b) => b.type === t && b.on));
+  const draw = () => { const L = load().filter(usable);
+    $('favBar').innerHTML = '<b>★ 즐겨찾기</b>' + L.map((f) => `<button class="btn" data-fk="${esc3(f.k)}" aria-pressed="${f.k.startsWith('lb:') ? hasB(f.k.slice(3)) : false}">${esc3(f.n)}</button>`).join('') + '<button class="btn" id="favEdit">☆ 고르기</button>';
+    const pk = $('favPick'); if (!pk.hidden) pick(); };
+  const pick = () => { const L = load(), on = (k) => L.some((f) => f.k === k);
+    $('favPick').innerHTML = '<div style="display:flex;align-items:center"><b style="flex:1">즐겨찾기 고르기 · 눌러서 ★ 넣고 빼기</b><button class="btn" id="favDone">닫기</button></div>'
+      + '<h4>실험실 패널</h4><div class="g">' + PANELS.map(([id, n]) => `<button class="btn" data-pk="mi:${id}" data-n="${n}" aria-pressed="${on('mi:' + id)}">${on('mi:' + id) ? '★' : '☆'} ${n}</button>`).join('') + '</div>'
+      + '<h4>효과 블록 (휴대폰 실험실 효과 포함)</h4><div class="g">' + Object.values(BLOCKS).map((B) => `<button class="btn" data-pk="lb:${B.id}" data-n="${esc3(B.name)}" aria-pressed="${on('lb:' + B.id)}">${on('lb:' + B.id) ? '★' : '☆'} ${esc3(B.name)}</button>`).join('') + '</div>'; };
+  $('favBar').addEventListener('click', (e) => { if (e.target.id === 'favEdit') { const pk = $('favPick'); pk.hidden = !pk.hidden; if (!pk.hidden) pick(); return; }
+    const c = e.target.closest('[data-fk]'); if (!c) return; const k = c.dataset.fk;
+    if (k.startsWith('mi:')) { const b = $(k.slice(3)); if (b) b.click(); return; }
+    const t = k.slice(3), C = { blocks: (S.chain && S.chain.blocks ? S.chain.blocks : []).map((b) => b) };
+    if (hasB(t)) C.blocks = C.blocks.filter((b) => b.type !== t); else { if (C.blocks.length >= CHAIN_MAX) { say('블록은 8개까지예요'); setTimeout(() => say(''), 1500); return; } C.blocks.push(newBlock(t)); }
+    S.chain = C; presetIdx = -1; changed(); syncChain(); draw(); });
+  $('favPick').addEventListener('click', (e) => { if (e.target.id === 'favDone') { $('favPick').hidden = true; return; } const b = e.target.closest('[data-pk]'); if (!b) return;
+    const L = load(), i = L.findIndex((f) => f.k === b.dataset.pk); if (i >= 0) L.splice(i, 1); else L.push({ k: b.dataset.pk, n: b.dataset.n }); save(L); draw(); });
+  window.addEventListener('storage', (e) => { if (e.key === 'touchVisual.favs') draw(); });
+  setInterval(() => { if (document.hidden) return; const s = JSON.stringify((S.chain && S.chain.blocks || []).map((b) => b.type + b.on)); if (s !== draw.s) { draw.s = s; draw(); } }, 600);
+  draw(); }
 })();
 </script>
 </body>
