@@ -300,7 +300,7 @@ h1{display:none}
 #dock .bar{position:static;background:none;border:0;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 #dock .qa{display:flex;align-items:center;gap:10px;align-self:center;width:min(380px,calc(100% - 28px));font:500 12px "Red Hat Text",system-ui,sans-serif;color:rgba(255,255,255,.75)}
 #dock .qa input[type=range]{height:24px}
-#dock .qa .val{width:26px;color:#fff}
+#dock .qa .val{width:26px;color:#fff}#dock .qa>span{white-space:nowrap}
 #dock .shrow{display:flex;align-items:center;justify-content:space-between;width:min(320px,calc(100% - 48px));align-self:center;margin-top:2px}
 #dock .side{position:relative;width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font:500 10px "Red Hat Text",system-ui,sans-serif}
 #dock .side svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -347,11 +347,11 @@ h1{display:none}
 #dock .qa input[type=range]{flex:1;min-width:0}
 #lensRow{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 10px}
 #lensRow[hidden]{display:none}
-#ghostRow{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;align-self:center;width:min(380px,calc(100% - 28px));padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font:500 11px "Red Hat Text",system-ui,sans-serif;color:rgba(255,255,255,.8)}#ghostRow[hidden]{display:none}
+#nightRow,#ghostRow{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;align-self:center;width:min(380px,calc(100% - 28px));padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font:500 11px "Red Hat Text",system-ui,sans-serif;color:rgba(255,255,255,.8)}#nightRow[hidden],#ghostRow[hidden]{display:none}
 #ghostRow .fm{flex-wrap:wrap;gap:5px!important}#ghostRow .fm button{padding:5px 9px;font-size:11.5px}#flashOv{position:fixed;inset:0;z-index:80;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
-#ghostRow .gh{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin-bottom:4px}#ghostRow .gs{color:rgba(255,255,255,.55);font-size:10.5px;line-height:1.3}
-#ghostRow button{flex:none;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:12px}#ghostRow button[aria-pressed=true]{border-color:#ffd23f;color:#ffd23f;background:rgba(255,210,63,.14)}
-#ghostRow label{display:grid;grid-template-columns:auto 1fr 22px;align-items:center;gap:6px}#ghostRow input{width:100%;min-width:0;accent-color:#ffd23f}#ghostRow b{font-weight:500;text-align:right;color:#fff}
+#nightRow .gh,#ghostRow .gh{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin-bottom:4px}#nightRow .gs,#ghostRow .gs{color:rgba(255,255,255,.55);font-size:10.5px;line-height:1.3}
+#nightRow button,#ghostRow button{flex:none;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:12px}#nightRow button[aria-pressed=true],#ghostRow button[aria-pressed=true]{border-color:#ffd23f;color:#ffd23f;background:rgba(255,210,63,.14)}
+#nightRow label,#ghostRow label{display:grid;grid-template-columns:auto 1fr 22px;align-items:center;gap:6px}#nightRow input,#ghostRow input{width:100%;min-width:0;accent-color:#ffd23f}#nightRow b,#ghostRow b{font-weight:500;text-align:right;color:#fff}
 #lensRow .lch{display:flex;align-items:flex-start;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
 #lensRow .lch::-webkit-scrollbar{display:none}
 #lensRow .lch button{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;width:50px;border:0;background:none;color:rgba(255,255,255,.75);font:500 10.5px "Red Hat Text",system-ui,sans-serif;cursor:pointer;padding:0}
@@ -553,8 +553,9 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <div id="dockUp"><div id="dockTop">
   <div id="lensRow" hidden><div class="lch" role="group" aria-label="렌즈"><button data-lz="0.5"><i>.5</i><small>초광각</small></button><button data-lz="1"><i>1×</i><small>기본</small></button><button data-lz="2"><i>2×</i><small>망원</small></button><span class="sep"></span><button data-lf="1"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3c-4 4-4 14 0 18M12 3c4 4 4 14 0 18M3 12h18"/></svg></i><small>어안</small></button><button data-lf="2"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7M12 14c-4 0-6-3-6-7 2 0 4 1 6 3 2-2 4-3 6-3 0 4-2 7-6 7zM12 10V5"/></svg></i><small>매크로</small></button><button data-lf="3"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="8" rx="2"/><rect x="5" y="13" width="14" height="8" rx="2"/></svg></i><small>듀얼</small></button></div><div class="lamt" id="lensAmtRow" hidden><span>렌즈 세기</span><input type="range" id="lensAmt" min="0" max="100" value="70" aria-label="렌즈 세기"><span class="val" id="lensAmtV">70</span></div></div>
   <div id="favBar" hidden></div>
+  <div id="nightRow" hidden><div class="gh"><button id="nightOn" aria-pressed="false">밤 보정 꺼짐</button><button id="nightAuto" aria-pressed="false">어두우면 자동</button><span class="gs" id="nightSt">여러 장면을 겹쳐 노이즈를 줄이고 어두운 곳을 밝혀요. 모든 효과에 적용돼요</span></div><label><span>밝기</span><input type="range" data-n="2" min="0" max="100"><b></b></label><label><span>노이즈 줄이기</span><input type="range" data-n="1" min="0" max="100"><b></b></label><label><span>세기</span><input type="range" data-n="0" min="0" max="100"><b></b></label><label><span>색 노이즈 억제</span><input type="range" data-n="3" min="0" max="100"><b></b></label></div>
   <div id="flashOv"></div><div id="ghostRow" hidden><div class="gh"><button id="ghostOn" aria-pressed="false">잔상 꺼짐</button><span class="gs">사람이 있으면 플래시로 선명하게 남고, 뒤로 끌린 잔상과 빛 줄기가 생겨요</span></div><div class="gh fm" role="group" aria-label="플래시"><span style="flex:none">플래시</span><button data-fm="0">끔</button><button data-fm="1">찍을 때</button><button data-fm="2">계속 켜기</button><button data-fm="3">박자마다</button></div><label><span>잔상 남김</span><input type="range" data-g="p0" min="0" max="100"><b></b></label><label><span>끌림 길이</span><input type="range" data-g="p1" min="0" max="100"><b></b></label><label><span>플래시 선명</span><input type="range" data-g="p2" min="0" max="100"><b></b></label><label><span>빛 줄기</span><input type="range" data-g="p3" min="0" max="100"><b></b></label><label><span>배경 끌림</span><input type="range" data-g="b1z" min="0" max="100"><b></b></label><label><span>방향</span><input type="range" data-g="b1x" min="0" max="100"><b></b></label><label><span>움직임 따라가기</span><input type="range" data-g="b1y" min="0" max="100"><b></b></label><label><span>흔들림</span><input type="range" data-g="b1w" min="0" max="100"><b></b></label><label><span>플래시 세기</span><input type="range" data-g="b2y" min="0" max="100"><b></b></label></div>
-  <div class="qa"><div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5" aria-pressed="false">.5</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2" aria-pressed="false">2</button><button id="lensBtn" class="lb" aria-pressed="false" aria-label="렌즈 패널"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg><b id="lensBtnL" hidden></b></button><button id="ghostBtn" class="lb" aria-pressed="false" aria-label="사람 잔상"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="7" r="2.6"/><path d="M15 10v6M12 21l3-5 3 5"/><path d="M4 9h5M3 13h6M5 17h5" opacity=".6"/></svg></button></div><span>강도</span><input type="range" id="quickAmt" min="0" max="100" value="60" aria-label="효과 강도"><span class="val" id="quickAmtV">60</span></div>
+  <div class="qa"><div class="zoombar" id="zoomBar" role="group" aria-label="줌"><button data-z="0.5" aria-pressed="false">.5</button><button data-z="1" aria-pressed="true">1×</button><button data-z="2" aria-pressed="false">2</button><button id="lensBtn" class="lb" aria-pressed="false" aria-label="렌즈 패널"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg><b id="lensBtnL" hidden></b></button><button id="nightBtn" class="lb" aria-pressed="false" aria-label="밤 보정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg></button><button id="ghostBtn" class="lb" aria-pressed="false" aria-label="사람 잔상"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="7" r="2.6"/><path d="M15 10v6M12 21l3-5 3 5"/><path d="M4 9h5M3 13h6M5 17h5" opacity=".6"/></svg></button></div><span>강도</span><input type="range" id="quickAmt" min="0" max="100" value="60" aria-label="효과 강도"><span class="val" id="quickAmtV">60</span></div>
   <div class="bar">
     <div class="fx pre" id="presets"></div>
   </div>
@@ -2289,6 +2290,7 @@ function frame(now) {
   else fresh = false;
   if ([...LIGHT_FX].some((t) => LABFX.has(t)) || (chain && chain.blocks && chain.blocks.some((b) => b.on && LIGHT_FX.has(b.type)))) lightTrack(srcEl, sw, sh, cw, ch, mirror);
   if (fresh || srcW !== sw || srcH !== sh) { srcTex.reverse(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); }
+  nightStep(srcEl, sw, sh, fresh, now);
   if (SEGU.on) SEGU.map = segMapNow(sw, sh, cw, ch, mirror);
   segStep(srcEl, now); handStep(srcEl, now, sw, sh, cw, ch, mirror);
   if (srcW !== sw || srcH !== sh) { gl.bindTexture(gl.TEXTURE_2D, srcTex[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl); srcW = sw; srcH = sh; }
@@ -3770,6 +3772,41 @@ const RFOG = ZP.make({ id: 'redfog', title: '붉은 안개 터널 실험실', bl
     ['사이키', [['p0', '전체 덮기 (교차)', '띠만', '화면 전체'], ['b2w', '사이키 일렁임', '반듯', '크게 일렁임'], ['b1x', '경계 번짐', '또렷', '흐릿하게'], ['b1w', '사람 실루엣', '안 씀', '사람만 까맣게']]],
     ['빨강·검정 띠', [['p2', '바뀌는 속도', '아주 천천히', '빠르게'], ['p1', '빨강 띠 굵기', '가늘게', '굵게'], ['b1z', '띠 간격', '촘촘', '넓게'], ['b1y', '모양', '사각', '둥근']]]],
   hint: '피사체는 제자리에 있고, 사각 터널 모양의 빨강·검정 띠가 빨아들이는 움직임 없이 그 자리에서 번갈아 뒤집히며 화면 전체를 덮어요. 빨강 띠가 지나갈 때 사람은 검정, 검정 띠가 지나갈 때 사람은 빨강으로 뒤집혀요. ‘전체 덮기’를 내리면 배경에만 띠가 흘러요. 화면을 누르면 띠가 모이는 중심이 그곳으로 옮겨가요. 밝은 색과 어두운 색은 자유롭게 바꿀 수 있어요. 사람 인식이 되면 ‘사람 실루엣’으로 사람만 더 까맣게 남길 수 있어요.' });
+// ---- 밤 보정: a pre-pass on the camera picture itself, so every effect sees it. Frames are averaged over time where nothing moves
+// (less noise), shadows are lifted with a soft curve, and colour speckle is smoothed while luma detail stays.
+const NI = { on: false, auto: false, S: [0.7, 0.6, 0.55, 0.6], acc: [], out: null, w: 0, h: 0, P1: null, P2: null, cur: 0, need: false, lum: 1, lt: 0, cv: null };
+try { const v = JSON.parse(localStorage.getItem('touchVisual.night') || 'null'); if (v) { NI.S = v.S || NI.S; NI.auto = !!v.auto; NI.on = !!v.on; } } catch (e) {}
+const NI_VS = 'precision highp float;uniform sampler2D uCur;uniform sampler2D uAcc;uniform vec2 uR;uniform vec4 uN;float lm(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}\n';
+function nightProgs() {
+  if (NI.P1) return;
+  NI.P1 = program(NI_VS + 'void main(){vec2 v=gl_FragCoord.xy/uR;vec3 c=texture2D(uCur,v).rgb;vec3 a=texture2D(uAcc,v).rgb;float d=abs(lm(c)-lm(a))+0.5*length(c-a);float k=uN.y*0.86*(1.0-smoothstep(0.035,0.16,d));gl_FragColor=vec4(mix(c,a,k),1.0);}');
+  NI.P2 = program(NI_VS + 'void main(){vec2 v=gl_FragCoord.xy/uR;vec2 px=3.0/uR;vec3 c=texture2D(uCur,v).rgb;float y=lm(c);vec3 ch=c-y;vec3 cs=ch*0.2;float ys=y,yw=1.0;for(int i=0;i<8;i++){float a=float(i)*0.7854;vec3 s=texture2D(uCur,v+vec2(cos(a),sin(a))*px).rgb;float ls=lm(s);cs+=(s-ls)*0.1;vec3 s2=texture2D(uCur,v+vec2(cos(a+0.39),sin(a+0.39))*px*0.5).rgb;float l2=lm(s2);float w=exp(-pow((l2-y)/(0.02+0.06*uN.y),2.0))*uN.y;ys+=l2*w;yw+=w;}y=mix(y,ys/yw,0.85);ch=mix(ch,cs,uN.w*(0.4+0.6*(1.0-y)));'
+    + 'float G=1.0+uN.x*uN.z*9.0;float y0=max(y-0.012*uN.x,0.0);float y2=(1.0-exp(-y0*G))/(1.0-exp(-G));y2=mix(y,y2,uN.x);float sat=mix(1.0,0.75,uN.w*(1.0-y2));vec3 o=y2+ch*sat*(y2/max(y,0.02));o=mix(o,vec3(y2),0.0);gl_FragColor=vec4(clamp(o,0.0,1.0),1.0);}');
+}
+function nightStep(el, sw, sh, fresh, now) {
+  if (NI.auto && el && el !== blank && now - NI.lt > 500) { NI.lt = now; try { if (!NI.cv) { NI.cv = document.createElement('canvas'); NI.cv.width = NI.cv.height = 16; }
+    const x = NI.cv.getContext('2d', { willReadFrequently: true }); x.drawImage(el, 0, 0, 16, 16); const d = x.getImageData(0, 0, 16, 16).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114; NI.lum = s / 256 / 255;
+    if (!NI.on && NI.lum < 0.16) nightSet(true, true); else if (NI.on && NI.autoOn && NI.lum > 0.3) nightSet(false, true); } catch (e) {} }
+  if (!NI.on || !el || el === blank || !(fresh || NI.need)) return; NI.need = false;
+  nightProgs(); const w = sw, h = sh;
+  if (NI.w !== w || NI.h !== h) { [...NI.acc, NI.out].forEach((x) => { if (x) { gl.deleteTexture(x.tex); gl.deleteFramebuffer(x.fb); } }); gl.activeTexture(gl.TEXTURE3); NI.acc = [target(w, h), target(w, h)]; NI.out = target(w, h); NI.w = w; NI.h = h; NI.fresh = true; }
+  const a0 = NI.acc[NI.cur], a1 = NI.acc[1 - NI.cur]; let P = NI.P1;
+  gl.useProgram(P.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, a1.fb); gl.viewport(0, 0, w, h);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, a0.tex);
+  gl.uniform1i(P.u.uCur, 0); gl.uniform1i(P.u.uAcc, 1); gl.uniform2f(P.u.uR, w, h); gl.uniform4f(P.u.uN, NI.S[0], NI.fresh ? 0 : NI.S[1], NI.S[2], NI.S[3]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); NI.fresh = false;
+  P = NI.P2; gl.useProgram(P.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, NI.out.fb);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a1.tex); gl.uniform1i(P.u.uCur, 0); gl.uniform2f(P.u.uR, w, h); gl.uniform4f(P.u.uN, NI.S[0], NI.S[1], NI.S[2], NI.S[3]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.bindTexture(gl.TEXTURE_2D, srcTex[0]); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, w, h, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); NI.cur = 1 - NI.cur;
+}
+function nightSave() { try { localStorage.setItem('touchVisual.night', JSON.stringify({ S: NI.S, auto: NI.auto, on: NI.on && !NI.autoOn })); } catch (e) {} }
+function nightSet(on, byAuto) { NI.on = on; NI.autoOn = on && !!byAuto; NI.fresh = true; NI.need = true; srcW = -1; nightUI(); if (!byAuto) nightSave(); if (byAuto) { say(on ? '어두워서 밤 보정을 켰어요' : '밝아져서 밤 보정을 껐어요'); setTimeout(() => say(''), 1800); } }
+function nightUI() { $('nightOn').textContent = NI.on ? '밤 보정 켜짐' : '밤 보정 꺼짐'; $('nightOn').setAttribute('aria-pressed', String(NI.on)); $('nightAuto').setAttribute('aria-pressed', String(NI.auto)); $('nightBtn').setAttribute('aria-pressed', String(NI.on || !$('nightRow').hidden));
+  $('nightRow').querySelectorAll('[data-n]').forEach((r) => { r.value = Math.round(NI.S[+r.dataset.n] * 100); r.nextElementSibling.textContent = r.value; }); }
+$('nightRow').addEventListener('input', (e) => { const r = e.target; if (!r.dataset.n) return; NI.S[+r.dataset.n] = r.value / 100; r.nextElementSibling.textContent = r.value; NI.need = true; nightSave(); });
+$('nightOn').onclick = () => nightSet(!NI.on);
+$('nightAuto').onclick = () => { NI.auto = !NI.auto; nightUI(); nightSave(); };
+$('nightBtn').onclick = () => { const r = $('nightRow'); r.hidden = !r.hidden; if (!r.hidden) { $('ghostRow').hidden = true; if (!NI.on) nightSet(true); } nightUI(); };
+nightUI(); window.__NI = NI;
 // 사람 잔상 (셔터 위 버튼): slow-sync flash look — the person stays sharp, a dragged ghost and light streaks trail behind
 { const D = { p: [0.6, 0.5, 0.7, 0.5], b1: [0, 0.6, 0.35, 0.3], b2: [0, 0.7, 0, 0], b3: [0, 0, 0, 0], fm: 0 };
   let G = null; try { G = JSON.parse(localStorage.getItem('touchVisual.ghost') || 'null'); } catch (e) {} if (!G || !G.p) G = JSON.parse(JSON.stringify(D));
@@ -3781,7 +3818,7 @@ const RFOG = ZP.make({ id: 'redfog', title: '붉은 안개 터널 실험실', bl
   const setOn = (on) => { if (on) { LABFX.add('slowsync'); SEGU.on = 1; if (!SEG.net) { say('사람 인식 준비 중…'); segLoad().then(() => { say(SEG.net ? '사람이 화면에 들어오면 잔상이 생겨요' : '사람 인식을 못 불러와서 화면 전체에 잔상을 넣었어요'); setTimeout(() => say(''), 2400); }); } }
     else { LABFX.delete('slowsync'); if (!ZP.ALL.some((x) => x.K.on || LABFX.has(x.block))) SEGU.on = tunHalo() ? 1 : 0; } effChain.k = null; sync(); };
   $('ghostOn').onclick = () => setOn(!LABFX.has('slowsync'));
-  $('ghostBtn').onclick = () => { row.hidden = !row.hidden; if (!row.hidden && !LABFX.has('slowsync')) setOn(true); sync(); };
+  $('ghostBtn').onclick = () => { row.hidden = !row.hidden; if (!row.hidden) { $('nightRow').hidden = true; nightUI(); } if (!row.hidden && !LABFX.has('slowsync')) setOn(true); sync(); };
   // 플래시: the phone's real torch where the browser allows it, plus a light pop drawn into the picture (always works)
   if (G.fm == null) G.fm = 0; if (G.b2[1] == null || (G.b2[1] === 0 && !G.fy)) { G.b2[1] = 0.7; G.fy = 1; }
   const FL = { lvl: 0, torch: false, t: 0, last: 0, pk: 0.05, avg: 0, buf: null };
