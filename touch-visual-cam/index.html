@@ -424,6 +424,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   </div>
   <div class="lab"><div class="lh">실험실<small>써 보고 남길지 정해 주세요</small></div>
   <button class="mi lt" id="labBeat" aria-pressed="false">비트 싱크<small>쿵 소리마다 화면이 튀고 8박마다 효과가 바뀌어요</small></button>
+  <button class="mi" id="frakOpen">프랙탈 터널 실험실<small>카메라 화면이 가운데로 끝없이 빨려 들어가고, 나뭇가지와 눈동자 같은 프랙탈이 잎·윤곽 같은 결 위에 맺혀요. 끌면 중심이 옮겨지고, 꾹 누르면 더 빨라지며 색이 뒤집혀요</small></button>
   <button class="mi" id="canyOpen">협곡 실험실<small>카메라 없이 손으로 조종하는 공간: 아치 터널, LED 벽, 무지갯빛 리본, 별빛 궤적을 켜고 섞고, 슬롯에 저장</small></button>
   <button class="mi" id="genOpen">소리 비주얼 (카메라 없이)<small>카메라를 끄고 소리와 손으로만 그려요. 효과 13가지, 내 사진·도형·글자를 넣으면 그걸로 움직여요. 3개까지 겹치기</small></button>
   <button class="mi lt" id="labVJ" aria-pressed="false">VJ 모드<small>메뉴를 숨기고 박자에 맞춰 효과를 자동으로 돌려요</small></button>
@@ -437,6 +438,8 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
   <button class="mi lt" id="labSmear" data-lb="smear" aria-pressed="false">시간 번짐<small>움직이면 긴 노출처럼 흐려지며 남아요</small></button>
   <button class="mi lt" id="labTunnel" data-lb="tunnel" aria-pressed="false">빨려드는 터널<small>틀 없이 가운데로 끝없이 쭉 빨려 들어가요. 켜 둔 효과가 그대로 안쪽까지 이어지고, 기본 카메라에서는 움직임만 더해요</small></button>
   <div class="lsl" id="tunSet" hidden><label>층 간격<span>촘촘</span><input type="range" data-p="3" min="0" max="100" value="62"><span>넓게</span></label><label>경계 흐림<span>또렷</span><input type="range" data-p="2" min="0" max="100" value="80"><span>흐림</span></label><label>속도<span>느리게</span><input type="range" data-p="0" min="0" max="100" value="35"><span>빠르게</span></label><label>모양<span>사각</span><input type="range" data-p="1" min="0" max="100" value="60"><span>둥근</span></label></div>
+  <button class="mi lt" id="labEmbed" data-lb="embed" aria-pressed="false">실사에 녹이기<small>켜 둔 효과가 스티커처럼 뜨지 않게, 결이 있는 곳에만 스며들고 매끈한 피부·하얗게 날아간 곳·까만 곳에서는 잦아들어요. 원래 밝기를 그대로 물려받고, 아주 느리게 숨 쉬듯 움직이며, 카메라 노이즈에 맞춘 입자를 더해요</small></button>
+  <div class="lsl" id="embSet" hidden><label>원본 밀착<span>약하게</span><input type="range" data-p="0" min="0" max="100" value="70"><span>딱 붙게</span></label><label>디테일<span>넓게</span><input type="range" data-p="1" min="0" max="100" value="35"><span>결만</span></label><label>호흡 속도<span>멈춤</span><input type="range" data-p="2" min="0" max="100" value="30"><span>빠르게</span></label><label>색수차<span>없음</span><input type="range" data-p="3" min="0" max="100" value="35"><span>강하게</span></label><label>그레인<span>없음</span><input type="range" data-p="4" min="0" max="100" value="50"><span>맞춤</span></label></div>
   <button class="mi lt" id="labCrumble" data-lb="crumble" aria-pressed="false">블록 붕괴<small>어둠 속에 파랑·민트·흰 블록 조각만 남아 깜빡여요</small></button>
   <button class="mi lt" id="labRadar" data-lb="radar" aria-pressed="false">궤도 HUD<small>도는 점선 원과 무지개 점, 돌아가는 도형, 바뀌는 숫자 계기판</small></button>
   <button class="mi lt" id="labStreak" data-lb="streak" aria-pressed="false">빛줄기<small>밝은 곳에서만 위아래·옆으로 무지개 빛줄기가 뻗어요</small></button>
@@ -815,6 +818,7 @@ function program(fs) {
   return { pr, u };
 }
 let P;
+const ORIG_FS = COMMON + 'uniform sampler2D uTex;uniform vec2 uView;uniform vec2 uViewPts;uniform vec2 uSrc;uniform float uMirror;uniform float uFit;uniform float uZoom;uniform float uUnit;uniform float uLensFx;uniform float uLensAmt;uniform float uLensR;\n' + MAIN_FS.slice(MAIN_FS.indexOf('vec3 lensQ'), MAIN_FS.indexOf('uniform sampler2D uSeg')) + MAIN_FS.slice(MAIN_FS.indexOf('vec4 srcAt'), MAIN_FS.indexOf('vec4 waveField')) + 'void main(){vec2 q=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)/uUnit;gl_FragColor=vec4(srcAt(q).rgb,1.0);}';
 try { P = { field: program(FIELD_FS), main: program(MAIN_FS), copy: program(COPY_FS) }; }
 catch (e) { say('셰이더를 만들지 못했어요: ' + String(e.message || e).slice(0, 160)); return; }
 const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -837,7 +841,7 @@ let MASTER = (() => { try { const q = new URLSearchParams(location.search).get('
 const preName = (pr) => (MASTER && pr.mname) || pr.name;
 function setMaster(on) { MASTER = on; try { if (on) localStorage.setItem('touchVisual.master', '1'); else localStorage.removeItem('touchVisual.master'); } catch (e) {} }
 // Every block parameter can be wired to an input (touch, finger position, sound bands, time waves), like patching nodes.
-const CH_HEAD = `precision highp float;uniform sampler2D uIn;uniform sampler2D uPrev;uniform sampler2D uFld;uniform vec2 uView;uniform vec2 uPts;uniform float uTime;uniform vec4 uP;uniform vec4 uT;
+const CH_HEAD = `precision highp float;uniform sampler2D uIn;uniform sampler2D uPrev;uniform sampler2D uFld;uniform vec2 uView;uniform vec2 uPts;uniform float uTime;uniform vec4 uP;uniform vec4 uT;uniform sampler2D uOrig;uniform vec4 uQ;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}
 float fb(vec2 p){float s=0.0,a=0.5;for(int i=0;i<4;i++){s+=a*vn(p);p*=2.03;a*=0.5;}return s;}
@@ -851,6 +855,8 @@ void main(){vec2 uv=gl_FragCoord.xy/uView;vec2 asp=vec2(uView.x/uView.y,1.0);vec
 const CH_TAIL = '\nvec4 zi=S(uv);c.rgb=mix(zi.rgb,c.rgb,zi.a);\nif(uPeep.x>0.5)c.rgb=peep(clamp(c.rgb,0.0,1.0),uv*uPts,uPts,uPeep.y);\ngl_FragColor=vec4(clamp(c.rgb,0.0,1.0),zi.a);}';
 // the live motion field (rg = which way things move, b = how much), handed to blocks as uFld. Empty in the studio.
 const CH_FLD = { tex: null };
+// the plain camera picture in the same place on screen (no effects), for blocks that blend effects back into the real scene. Empty in the studio.
+const CH_ORIG = { tex: null, t: null };
 // fisheye (peephole) state for the chain passes: [on, circle radius in points]. Set every frame by the renderer.
 let PEEP = [0, 0];
 const peepR = (pw, ph) => Math.min(pw, ph) * 0.42;
@@ -904,6 +910,43 @@ const BLOCKS = Object.fromEntries([
   ['motionmosh', '움직임 깨짐', 'time', [['깊이', 0.7], ['블록 크기', 0.4], ['색 깨짐', 0.5]], 'vec2 bs=vec2(12.0+uP.y*28.0)/uView;vec2 bid=floor(uv/bs);vec2 bc=(bid+0.5)*bs;vec4 f=texture2D(uFld,uv);vec2 v=(f.rg*255.0-128.0)/127.0;v=vec2(v.x,-v.y);vec4 fb2=texture2D(uFld,bc);vec2 vb=(fb2.rg*255.0-128.0)/127.0;vb=vec2(vb.x,-vb.y);float m=smoothstep(0.03,0.3,f.b);float mb=smoothstep(0.03,0.3,fb2.b);float n=h21(bid+floor(uTime*6.0));float A=0.012+0.05*uP.x;vec2 sq=v*A*(1.0+2.0*m);vec2 sw=vec2(sin(uv.y*18.0+uTime*3.0),cos(uv.x*14.0-uTime*2.0))*0.006*m*uP.x;vec3 cam=S(uv-sq*0.6+sw).rgb;vec2 q=uv-sq-sw;q=mix(q,q-vb*A*1.5*step(0.55,n),mb);vec3 pr=texture2D(uPrev,q).rgb;vec3 br=vec3(texture2D(uPrev,q+sq*0.5).r,pr.g,texture2D(uPrev,q-sq*0.5).b);br=mix(pr,br,uP.z);br=mix(br,hrot(br,(n-0.5)*uP.z*1.6),mb*step(0.82,n)*uP.z);float still=1.0-max(m,mb);float keep=mix(0.95+uP.x*0.03,0.992,1.0-still);keep*=1.0-0.5*step(0.35,lm(abs(cam-pr)))*still;c=vec4(mix(cam,br,keep),1.0);'],
   ['planet', '작은 행성', 'shape', [['행성↔토끼굴', 0.2], ['자동 회전', 0.55], ['크기', 0.4]], 'vec2 C2=uT.w>0.5&&uT.z<1.5?uT.xy:vec2(0.5,0.5);vec2 d=(uv-C2)*asp;float r=length(d);float a=atan(d.y,d.x);float R=0.18+uP.z*0.55;float t=atan(r/R)/1.5708;float hole=step(0.5,uP.x);float curl=abs(uP.x-0.5)*2.0;float tt=mix(t,pow(t,0.6),curl);float sy=mix(tt,1.0-tt,hole);float u=a/6.2832+0.25+uTime*(uP.y-0.5)*0.12;u=abs(fract(u)*2.0-1.0);vec2 su=vec2(mix(0.02,0.98,u),mix(0.02,0.98,sy));c=S(su);float rim=smoothstep(0.92,1.0,t)*(1.0-hole);c.rgb=mix(c.rgb,S(vec2(su.x,0.98)).rgb,rim*0.5);'],
   ['shaketrail', '흔들 빛줄기', 'time', [['남는 시간', 0.6], ['터짐', 0.7], ['색 흐름', 0.4]], 'c=S(uv);vec2 px=4.0/uView;float mot=0.0;for(int i=0;i<3;i++)for(int j=0;j<3;j++){mot+=texture2D(uFld,vec2(0.2+0.3*float(i),0.2+0.3*float(j))).b;}mot=clamp(mot/9.0*2.5,0.0,1.0);vec3 hb=vec3(0.0);for(int i=0;i<8;i++){float a=float(i)*0.785;for(int k=1;k<4;k++){hb+=max(S(uv+vec2(cos(a),sin(a))*px*float(k*k)).rgb-0.62,0.0)/float(k);}}hb/=8.0;vec3 hi=max(c.rgb-0.62,0.0)*2.6;vec4 fl=texture2D(uFld,uv);vec2 mv=(fl.rg*255.0-128.0)/127.0;mv=vec2(mv.x,-mv.y)*0.025*smoothstep(0.02,0.2,fl.b);vec4 p=texture2D(uPrev,uv);for(int i=1;i<5;i++){p=max(p,texture2D(uPrev,uv-mv*float(i)*0.25)*(1.0-float(i)*0.06));}vec3 pt=hrot(p.rgb,0.02+0.05*uP.z);pt=mix(vec3(lm(pt)),pt,1.08);float keep=smoothstep(0.03,0.16,lm(p.rgb)-lm(c.rgb));float dec=0.88+uP.x*0.1-0.04*(1.0-mot);c.rgb=mix(c.rgb,pt*dec,keep);vec3 neon=0.6+0.4*cos(6.2832*(uTime*0.15+uv.y*0.6+vec3(0.0,0.33,0.67)));c.rgb+=hi*neon*(0.25+1.2*mot)*uP.y+hb*neon*(0.6+2.4*mot)*uP.y;'],
+  ['embed', '실사에 녹이기', 'color', [['원본 밀착도', 0.7], ['디테일 기준', 0.35], ['호흡 속도', 0.3], ['경계 색수차', 0.35], ['그레인 맞춤', 0.5]], `
+vec2 px=1.0/uView;
+#define OG(o) texture2D(uOrig,uv+(o)*px).rgb
+float bt=uTime*(0.03+uP.z*0.5);vec2 bq=uv*asp*1.3;
+vec2 br=(vec2(fb(bq+vec2(bt,1.3)),fb(bq+vec2(4.1,-bt*0.83)))-0.5)*step(0.01,uP.z);
+vec2 euv=uv+br*0.009;
+vec3 e=S(euv).rgb;vec3 o=OG(vec2(0.0));float l0=lm(o);
+float a1=lm(OG(vec2(-1.5,1.5))),a2=lm(OG(vec2(0.0,1.5))),a3=lm(OG(vec2(1.5,1.5))),a4=lm(OG(vec2(-1.5,0.0))),a6=lm(OG(vec2(1.5,0.0))),a7=lm(OG(vec2(-1.5,-1.5))),a8=lm(OG(vec2(0.0,-1.5))),a9=lm(OG(vec2(1.5,-1.5)));
+float gx=(a3+2.0*a6+a9)-(a1+2.0*a4+a7),gy=(a1+2.0*a2+a3)-(a7+2.0*a8+a9);float gr=length(vec2(gx,gy));
+float bl=(lm(OG(vec2(5.0,0.0)))+lm(OG(vec2(-5.0,0.0)))+lm(OG(vec2(0.0,5.0)))+lm(OG(vec2(0.0,-5.0)))+a1+a3+a7+a9)*0.125;
+float det=gr*1.6+abs(l0-bl)*3.0;float th=mix(0.015,0.3,uP.y);
+float mk=smoothstep(th*0.45,th*1.6+0.02,det);
+mk*=0.8+0.4*fb(bq*2.2+vec2(-bt*1.7,bt));
+mk*=smoothstep(0.03,0.13,l0)*(1.0-smoothstep(0.85,0.97,l0));
+float le=lm(e);
+vec3 ep=clamp(vec3(l0)+(e-vec3(le))+(le-l0)*0.4,0.0,1.0);
+#define SL(a,b) mix(2.0*(a)*(b)+(a)*(a)*(1.0-2.0*(b)),sqrt(a)*(2.0*(b)-1.0)+2.0*(a)*(1.0-(b)),step(0.5,b))
+vec3 so=SL(o,o),se=SL(o,ep);
+vec3 emb=clamp(o+(se-so)*1.7,0.0,1.0);
+emb=mix(emb,ep,0.4);
+emb+=max(e-o,0.0)*(1.0-o)*smoothstep(0.65,0.95,le)*0.6;
+vec3 ins=mix(o,emb,clamp(0.18+0.82*mk,0.0,1.0));
+vec3 res=mix(e,ins,uP.x);
+vec2 dc=(uv-0.5)*asp;float rr=length(dc)/length(0.5*asp);
+float per=smoothstep(0.38,0.95,rr);float ctrK=smoothstep(0.18,0.42,rr);
+float ca=uP.w*clamp(per+smoothstep(0.12,0.5,gr)*0.7*ctrK,0.0,1.0);
+if(ca>0.003){vec2 dir=normalize(dc+1e-5)/asp;vec2 d=dir*(1.5+uP.w*9.0)*ca*0.0022;
+ res.r+=(texture2D(uIn,euv+d).r-e.r)*mix(1.0,mk*0.6+0.4,uP.x);res.b+=(texture2D(uIn,euv-d).b-e.b)*mix(1.0,mk*0.6+0.4,uP.x);}
+float ns=0.0;for(int i=0;i<8;i++){vec2 sp=vec2(h21(vec2(float(i),1.7)),h21(vec2(float(i),9.3)))*0.8+0.1;
+ float c0=lm(texture2D(uOrig,sp).rgb);float cn=(lm(texture2D(uOrig,sp+vec2(px.x,0.0)).rgb)+lm(texture2D(uOrig,sp-vec2(px.x,0.0)).rgb)+lm(texture2D(uOrig,sp+vec2(0.0,px.y)).rgb)+lm(texture2D(uOrig,sp-vec2(0.0,px.y)).rgb))*0.25;
+ ns+=min(abs(c0-cn),0.035);}
+ns=clamp(ns/8.0*1.6,0.006,0.05);
+vec2 gq=floor(uv*uPts*1.2)+floor(fract(uTime*23.0)*97.0)*vec2(13.1,7.7);
+float gn=(h21(gq)+h21(gq+31.7)-1.0);vec3 gc=vec3(h21(gq+3.1),h21(gq+5.3),h21(gq+7.9))-0.5;
+float lr=lm(res);float ga=uQ.x*ns*2.4*(0.55+0.9*(1.0-lr)*smoothstep(0.0,0.08,lr))*clamp(0.3+length(e-o)*4.0,0.0,1.0);
+res+=vec3(gn)*ga+gc*ga*0.35;
+c=vec4(res,1.0);`],
   ['heatsmear', '열 잔상', 'time', [['잔상 길이', 0.6], ['붓질', 0.5], ['색', 0.0]], 'vec2 q=uv;float low=smoothstep(0.34,0.0,uv.y);q.x+=sin(uv.y*90.0+uTime*3.2)*0.005*low+(vn(vec2(uv.y*30.0,uTime*1.3))-0.5)*0.008*low;vec4 f=texture2D(uFld,q);vec2 v=(f.rg*255.0-128.0)/127.0;v=vec2(v.x,-v.y);float m=smoothstep(0.04,0.3,f.b);vec3 cur=S(q).rgb;float l=lm(cur);vec3 cool=mix(vec3(0.0,0.015,0.04),vec3(0.2,0.58,0.82),smoothstep(0.04,0.8,l));cool=mix(cool,vec3(0.82,0.94,1.0),smoothstep(0.72,1.0,l)*0.55);vec3 hot1=hrot(vec3(1.0,0.4,0.06),uP.z*6.2832);vec3 hot2=hrot(vec3(1.0,0.58,0.82),uP.z*6.2832);vec3 warm=mix(mix(vec3(0.06,0.0,0.0),hot1,smoothstep(0.06,0.45,l)),hot2,smoothstep(0.55,0.95,l));vec3 now=mix(cool,clamp(warm,0.0,1.0),m);vec2 st=v*(0.006+uP.x*0.012);vec3 pa=(texture2D(uPrev,uv-st).rgb*0.4+texture2D(uPrev,uv-st*2.0).rgb*0.35+texture2D(uPrev,uv-st*0.5+vec2(0.0015,0.0)).rgb*0.25);float wp=pa.r-pa.b;float wn=now.r-now.b;float keep=smoothstep(0.08,0.45,wp-wn)*(0.78+uP.x*0.17);vec3 tr=mix(pa,pa.rgb*vec3(1.0,0.9,1.05),0.3*uP.y);c=vec4(mix(now,tr*0.985,keep),1.0);'],
   ['pillar', '빛기둥', 'shape', [['굵기', 0.3], ['물결', 0.5], ['색', 0.0]], 'float amp=uT.w>0.5?1.0:0.0;vec2 cc=uT.xy;c=S(uv);float src=smoothstep(0.5,0.9,lm(S(cc).rgb));amp*=0.35+0.65*src;float y=uv.y;float below=smoothstep(0.0,0.06,cc.y-y);float wob=(vn(vec2(y*70.0,uTime*1.6))-0.5)*0.018*below*(0.3+uP.y)+(vn(vec2(y*9.0,uTime*0.5))-0.5)*0.004;float dx=(uv.x-cc.x-wob)*asp.x;float w=0.006+uP.x*0.035;float core=exp(-dx*dx/(w*w*0.08));float halo=exp(-abs(dx)/(w*1.6));float wide=exp(-abs(dx)/(w*9.0))*0.3;float dy=abs(y-cc.y);float along=0.5+0.5*exp(-dy*2.2);float fl=0.82+0.36*vn(vec2(y*7.0-uTime*0.9,uTime*0.7));float glint=mix(1.0,0.35+1.1*vn(vec2(dx*30.0/w*0.02+uTime*0.3,y*160.0+uTime*2.5)),below*(0.4+0.6*uP.y));vec3 col=clamp(hrot(vec3(0.82,0.32,1.0),uP.z*6.2832),0.0,1.0);vec3 beam=(col*(halo*2.2+wide*0.9)+mix(col,vec3(1.0),0.7)*core*2.2)*along*fl*glint*amp;float me=lm(c.rgb);float side=0.5*(lm(S(uv+vec2(0.1,0.0)).rgb)+lm(S(uv-vec2(0.1,0.0)).rgb));float occ=1.0-smoothstep(0.04,0.14,side-me)*smoothstep(0.14,0.04,me);beam*=occ;c.rgb=1.0-(1.0-c.rgb)*exp(-beam*1.5);c.rgb+=col*0.05*amp*exp(-length((uv-cc)*asp)*5.0);'],
   ['lburst', '빛 폭발', 'shape', [['길이', 0.6], ['흐름', 0.4], ['빛', 0.7]], 'float amp=uT.w>0.5?1.0:0.0;vec2 cc=uT.xy;vec2 d=uv-cc;vec3 g=vec3(0.0);vec2 dn=normalize(d*asp+1e-5);float L=(0.25+uP.x*0.6)*(0.75+0.45*max(-dn.y,0.0));for(int i=1;i<25;i++){float f=float(i)/24.0;vec3 s=S(cc+d*(1.0-f*L)).rgb;g+=max(s-0.5,0.0)*(1.0-f*0.6);}g/=12.0;vec2 dd=d*asp;float r=length(dd);float ang=atan(dd.y,dd.x);float ray=0.35+0.65*vn(vec2(ang*26.0,log(r+0.01)*2.2-uTime*(0.2+uP.y*1.2)));vec3 warm=vec3(1.0,0.6,0.26);c=S(uv);c.rgb+=(lm(g)*warm*2.4+g*0.6)*ray*amp*(0.4+uP.z);c.rgb+=warm*0.06*amp*uP.z*exp(-r*r*6.0);'],
@@ -962,7 +1005,8 @@ function runChain(ch, inTex, w, h, pts, time, M, tmp) {
     if (b.type === 'superzoom') v[3] = b.p[1] > 0.02 ? SZ.env * (0.5 + 0.5 * b.p[1]) : 0;
     gl.useProgram(P.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb); gl.viewport(0, 0, w, h);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, hist);
-    gl.uniform1i(P.u.uIn, 0); gl.uniform1i(P.u.uPrev, 1); if (P.u.uFld) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, CH_FLD.tex || src); gl.uniform1i(P.u.uFld, 7); gl.activeTexture(gl.TEXTURE0); } gl.uniform2f(P.u.uView, w, h); gl.uniform2f(P.u.uPts, pts[0], pts[1]); gl.uniform1f(P.u.uTime, time);
+    gl.uniform1i(P.u.uIn, 0); gl.uniform1i(P.u.uPrev, 1); if (P.u.uFld) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, CH_FLD.tex || src); gl.uniform1i(P.u.uFld, 7); gl.activeTexture(gl.TEXTURE0); }
+    if (P.u.uOrig) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, CH_ORIG.tex || inTex); gl.uniform1i(P.u.uOrig, 3); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(P.u.uQ, b.p[4] != null ? b.p[4] : 0.5, 0, 0, 0); } gl.uniform2f(P.u.uView, w, h); gl.uniform2f(P.u.uPts, pts[0], pts[1]); gl.uniform1f(P.u.uTime, time);
     gl.uniform4f(P.u.uP, v[0], v[1], v[2], v[3]); gl.uniform2f(P.u.uPeep, PEEP[0], PEEP[1]); if (lb) gl.uniform4f(P.u.uT, LIGHT.x, LIGHT.y, 2, LIGHT.ok ? 1 : 0); else gl.uniform4f(P.u.uT, M.tx, M.ty, M.touch, M.down);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); src = dst.tex;
   });
@@ -1473,7 +1517,7 @@ function labTick(now, dt, cw, ch) {
   }
   if (LAB.vj && now - LAB.lastBeat > 4000 && now - LAB.lastAuto > 4000) { LAB.lastAuto = now; labNext(true); }
 }
-const labToggle = (id, on) => { $(id).setAttribute('aria-pressed', String(on)); if (id === 'labTunnel') $('tunSet').hidden = !on; };
+const labToggle = (id, on) => { $(id).setAttribute('aria-pressed', String(on)); if (id === 'labTunnel') $('tunSet').hidden = !on; if (id === 'labEmbed') $('embSet').hidden = !on; };
 
 const needMic = () => { if (!soundOn || !micOn) { try { $('soundOn').click(); } catch (e) {} } };
 $('labBeat').onclick = () => { LAB.beat = !LAB.beat; labToggle('labBeat', LAB.beat); if (LAB.beat) { needMic(); say('쿵 하는 소리마다 화면이 튀고, 8박마다 다음 효과로 넘어가요'); setTimeout(() => say(''), 2600); } };
@@ -1613,14 +1657,15 @@ const LABFX = new Set();
 // lab blocks whose settings can be changed right in the menu (saved on this device)
 const LAB_P = (() => { try { return JSON.parse(localStorage.getItem('touchVisual.labP') || '{}'); } catch (e) { return {}; } })();
 const LAB_MODS = { crumble: { 0: ['level', 0.5] }, radar: { 1: ['bass', 0.4] }, streak: { 0: ['high', 0.5] }, film16: { 2: ['level', 0.4] }, zblur: { 0: ['bass', 0.4] }, warp: { 1: ['bass', 0.5] }, ctunnel: { 1: ['level', 0.3] }, starf: { 0: ['high', 0.4] }, pillar: { 0: ['bass', 0.3] }, heatsmear: { 1: ['level', 0.3] }, shaketrail: { 1: ['bass', 0.3] } };
-{ const box = $('tunSet'), d = BLOCKS.tunnel.params.map(([, v]) => v), cur = () => (LAB_P.tunnel || d).slice();
+[['tunSet', 'tunnel'], ['embSet', 'embed']].forEach(([bid, bt]) => { const box = $(bid), d = BLOCKS[bt].params.map(([, v]) => v), cur = () => (LAB_P[bt] || d).slice();
   box.querySelectorAll('input').forEach((el) => { el.value = Math.round(cur()[+el.dataset.p] * 100);
-    el.oninput = () => { const p = cur(); p[+el.dataset.p] = el.value / 100; LAB_P.tunnel = p; effChain.k = null; try { localStorage.setItem('touchVisual.labP', JSON.stringify(LAB_P)); } catch (e) {} }; }); }
+    el.oninput = () => { const p = cur(); p[+el.dataset.p] = el.value / 100; LAB_P[bt] = p; effChain.k = null; try { localStorage.setItem('touchVisual.labP', JSON.stringify(LAB_P)); } catch (e) {} }; }); });
+const LAB_LAST = (t) => (t === 'embed' ? 2 : t === 'tunnel' ? 1 : 0);
 const effChain = () => {
   if (!LABFX.size) return chain;
   const base = chain && chain.blocks ? chain.blocks.filter((b) => b.on && BLOCKS[b.type]) : [];
   const key = JSON.stringify(base) + [...LABFX].join();
-  if (effChain.k !== key) { effChain.k = key; effChain.v = { blocks: [...base, ...[...LABFX].sort((x, y) => (x === 'tunnel') - (y === 'tunnel')).map((t) => newBlock(t, LAB_P[t], LAB_MODS[t]))] }; }
+  if (effChain.k !== key) { effChain.k = key; effChain.v = { blocks: [...base, ...[...LABFX].sort((x, y) => LAB_LAST(x) - LAB_LAST(y)).map((t) => newBlock(t, LAB_P[t], LAB_MODS[t]))] }; }
   return effChain.v;
 };
 const COLLAGE_FS = `precision highp float;uniform sampler2D uIn;uniform sampler2D uOv;uniform vec2 uView;uniform vec2 uPts;uniform float uTime;uniform vec4 uR[4];uniform vec4 uM;uniform vec2 uCtr;
@@ -1995,7 +2040,7 @@ const start = performance.now(); let last = start, tunnelW = 0, tcx = 0, tcy = 0
 const uRip = new Float32Array(MAXR * 4), uRipD = new Float32Array(MAXR * 4), uF = new Float32Array(MAXF * 4), uFV = new Float32Array(MAXF * 4);
 function frame(now) {
   if (window.EDK_OPEN) { last = now; requestAnimationFrame(frame); return; } // 편집기가 열려 있으면 카메라 그리기를 쉰다
-  if (GENK.G.on || CANY.K.on) { last = now; requestAnimationFrame(frame); return; } // 소리 비주얼 draws on its own canvas meanwhile
+  if (GENK.G.on || CANY.K.on || FRAK.K.on) { last = now; requestAnimationFrame(frame); return; } // 소리 비주얼 draws on its own canvas meanwhile
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5), cw = cvs.clientWidth, ch = cvs.clientHeight;
   const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
   if (cvs.width !== w || cvs.height !== h || W !== w || H !== h) { cvs.width = w; cvs.height = h; resize(w, h, cw, ch); }
@@ -2115,7 +2160,7 @@ function frame(now) {
   if (!shotThisFrame && !recorder && !phone.classList.contains('clean') && ++thumbTick % 4 === 0) { try { drawThumb(u, cw, ch, time); } catch (e) {} }
   // 3b) my own effect chain (blocks) on top
   let shown = frames[1].tex;
-  { const EC = effChain(); if (chainActive(EC)) { chainTargets(w, h); shown = runChain(EC, frames[1].tex, w, h, [cw, ch], time, CM).tex; CH.cur = 1 - CH.cur; } }
+  { const EC = effChain(); if (chainActive(EC)) { chainTargets(w, h); if (EC.blocks.some((b) => b.on && b.type === 'embed')) origPass(w, h, cw, ch, sw, sh, mirror); else CH_ORIG.tex = null; shown = runChain(EC, frames[1].tex, w, h, [cw, ch], time, CM).tex; CH.cur = 1 - CH.cur; } }
   if (COL.on) shown = colScreen(shown, w, h, cw, ch, time, now);
   // 4) copy to screen
   gl.useProgram(P.copy.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
@@ -2126,6 +2171,16 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+// plain camera picture mapped to the screen like the main pass (same zoom, fit, mirror and lens), without any effect or grade
+function origPass(w, h, cw, ch, sw, sh, mirror) {
+  if (!P.orig) { try { P.orig = program(ORIG_FS); } catch (e) { P.orig = null; CH_ORIG.tex = null; return; } }
+  if (!CH_ORIG.t || CH_ORIG.t.w !== w || CH_ORIG.t.h !== h) { if (CH_ORIG.t) { gl.deleteTexture(CH_ORIG.t.tex); gl.deleteFramebuffer(CH_ORIG.t.fb); } gl.activeTexture(gl.TEXTURE3); CH_ORIG.t = target(w, h); gl.activeTexture(gl.TEXTURE0); }
+  const u = P.orig.u; gl.useProgram(P.orig.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, CH_ORIG.t.fb); gl.viewport(0, 0, w, h);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcTex[0]); gl.uniform1i(u.uTex, 0);
+  gl.uniform2f(u.uView, w, h); gl.uniform2f(u.uViewPts, cw, ch); gl.uniform2f(u.uSrc, sw, sh); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uFit, fitAll && src === 'file' ? 1 : 0); gl.uniform1f(u.uZoom, zoom * labZ()); gl.uniform1f(u.uUnit, w / cw);
+  gl.uniform1f(u.uLensFx, lensFx); gl.uniform1f(u.uLensAmt, lensAmt); gl.uniform1f(u.uLensR, peepR(cw, ch));
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); CH_ORIG.tex = CH_ORIG.t.tex;
+}
 // ---- 빛 폭발 사진: after the shutter, the photo's own bright lights are pulled into long warm streaks bursting out from the
 // brightest light, longer toward the bottom (like a slow zoom while the shutter is open). Done once at full size, so it can
 // take far more samples than the live effect. Runs in its own small WebGL canvas so the live engine is untouched.
@@ -2193,6 +2248,192 @@ function burstPhoto(c2) {
 $('labBurstPhoto').onclick = () => { BURSTP.on = !BURSTP.on; labToggle('labBurstPhoto', BURSTP.on); if (BURSTP.on && capMode !== 'photo') document.querySelector('#capMode [data-cm=photo]').click(); say(BURSTP.on ? '사진을 찍으면 화면 속 불빛이 빛줄기로 터져요. 어두운 곳의 불빛에서 가장 예뻐요' : ''); if (BURSTP.on) setTimeout(() => { if (status.textContent.startsWith('사진을 찍으면')) say(''); }, 3200); };
 // ---- 협곡 실험실: a camera-free space you steer by hand. Four layers that can be stacked:
 // arched tunnel, LED dot walls with bloom, iridescent segmented ribbons, star streaks. One fragment shader, all on the GPU.
+// ---- 프랙탈 터널 실험실: the live camera pulled forever into a vanishing point. Each frame the last picture is zoomed,
+// twisted and hue-shifted around the vanishing point and mixed with the new camera frame (ping-pong feedback), while a light
+// Kali/Julia fractal (10 iterations, FBM domain warp) grows branches and eye-like spirals. Both cling to the camera's own
+// textured, high-contrast parts (leaves, outlines), so smooth areas stay close to the real picture. All on the GPU.
+const FRAK = (() => {
+  const D = { zoom: 0.45, twist: 0.25, trail: 0.7, fmix: 0.45, warp: 0.4, hue: 0.3, audio: 1 };
+  const K = { on: false, gl: null, cv: null, P: {}, T: [], cam: null, cur: 0, w: 0, h: 0, an: null, buf: null, pk: 0.05, bass: 0, bAvg: 0, kick: 0, last: 0,
+    cx: 0.5, cy: 0.5, tx: 0.5, ty: 0.5, ptr: new Map(), downAt: 0, moved: 0, boost: 0, reset: true, shot: false, hueT: 0, t0: performance.now() };
+  let A = null;
+  const q = (id) => document.getElementById(id);
+  const load = (k) => { try { return JSON.parse(localStorage.getItem('touchVisual.frak.' + k) || 'null'); } catch (e) { return null; } };
+  const store = (k, v) => { try { localStorage.setItem('touchVisual.frak.' + k, JSON.stringify(v)); } catch (e) {} };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  K.S = Object.assign(clone(D), load('now') || {});
+  const HEAD = `precision highp float;uniform vec2 uRes;uniform float uTime;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}
+float fb(vec2 p){float s=0.0,a=0.5;for(int i=0;i<3;i++){s+=a*vn(p);p=p*2.03+vec2(17.1,9.2);a*=0.5;}return s;}
+vec3 hrot(vec3 c,float a){vec3 k=vec3(0.57735);float cs=cos(a);return c*cs+cross(k,c)*sin(a)+k*dot(k,c)*(1.0-cs);}
+vec3 pal(float t){return 0.5+0.5*cos(6.2832*(t+vec3(0.0,0.33,0.67)));}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float lm(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
+`;
+  // feedback pass: new state = camera + (zoomed, twisted, hue-shifted last state) + fractal, masked by camera texture
+  const FB = HEAD + `uniform sampler2D uPrev;uniform sampler2D uCam;uniform vec2 uCS;uniform float uMir;uniform float uHasCam;uniform vec2 uC;
+uniform float uZoom;uniform float uTwist;uniform float uTrail;uniform float uFmix;uniform float uWarp;uniform float uHueStep;uniform float uHueT;uniform float uBass;uniform float uBoost;uniform float uReset;
+vec3 cam(vec2 uv){vec2 c=0.5+(uv-0.5)*uCS;if(uMir>0.5)c.x=1.0-c.x;return uHasCam>0.5?texture2D(uCam,clamp(c,0.0,1.0)).rgb:vec3(0.0);}
+void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);vec2 px=1.0/uRes;float t=uTime;
+ vec3 o=cam(uv);float l0=lm(o);
+ // texture mask: Sobel + local contrast of the camera picture; fades on flat areas, blown highlights and pure black
+ float a1=lm(cam(uv+vec2(-1.5,1.5)*px)),a2=lm(cam(uv+vec2(0.0,1.5)*px)),a3=lm(cam(uv+vec2(1.5,1.5)*px)),a4=lm(cam(uv+vec2(-1.5,0.0)*px)),a6=lm(cam(uv+vec2(1.5,0.0)*px)),a7=lm(cam(uv+vec2(-1.5,-1.5)*px)),a8=lm(cam(uv+vec2(0.0,-1.5)*px)),a9=lm(cam(uv+vec2(1.5,-1.5)*px));
+ float gx=(a3+2.0*a6+a9)-(a1+2.0*a4+a7),gy=(a1+2.0*a2+a3)-(a7+2.0*a8+a9);float gr=length(vec2(gx,gy));
+ float bl=(a1+a3+a7+a9)*0.25;float mk=smoothstep(0.03,0.22,gr*1.6+abs(l0-bl)*3.0)*smoothstep(0.02,0.1,l0)*(1.0-smoothstep(0.9,0.99,l0));
+ if(uHasCam<0.5)mk=0.6;
+ // where the last picture comes from: closer to the vanishing point (so it streams outward), twisted, warped
+ vec2 d=(uv-uC)*asp;float r=length(d);
+ vec2 wv=(vec2(fb(d*2.6+vec2(t*0.21,1.7)),fb(d*2.6+vec2(4.3,-t*0.17)))-0.5);
+ float z=1.0+(0.004+uZoom*0.03)*(1.0+uBass*1.5+uBoost*3.0)*(0.6+0.4*smoothstep(0.0,0.5,r));
+ float tw=uTwist*0.04*(1.0+uBoost);vec2 pd=rot(tw*(0.4+0.6*exp(-r*1.5)))*d/z+wv*uWarp*0.012;
+ vec2 pu=uC+pd/asp;
+ vec3 pv=texture2D(uPrev,pu).rgb;
+ // a little colour dispersion inside the feedback when held
+ if(uBoost>0.01){vec2 dd=(pu-uC)*0.012*uBoost;pv.r=texture2D(uPrev,pu+dd).r;pv.b=texture2D(uPrev,pu-dd).b;}
+ pv=hrot(pv,uHueStep);pv=max(pv-0.004,0.0);
+ if(uReset>0.5||pu.x<0.0||pu.x>1.0||pu.y<0.0||pu.y>1.0)pv=o;
+ // fractal: Kali branches + Julia eyes in a warped space around the vanishing point
+ vec2 p=d*(1.25-0.25*uBass)+wv*uWarp*0.55;p=rot(t*0.03+uHueT*0.5)*p;
+ vec2 kc=vec2(0.58,0.86)+0.06*vec2(sin(t*0.13),cos(t*0.097))+(wv*uWarp*0.08);
+ float br=9.0,ey=9.0,ac=0.0;vec2 kp=p;
+ for(int i=0;i<10;i++){kp=abs(kp)/max(dot(kp,kp),0.02)-kc;br=min(br,abs(kp.y)+abs(kp.x)*0.15);ac+=exp(-dot(kp,kp)*2.0);}
+ vec2 jz=p*1.6;vec2 jc=vec2(-0.745,0.12)+0.02*vec2(sin(t*0.07),cos(t*0.05));float sp=0.0;
+ for(int i=0;i<10;i++){jz=vec2(jz.x*jz.x-jz.y*jz.y,2.0*jz.x*jz.y)+jc;float m=length(jz-vec2(0.15,0.1));ey=min(ey,m);if(dot(jz,jz)>16.0)break;sp+=1.0;}
+ float branch=exp(-br*16.0);float eye=smoothstep(0.12,0.0,ey)*(0.5+0.5*sin(ey*90.0));
+ vec3 fc=pal(ac*0.22+uHueT+r*0.4)*branch*2.0+pal(sp*0.09+uHueT+0.35)*eye*1.6;
+ fc*=0.45+0.55*fb(d*5.0-t*0.2);
+ float fk=uFmix*1.3*(0.3+0.7*mk)*(0.8+uBass*0.7+uBoost*0.6);
+ // keep more of the stream where the camera has texture; flat areas show more of the real picture
+ float keep=uTrail*(0.8+0.2*mk);
+ vec3 col=mix(o,pv,keep);
+ vec3 fcol=fc*fk*(0.35+0.65*smoothstep(0.0,0.3,l0+0.2));col=col+fcol-col*fcol*0.5;col=mix(col,col*(0.55+0.9*clamp(fc,0.0,1.0)),fk*0.35);
+ col=mix(col,max(col,o*(0.6+0.4*mk)),0.25);
+ gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);}`;
+  // display pass: optional colour dispersion and inversion while held, gentle vignette
+  const SHOW = HEAD + `uniform sampler2D uSt;uniform vec2 uC;uniform float uBoost;
+void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 dd=(uv-uC)*0.02*uBoost;vec3 c=vec3(texture2D(uSt,uv+dd).r,texture2D(uSt,uv).g,texture2D(uSt,uv-dd).b);
+ c=mix(c,vec3(1.0)-c.gbr,smoothstep(0.55,1.0,uBoost)*0.85);vec2 p=uv-0.5;c*=1.0-0.3*dot(p,p)*2.0;gl_FragColor=vec4(c,1.0);}`;
+  const SL = [['zoom', '빨려드는 속도'], ['twist', '비틀림'], ['trail', '잔상 유지'], ['fmix', '프랙탈 비중'], ['warp', '유기적 일렁임'], ['hue', '색조 순환']];
+  function build() {
+    const css = `#frak{position:fixed;inset:0;z-index:61;background:#000;color:#fff;font:500 13px "Red Hat Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none}#frak[hidden]{display:none}
+#frakCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#frak .ct{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;align-items:center;padding:10px 12px;padding-top:calc(env(safe-area-inset-top,0px) + 10px);background:linear-gradient(#000a,#0000)}
+#frak button{border:1px solid rgba(255,255,255,.22);background:rgba(20,20,26,.62);color:#fff;border-radius:999px;padding:8px 12px;font:inherit;cursor:pointer;white-space:nowrap;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#frak button[aria-pressed=true]{background:rgba(255,210,63,.18);border-color:#ffd23f;color:#ffd23f}
+#frakDr{position:absolute;left:0;right:0;bottom:0;max-height:44%;overflow-y:auto;overscroll-behavior:contain;background:rgba(10,10,14,.8);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:18px 18px 0 0;padding:6px 14px calc(env(safe-area-inset-bottom,0px) + 14px);transition:transform .25s}
+#frakDr.shut{transform:translateY(calc(100% - 44px))}#frakGrip{display:block;margin:0 auto 6px;border:0!important;background:transparent!important;padding:6px 40px!important;font-size:12px;color:rgba(255,255,255,.7)}
+#frak .cr{display:grid;grid-template-columns:auto 1fr 36px;align-items:center;gap:10px;margin:6px 0}#frak .cr input{width:100%;accent-color:#ffd23f}#frak .cr b{font-weight:500;color:rgba(255,255,255,.8);min-width:86px}#frak .cr i{font-style:normal;color:rgba(255,255,255,.55);text-align:right;font-size:11.5px}
+#frak .cs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}
+#frakMsg{position:absolute;left:16px;right:16px;top:22%;margin:0;text-align:center;font-size:14px;color:rgba(255,255,255,.85);text-shadow:0 1px 8px #000;pointer-events:none;transition:opacity .6s;opacity:0}
+#frakVp{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border:1.5px solid rgba(255,255,255,.7);border-radius:50%;pointer-events:none;opacity:0;transition:opacity .4s}
+@media (min-width:900px){#frakDr{left:auto;right:16px;bottom:16px;width:360px;border-radius:18px;max-height:calc(100% - 90px)}}`;
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    const el = document.createElement('div'); el.id = 'frak'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '프랙탈 터널 실험실');
+    el.innerHTML = '<canvas id="frakCv"></canvas><i id="frakVp"></i><div class="ct"><button id="frakX">✕ 나가기</button><span style="flex:1"></span><button id="frakShot">사진</button><button id="frakRec" aria-pressed="false">● 녹화</button></div>'
+      + '<div id="frakDr"><button id="frakGrip">패널 접기 ▾</button>'
+      + SL.map(([k, n]) => `<div class="cr"><b>${n}</b><input type="range" data-k="${k}" min="0" max="100" aria-label="${n}"><i></i></div>`).join('')
+      + '<div class="cs"><button id="frakAud" aria-pressed="true">저음에 반응</button><button id="frakClr">피드백 비우기</button><button id="frakDef">처음 값으로</button></div>'
+      + '<p style="margin:10px 0 0;color:rgba(255,255,255,.55);font-size:11.5px;line-height:1.45">한 손가락으로 끌면 빨려 들어가는 중심이 따라와요. 가만히 꾹 누르고 있으면 더 빨리 빨려 들어가고 색이 뒤집히며 갈라져요. 화면이 너무 엉키면 ‘피드백 비우기’.</p></div>'
+      + '<p id="frakMsg"></p>';
+    document.body.appendChild(el); K.cv = q('frakCv');
+    q('frakX').onclick = close; q('frakGrip').onclick = () => { const d = q('frakDr'); d.classList.toggle('shut'); q('frakGrip').textContent = d.classList.contains('shut') ? '패널 열기 ▴' : '패널 접기 ▾'; };
+    q('frakDr').addEventListener('input', (e) => { const t = e.target; if (t.dataset.k) K.S[t.dataset.k] = t.value / 100; sync(); store('now', K.S); });
+    q('frakAud').onclick = () => { K.S.audio = K.S.audio ? 0 : 1; sync(); store('now', K.S); if (K.S.audio) mic(); };
+    q('frakClr').onclick = () => { K.reset = true; K.tx = K.ty = 0.5; say('피드백을 비웠어요', 1200); };
+    q('frakDef').onclick = () => { K.S = clone(D); K.reset = true; K.tx = K.ty = 0.5; sync(); store('now', K.S); say('처음 값으로 돌렸어요', 1400); };
+    q('frakShot').onclick = () => { K.shot = true; }; q('frakRec').onclick = rec;
+    // one finger drags the vanishing point; holding still speeds the suction up and flips / splits the colours
+    const cv = K.cv, at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height]; };
+    cv.addEventListener('pointerdown', (e) => { K.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+      if (K.ptr.size === 1) { K.downAt = performance.now(); K.moved = 0; [K.tx, K.ty] = at(e); } });
+    cv.addEventListener('pointermove', (e) => { const o = K.ptr.get(e.pointerId); if (!o) return; K.moved += Math.hypot(e.clientX - o.x, e.clientY - o.y); o.x = e.clientX; o.y = e.clientY; if (K.ptr.size === 1) [K.tx, K.ty] = at(e); });
+    const up = (e) => { K.ptr.delete(e.pointerId); };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  }
+  function sync() {
+    const S = K.S;
+    document.querySelectorAll('#frak [data-k]').forEach((el) => { el.value = Math.round(S[el.dataset.k] * 100); el.nextElementSibling.textContent = el.value; });
+    q('frakAud').setAttribute('aria-pressed', String(!!S.audio));
+  }
+  const say = (t, ms) => { const m = q('frakMsg'); if (!m) return; m.textContent = t; m.style.opacity = t ? '1' : '0'; clearTimeout(say.tm); if (t && ms) say.tm = setTimeout(() => { m.style.opacity = '0'; }, ms); };
+  function gl() {
+    const g = K.cv.getContext('webgl', { antialias: false, preserveDrawingBuffer: false }); if (!g) return null;
+    const mk = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
+    const vs = mk(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}');
+    const prog = (fs) => { const pr = g.createProgram(); g.attachShader(pr, vs); g.attachShader(pr, mk(g.FRAGMENT_SHADER, fs)); g.bindAttribLocation(pr, 0, 'a'); g.linkProgram(pr);
+      if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(pr)); const u = {}; const n = g.getProgramParameter(pr, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const k = g.getActiveUniform(pr, i).name; u[k] = g.getUniformLocation(pr, k); } return { pr, u }; };
+    K.P = { fb: prog(FB), show: prog(SHOW) };
+    const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+    K.cam = tex(g, 2, 2);
+    return g;
+  }
+  function tex(g, w, h) { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null); return t; }
+  function targets(g, w, h) {
+    K.T.forEach((x) => { g.deleteTexture(x.tex); g.deleteFramebuffer(x.fb); });
+    K.T = [0, 1].map(() => { const t = tex(g, w, h), fb = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); return { tex: t, fb }; });
+    g.bindFramebuffer(g.FRAMEBUFFER, null); K.w = w; K.h = h; K.reset = true;
+  }
+  async function mic() { if (K.an) return; try { K.an = await A.audio(); } catch (e) { K.an = null; } if (K.an) K.buf = new Uint8Array(K.an.frequencyBinCount); }
+  function frame(now) {
+    if (!K.on) return; requestAnimationFrame(frame);
+    const g = K.gl, S = K.S, dt = Math.min(0.1, Math.max(0.001, (now - K.last) / 1000)), k60 = dt * 60; K.last = now;
+    const dpr = Math.min(window.devicePixelRatio || 1, A.dpr || 1), cap = A.maxSide || 1000;
+    let w = Math.round(K.cv.clientWidth * dpr), h = Math.round(K.cv.clientHeight * dpr); const sc = Math.min(1, cap / Math.max(w, h)); w = Math.max(2, Math.round(w * sc)); h = Math.max(2, Math.round(h * sc));
+    if (K.cv.width !== w || K.cv.height !== h) { K.cv.width = w; K.cv.height = h; }
+    if (K.w !== w || K.h !== h) targets(g, w, h);
+    let bass = 0;
+    if (S.audio && K.an) { K.an.getByteFrequencyData(K.buf); const hz = K.an.context.sampleRate / K.an.fftSize; let s = 0, n = 0; for (let i = Math.max(1, Math.floor(30 / hz)); i <= Math.ceil(150 / hz); i++) { s += K.buf[i]; n++; }
+      const v = n ? s / n / 255 : 0; K.pk = Math.max(v, K.pk * Math.exp(-dt * 0.35), 0.05); bass = Math.min(1, v / K.pk) * Math.min(1, v * 6); }
+    K.bass += (bass - K.bass) * (1 - Math.exp(-dt * (bass > K.bass ? 20 : 6))); K.bAvg += (K.bass - K.bAvg) * 0.04;
+    if (K.bass > 0.3 && K.bass > K.bAvg * 1.3 + 0.06) K.kick = 1; K.kick *= Math.exp(-dt * 5);
+    const held = K.ptr.size > 0 && now - K.downAt > 380 && K.moved < 24;
+    K.boost += ((held ? 1 : 0) - K.boost) * (1 - Math.exp(-dt * (held ? 2.5 : 4)));
+    K.cx += (K.tx - K.cx) * (1 - Math.exp(-dt * 8)); K.cy += (K.ty - K.cy) * (1 - Math.exp(-dt * 8));
+    const vp = q('frakVp'); vp.style.left = (K.cx * 100) + '%'; vp.style.top = ((1 - K.cy) * 100) + '%'; vp.style.opacity = K.ptr.size ? '1' : '0';
+    K.hueT += dt * S.hue * 0.12;
+    // camera frame
+    const C = A.source && A.source(); let has = 0, cs = [1, 1], mir = 0;
+    if (C && C.el && C.w && C.h) { g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, K.cam); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true);
+      try { g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, C.el); has = 1; } catch (e) { has = 0; } g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false);
+      const ca = C.w / C.h, sa = w / h; cs = ca > sa ? [sa / ca, 1] : [1, ca / sa]; mir = C.mirror ? 1 : 0; }
+    const time = (now - K.t0) / 1000, B = K.kick * S.audio * 0.8 + K.bass * S.audio * 0.3;
+    // feedback pass. Its zoom and hue step are per frame, so scale by frame time to keep the speed the same at 30 or 120 fps
+    const src = K.T[K.cur], dst = K.T[1 - K.cur], P = K.P.fb, u = P.u, f = (k, ...v) => { if (u[k]) g['uniform' + v.length + 'f'](u[k], ...v); };
+    g.useProgram(P.pr); g.bindFramebuffer(g.FRAMEBUFFER, dst.fb); g.viewport(0, 0, w, h);
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, src.tex); g.uniform1i(u.uPrev, 0); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, K.cam); g.uniform1i(u.uCam, 1);
+    f('uRes', w, h); f('uTime', time); f('uCS', cs[0], cs[1]); f('uMir', mir); f('uHasCam', has); f('uC', K.cx, K.cy);
+    f('uZoom', Math.min(1, S.zoom * k60)); f('uTwist', S.twist * k60); f('uTrail', Math.pow(0.5 + 0.47 * S.trail, k60)); f('uFmix', S.fmix); f('uWarp', S.warp);
+    f('uHueStep', S.hue * 0.02 * k60); f('uHueT', K.hueT); f('uBass', B); f('uBoost', K.boost); f('uReset', K.reset ? 1 : 0);
+    g.drawArrays(g.TRIANGLE_STRIP, 0, 4); K.cur = 1 - K.cur; K.reset = false;
+    // show
+    const Q = K.P.show; g.useProgram(Q.pr); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h);
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, dst.tex); g.uniform1i(Q.u.uSt, 0); g.uniform2f(Q.u.uRes, w, h); g.uniform2f(Q.u.uC, K.cx, K.cy); g.uniform1f(Q.u.uBoost, K.boost);
+    g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+    if (K.shot) { K.shot = false; K.cv.toBlob((b) => b && A.save && A.save(b, 'jpg', 'touch-visual-fractal-'), 'image/jpeg', 0.95); }
+  }
+  function rec() {
+    const b = q('frakRec');
+    if (K.rec) { K.rec.stop(); return; }
+    if (!window.MediaRecorder || !K.cv.captureStream) { say('이 브라우저는 녹화를 못 해요', 2000); return; }
+    const st = K.cv.captureStream(30), tr = A.audioTrack && A.audioTrack(); if (tr) st.addTrack(tr);
+    const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+    const ch = []; K.rec = new MediaRecorder(st, mime ? { mimeType: mime, videoBitsPerSecond: 12e6 } : {});
+    K.rec.ondataavailable = (e) => { if (e.data.size) ch.push(e.data); };
+    K.rec.onstop = () => { const t = K.rec.mimeType || mime || 'video/webm'; K.rec = null; b.textContent = '● 녹화'; b.setAttribute('aria-pressed', 'false'); A.save && A.save(new Blob(ch, { type: t }), t.includes('mp4') ? 'mp4' : 'webm', 'touch-visual-fractal-'); };
+    K.rec.start(500); b.textContent = '■ 멈추기'; b.setAttribute('aria-pressed', 'true');
+  }
+  function open() {
+    if (K.on) return; if (!q('frak')) build();
+    if (!K.gl) { try { K.gl = gl(); } catch (e) { console.warn(e); K.gl = null; } if (!K.gl) { A.say && A.say('이 기기에서는 프랙탈 터널을 쓸 수 없어요'); return; } }
+    q('frak').hidden = false; K.on = true; K.reset = true; sync(); if (A.onOpen) A.onOpen(); K.last = performance.now(); requestAnimationFrame(frame);
+    say('끌어서 중심을 옮기고, 꾹 누르면 더 깊이', 2600); if (K.S.audio) mic();
+  }
+  function close() { if (!K.on) return; if (K.rec) K.rec.stop(); K.on = false; q('frak').hidden = true; if (A.onClose) A.onClose(); }
+  function init(adapter) { A = adapter; if (A.button) A.button.onclick = open; }
+  return { init, open, close, K, get cv() { return K.cv; } };
+})();
 const CANY = (() => {
   const D = { on: [1, 1, 1, 1], mix: [1, 0.8, 0.7, 0.6], speed: 0.45, twist: 0.3, dens: 0.5, bloom: 0.55, ribN: 0.5, hue: 0, streak: 0.6, audio: 1 };
   const K = { on: false, gl: null, cv: null, pr: null, u: {}, S: null, an: null, buf: null, pk: 0.05, bass: 0, bAvg: 0, kick: 0, last: 0,
@@ -2740,24 +2981,33 @@ const VJK = (() => {
 })();
 
 VJK.init({
-  ui: $('vjBox'), get cvs() { return CANY.K.on ? CANY.cv : GENK.G.on ? GENK.G.cv : cvs; }, vidDefault: '기본 카메라 (후면)',
+  ui: $('vjBox'), get cvs() { return FRAK.K.on ? FRAK.cv : CANY.K.on ? CANY.cv : GENK.G.on ? GENK.G.cv : cvs; }, vidDefault: '기본 카메라 (후면)',
   setVideo: async (id) => { camId = id || null; facing = 'environment'; await startCam(); },
   setAudio: async (id) => { micDev = id; if (micOn) { try { micSrc.disconnect(); micStream.getTracks().forEach((t) => t.stop()); } catch (e) {} micOn = false; } soundOn = true; $('soundOn').setAttribute('aria-checked', 'true'); await startMic(); },
   count: () => GENK.G.on ? GENK.n : PRESETS.length, index: () => GENK.G.on ? GENK.index : current, go: (i) => GENK.G.on ? GENK.pick(i) : applyPreset(i), random: () => GENK.G.on ? GENK.pick(Math.floor(Math.random() * GENK.n)) : labNext(true), name: (i) => GENK.G.on ? GENK.test.scenes[i] : preName(PRESETS[i]),
   digits: () => mineN, hide: () => { menuOpen(false); setClean(!phone.classList.contains('clean')); },
-  get fullEl() { return CANY.K.on ? $('cany') : GENK.G.on ? $('gen') : document.documentElement; }, onFull: () => { if (!GENK.G.on) { menuOpen(false); setClean(true); } },
+  get fullEl() { return FRAK.K.on ? $('frak') : CANY.K.on ? $('cany') : GENK.G.on ? $('gen') : document.documentElement; }, onFull: () => { if (!GENK.G.on) { menuOpen(false); setClean(true); } },
 });
 let genCam = false;
+const saveBlob = async (blob, ext, pre) => { const name = pre + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ext;
+    try { const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; if (dl) { await dl.save({ filename: name, data: blob }); return; } } catch (e) { if (e && e.code === 'declined') return; }
+    const file = new File([blob], name, { type: blob.type }); if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
 CANY.init({
   button: $('canyOpen'), say,
   audio: async () => { ensureAudio(); await startMic(); return micOn ? analyser : null; },
   audioTrack: () => micStream && micStream.getAudioTracks()[0],
-  save: async (blob, ext, pre) => { const name = pre + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ext;
-    try { const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; if (dl) { await dl.save({ filename: name, data: blob }); return; } } catch (e) { if (e && e.code === 'declined') return; }
-    const file = new File([blob], name, { type: blob.type }); if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); },
+  save: (...a) => saveBlob(...a),
   onOpen: () => { genCam = src === 'cam' && !!camStream; if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null; try { video.pause(); } catch (e) {} VJK.refresh(); },
   onClose: () => { if (genCam) startCam(); else if (src === 'file' && !img) video.play().catch(() => {}); VJK.refresh(); },
+});
+FRAK.init({
+  button: $('frakOpen'), say: (t) => { say(t); setTimeout(() => say(''), 2200); },
+  audio: async () => { ensureAudio(); await startMic(); return micOn ? analyser : null; },
+  audioTrack: () => micStream && micStream.getAudioTracks()[0],
+  save: (...a) => saveBlob(...a),
+  source: () => { if (src === 'cam' && video.readyState >= 2) return { el: video, w: video.videoWidth, h: video.videoHeight, mirror: facing === 'user' }; if (src === 'file' && img) return { el: img, w: img.naturalWidth, h: img.naturalHeight, mirror: false }; if (src === 'file' && video.readyState >= 2) return { el: video, w: video.videoWidth, h: video.videoHeight, mirror: false }; return null; },
+  onOpen: () => { menuOpen(false); VJK.refresh(); }, onClose: () => VJK.refresh(),
 });
 GENK.init({
   button: $('genOpen'), say,
