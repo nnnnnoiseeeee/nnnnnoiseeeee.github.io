@@ -775,7 +775,7 @@ vec3 tr=max(base,pv*(0.82+uP.x*0.16)*mix(uBg1.z,1.0,max(near,0.3)));tr=mix(base,
 vec3 pr=cur*(1.0+uP.z*0.3)+max(cur-0.6,0.0)*uP.z*0.5;
 vec3 o=mix(tr,pr,pm*uP.z);float fx=uBg2.x*(0.35+0.65*max(pm,0.25));o=o*(1.0+fx*0.9)+fx*vec3(0.06,0.065,0.08);
 c=vec4(o,1.0);`],
-  ['greyband', '흑백 명암 띠', 'shape', [['명암 세기', 0.7], ['밝은 띠 굵기', 0.5], ['바뀌는 속도', 0.3], ['흑백 대비', 0.5]], `
+  ['greyband', '흑백 사람 잔상', 'shape', [['띠 세기', 0.0], ['밝은 띠 굵기', 0.5], ['바뀌는 속도', 0.3], ['흑백 대비', 0.5]], `
 /*MAIN*/
 vec2 C=ctr;vec2 d=(uv-C)*asp;
 float g=lm(texture2D(uOrig,uv).rgb);g=clamp((g-0.45)*(0.7+uP.w*1.8)+0.5,0.0,1.0);
@@ -787,7 +787,12 @@ float fl=0.5+0.5*sin(uTime*(0.25+uP.z*2.5)+log2(r)*0.6);fl=fl*fl*(3.0-2.0*fl);s=
 float lo=mix(1.0,uBg2.y,uP.x),hi=mix(1.0,0.6+uBg2.x*0.9,uP.x);
 float k=mix(lo,hi,s);
 float sil=uSegOn>0.5?PM(uv,8.0,0.5,0.22):0.0;k=mix(k,1.0,sil*uBg3.x);
-vec3 col=vec3(g*k);col+=(h21(gl_FragCoord.xy+fract(uTime)*91.0)-0.5)*uBg2.z*0.12;
+vec3 cur=vec3(g*k);
+float pm2=uSegOn>0.5?PM(uv,4.0,0.5,0.15):0.0;
+vec2 bq=(1.0+uBg2.w*7.0)/uView;vec3 pv=(texture2D(uPrev,uv).rgb*2.0+texture2D(uPrev,uv+vec2(bq.x,0.0)).rgb+texture2D(uPrev,uv-vec2(bq.x,0.0)).rgb+texture2D(uPrev,uv+vec2(0.0,bq.y)).rgb+texture2D(uPrev,uv-vec2(0.0,bq.y)).rgb)/6.0;
+float df=abs(lm(pv)-lm(cur));float gw=uBg3.y*0.975*(1.0-pm2)*smoothstep(0.015,0.07,df);
+vec3 col=mix(cur,pv,gw);col+=(pv-cur)*gw*uBg3.z*0.8;col=mix(col,cur,pm2*0.0);
+col+=(h21(gl_FragCoord.xy+fract(uTime)*91.0)-0.5)*uBg2.z*0.12;
 c=vec4(col,1.0);`],
   ['redfog', '붉은 안개 터널', 'shape', [['전체 덮기', 0.85], ['빨강 띠 굵기', 0.5], ['교차 속도', 0.4], ['실루엣 대비', 0.55]], `
 /*MAIN*/
